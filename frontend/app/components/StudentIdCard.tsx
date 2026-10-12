@@ -5,21 +5,28 @@ import toast from "react-hot-toast";
 import {
   FaArrowLeft,
   FaFilePdf,
-  FaPhoneAlt,
   FaPrint,
-  FaTint,
+  FaImage,
+  FaSlidersH,
+  FaExchangeAlt,
+  FaUndo,
+  FaCheck,
+  FaLayerGroup,
+  FaEdit,
+  FaEye,
 } from "react-icons/fa";
-import type { Student, StudentEnrollmentSummary } from "@/redux/features/students/studentTypes";
-import type { School } from "@/redux/features/school/schoolTypes";
+import type { Student } from "@/redux/features/students/studentTypes";
 import { useGetMySchoolQuery } from "@/redux/features/school/schoolApi";
 import { exportDocument } from "@/lib/documentExport";
 import { resolveUploadUrl } from "@/lib/apiBase";
+import type { IdCardData } from "./id-card/IdCardTypes";
 import {
-  documentFontClass,
-  documentRadiusClass,
-  parseSchoolDocumentDesign,
-  type SchoolDocumentDesign,
-} from "@/lib/schoolDocumentDesign";
+  DONNA_STROUPE_SAMPLE,
+  MORGAN_MAXWELL_SAMPLE,
+} from "./id-card/IdCardTypes";
+import IdCardFrontFace from "./id-card/IdCardFrontFace";
+import IdCardBackFace from "./id-card/IdCardBackFace";
+import IdCardEditorDrawer from "./id-card/IdCardEditorDrawer";
 
 function resolvePhoto(photo?: string | null): string | null {
   return resolveUploadUrl(photo);
@@ -31,35 +38,84 @@ function formatDate(value?: string | null): string {
   if (Number.isNaN(d.getTime())) return String(value).slice(0, 10);
   return d.toLocaleDateString("en-GB", {
     day: "2-digit",
-    month: "short",
+    month: "2-digit",
     year: "numeric",
   });
 }
 
-function genderLabel(g?: string | null) {
-  if (!g) return "—";
-  if (g === "MALE") return "Male";
-  if (g === "FEMALE") return "Female";
-  return "Other";
-}
+function studentToCardData(
+  student: Student,
+  schoolLogo: string | null,
+  schoolName?: string,
+  schoolAddress?: string,
+  schoolPhone?: string,
+  schoolEmail?: string
+): IdCardData {
+  const enrollment = student.enrollments?.[0];
+  const father =
+    student.parents?.find((p) => p.parent.type === "FATHER")?.parent ??
+    student.parents?.[0]?.parent;
 
-function barcodeBars(seed: string) {
-  // Deterministic faux barcode from registration / id
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  const bars: number[] = [];
-  let n = hash || 1;
-  for (let i = 0; i < 42; i++) {
-    n = (n * 1103515245 + 12345) >>> 0;
-    bars.push((n % 3) + 1);
-  }
-  return bars;
+  const classString = enrollment?.class?.className
+    ? enrollment.section?.sectionName
+      ? `${enrollment.class.className}-${enrollment.section.sectionName}`
+      : enrollment.class.className
+    : "";
+
+  return {
+    template: "blue-waves",
+    photoPosition: "right",
+    photoShape: "squircle",
+    showPunchHole: true,
+    showBarcode: true,
+    showSignature: true,
+    showWatermark: true,
+
+    schoolName: schoolName || "GINYARD",
+    schoolSubtitle: "INTERNATIONAL CO.",
+    schoolLogoUrl: schoolLogo,
+    cardTitle: "STUDENT CARD",
+
+    studentName: student.name || "Student Name",
+    studentId: student.registrationNo || student.id || "123-456-7890",
+    dateOfBirth: student.dateOfBirth ? formatDate(student.dateOfBirth) : "2005/01/15",
+    homeAddress:
+      student.address ||
+      (student.city ? `${student.city}, ${student.province || ""}` : "123 Anywhere St., Any City"),
+    className: classString || "Grade 10",
+    rollNo: enrollment?.rollNo || "01",
+    bloodGroup: student.bloodGroup || "O+",
+    phone: student.contactPhone || student.emergencyPhone || "+1 234 567 890",
+    academicSession: enrollment?.academicYear || "2024-2025",
+    photoUrl: resolvePhoto(student.photoUrl),
+
+    principalName: "Principal Name",
+    principalSignatureText: "Signature",
+    principalSignatureUrl: null,
+
+    backTitle: "CARD HOLDER INSTRUCTIONS",
+    backSubtitle: "Official Student Identity Pass",
+    rules: [
+      "This card remains the property of the institution and is non-transferable.",
+      "Must be presented at all times upon entering school campus and exam halls.",
+      "Report loss or theft immediately to the student affairs office.",
+      "If found, please drop in the nearest mailbox or return to the address below.",
+    ],
+    emergencyContactName: father?.name || "Parent / Guardian",
+    emergencyPhone: student.emergencyPhone || father?.mobileNo || "+1 234 567 890",
+    issueDate: "01/09/2024",
+    expiryDate: "30/06/2026",
+    schoolAddress: schoolAddress || "123 Education Boulevard, Capital City",
+    schoolPhone: schoolPhone || "+1 800 555 0199",
+    schoolEmail: schoolEmail || "info@school.edu",
+    schoolWebsite: "www.school.edu",
+    showQrCode: true,
+    qrCodeText: `ID:${student.registrationNo || student.id}|${student.name}`,
+  };
 }
 
 type Props = {
-  student: Student;
+  student?: Student | null;
   onBack?: () => void;
   backLabel?: string;
 };
@@ -67,436 +123,500 @@ type Props = {
 export default function StudentIdCard({
   student,
   onBack,
-  backLabel = "Back to profile",
+  backLabel = "Back to students",
 }: Props) {
   const { data: school } = useGetMySchoolQuery();
-  const [busy, setBusy] = useState<"print" | "pdf" | null>(null);
+  const [busy, setBusy] = useState<"print" | "pdf" | "png" | null>(null);
 
-  const enrollment = student.enrollments?.[0];
-  const father =
-    student.parents?.find((p) => p.parent.type === "FATHER")?.parent ??
-    student.parents?.[0]?.parent;
-  const photo = resolvePhoto(student.photoUrl);
-  const logo = resolvePhoto(school?.logoUrl);
-  const design = parseSchoolDocumentDesign(school?.documentDesign);
+  const schoolLogo = resolvePhoto(school?.logoUrl);
+
+  // Initialize editable card data
+  const [cardData, setCardData] = useState<IdCardData>(() => {
+    if (student) {
+      return studentToCardData(
+        student,
+        schoolLogo,
+        school?.name,
+        school?.address ?? undefined,
+        school?.phone ?? undefined,
+        school?.email ?? undefined
+      );
+    }
+    return { ...DONNA_STROUPE_SAMPLE, schoolLogoUrl: schoolLogo || DONNA_STROUPE_SAMPLE.schoolLogoUrl };
+  });
+
+  // Re-sync if student or school arrives
+  useEffect(() => {
+    if (student) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCardData(
+        studentToCardData(
+          student,
+          schoolLogo,
+          school?.name,
+          school?.address ?? undefined,
+          school?.phone ?? undefined,
+          school?.email ?? undefined
+        )
+      );
+    }
+  }, [student, school, schoolLogo]);
+
+  // UI state
+  const [viewMode, setViewMode] = useState<"both" | "front" | "back" | "flip">("both");
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [showEditor, setShowEditor] = useState(true);
+  const [inlineEdit, setInlineEdit] = useState(false);
+
   const printId = "student-id-card-print-area";
 
-  const bars = useMemo(
-    () => barcodeBars(student.registrationNo || student.id),
-    [student.registrationNo, student.id]
-  );
-
+  // Global print styles for standard CR80 ID cards
   useEffect(() => {
-    const styleId = "student-id-card-print-style";
+    const styleId = "student-id-card-print-style-pro";
     if (document.getElementById(styleId)) return;
     const style = document.createElement("style");
     style.id = styleId;
     style.textContent = `
       @media print {
-        @page { size: A4 portrait; margin: 12mm; }
-        body * { visibility: hidden !important; }
+        @page {
+          size: A4 portrait;
+          margin: 10mm;
+        }
+        body * {
+          visibility: hidden !important;
+        }
         #student-id-card-print-area,
         #student-id-card-print-area * {
           visibility: visible !important;
         }
         #student-id-card-print-area {
           position: absolute !important;
-          left: 0 !important;
-          top: 0 !important;
-          width: 100% !important;
+          left: 50% !important;
+          top: 15mm !important;
+          transform: translateX(-50%) !important;
+          width: auto !important;
+          max-width: 100% !important;
           background: white !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
+          display: flex !important;
+          flex-direction: row !important;
+          justify-content: center !important;
+          align-items: flex-start !important;
+          gap: 10mm !important;
         }
         .student-id-card-face {
-          break-inside: avoid;
-          page-break-inside: avoid;
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
           box-shadow: none !important;
+          width: 85.6mm !important;
+          max-width: 85.6mm !important;
+          height: 54mm !important;
+          border: 1px solid #94a3b8 !important;
+          border-radius: 3.5mm !important;
+        }
+        .print-hidden-card {
+          display: none !important;
         }
       }
     `;
     document.head.appendChild(style);
   }, []);
 
+  const handleChangeField = <K extends keyof IdCardData>(field: K, value: IdCardData[K]) => {
+    setCardData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleUploadPhoto = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      handleChangeField("photoUrl", reader.result as string);
+      toast.success("Student photo updated!");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleUploadLogo = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      handleChangeField("schoolLogoUrl", reader.result as string);
+      toast.success("School logo updated!");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleUploadSignature = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      handleChangeField("principalSignatureUrl", reader.result as string);
+      toast.success("Principal signature updated!");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleLoadDonnaPreset = () => {
+    setCardData({
+      ...DONNA_STROUPE_SAMPLE,
+      schoolLogoUrl: schoolLogo || DONNA_STROUPE_SAMPLE.schoolLogoUrl,
+    });
+    toast.success("Loaded Blue Waves (Donna Stroupe) sample!");
+  };
+
+  const handleLoadMorganPreset = () => {
+    setCardData({
+      ...MORGAN_MAXWELL_SAMPLE,
+      schoolLogoUrl: schoolLogo || MORGAN_MAXWELL_SAMPLE.schoolLogoUrl,
+    });
+    toast.success("Loaded Gold Geometric (Morgan Maxwell) sample!");
+  };
+
+  const handleResetToStudent = () => {
+    if (student) {
+      setCardData(
+        studentToCardData(
+          student,
+          schoolLogo,
+          school?.name,
+          school?.address ?? undefined,
+          school?.phone ?? undefined,
+          school?.email ?? undefined
+        )
+      );
+      toast.success("Reset to original student profile data");
+    }
+  };
+
+  // Export actions
   const runExport = async (format: "print" | "pdf") => {
     setBusy(format);
     try {
       await exportDocument(format, {
         elementId: printId,
-        filename: `student-id-${student.registrationNo || student.name}`,
+        filename: `student-id-${cardData.studentId || cardData.studentName}`,
       });
-      if (format === "pdf") toast.success("ID card PDF downloaded");
+      if (format === "pdf") toast.success("ID card PDF downloaded successfully!");
     } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to export ID card"
-      );
+      toast.error(err instanceof Error ? err.message : "Failed to export ID card");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const downloadCardImages = async () => {
+    setBusy("png");
+    try {
+      const { default: html2canvas } = await import("html2canvas-pro");
+      const frontEl = document.getElementById("id-card-front-face-container");
+      const backEl = document.getElementById("id-card-back-face-container");
+
+      if (frontEl) {
+        const canvas = await html2canvas(frontEl, {
+          scale: 3,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+        });
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = `student-id-front-${cardData.studentId || "card"}.png`;
+        a.click();
+      }
+
+      if (backEl) {
+        setTimeout(async () => {
+          const canvas = await html2canvas(backEl, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+          });
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = `student-id-back-${cardData.studentId || "card"}.png`;
+          a.click();
+        }, 300);
+      }
+
+      toast.success("High-resolution PNG images downloaded!");
+    } catch {
+      toast.error("Failed to export images");
     } finally {
       setBusy(null);
     }
   };
 
   return (
-    <div className={`w-full min-w-0 ${documentFontClass(design.font)}`}>
+    <div className="w-full min-w-0">
+      {/* Top Action Toolbar */}
       <div
-        className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden"
+        className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3 print:hidden"
         data-export-ignore
       >
-        {onBack ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              <FaArrowLeft size={11} /> {backLabel}
+            </button>
+          )}
+
+          {/* View Mode Selector */}
+          <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("both")}
+              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                viewMode === "both"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <FaLayerGroup size={11} /> Both Sides
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("front")}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                viewMode === "front"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Front
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("back")}
+              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                viewMode === "back"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("flip")}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                viewMode === "flip"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <FaExchangeAlt size={10} /> 3D Flip
+            </button>
+          </div>
+
+          {/* Quick Photo Swap: Left / Right button in top toolbar for fast access! */}
           <button
             type="button"
-            onClick={onBack}
-            className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+            onClick={() =>
+              handleChangeField(
+                "photoPosition",
+                cardData.photoPosition === "left" ? "right" : "left"
+              )
+            }
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3 text-xs font-bold text-blue-700 shadow-xs transition hover:bg-blue-100"
+            title="Swap student photo between left and right sides"
           >
-            <FaArrowLeft size={12} /> {backLabel}
+            <FaExchangeAlt size={11} />
+            Photo: {cardData.photoPosition === "left" ? "Left" : "Right"}
           </button>
-        ) : (
-          <div className="hidden sm:block" />
-        )}
-        <div className="flex flex-col gap-2 sm:flex-row">
+
+          {/* Toggle Editor Panel */}
           <button
             type="button"
-            onClick={() => runExport("print")}
-            disabled={busy !== null}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 sm:flex-none"
+            onClick={() => setShowEditor((prev) => !prev)}
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+              showEditor
+                ? "border-slate-900 bg-slate-900 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
           >
-            <FaPrint />
-            {busy === "print" ? "Printing…" : "Print"}
+            <FaSlidersH size={11} />
+            {showEditor ? "Hide Editor" : "Customize & Edit"}
+          </button>
+        </div>
+
+        {/* Export Buttons */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={downloadCardImages}
+            disabled={busy !== null}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            <FaImage /> {busy === "png" ? "Exporting…" : "PNG Images"}
           </button>
           <button
             type="button"
             onClick={() => runExport("pdf")}
             disabled={busy !== null}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60 sm:flex-none"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
           >
-            <FaFilePdf />
-            {busy === "pdf" ? "Saving…" : "Download PDF"}
+            <FaFilePdf className="text-rose-600" />
+            {busy === "pdf" ? "Exporting…" : "PDF Download"}
+          </button>
+          <button
+            type="button"
+            onClick={() => runExport("print")}
+            disabled={busy !== null}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-60"
+          >
+            <FaPrint /> {busy === "print" ? "Printing…" : "Print Cards"}
           </button>
         </div>
       </div>
 
-      <div
-        id={printId}
-        className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-6 sm:max-w-none sm:flex-row sm:items-start sm:justify-center sm:gap-8 print:max-w-none print:flex-row print:gap-8"
-      >
-        <IdCardFront
-          school={school}
-          student={student}
-          enrollment={enrollment}
-          fatherName={father?.name}
-          photo={photo}
-          logo={logo}
-          bars={bars}
-          design={design}
-        />
-        <IdCardBack
-          school={school}
-          student={student}
-          father={father}
-          logo={logo}
-          design={design}
-        />
-      </div>
+      {/* Main Grid: Card Live Preview + Customization Controls */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Preview Section */}
+        <div className={showEditor ? "lg:col-span-7" : "lg:col-span-12"}>
+          <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 shadow-sm sm:p-6">
+            <div className="mb-4 flex items-center justify-between print:hidden">
+              <div className="flex items-center gap-2">
+                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Live Card Preview · CR80 Standard (85.6mm × 54mm)
+                </span>
+              </div>
 
-      <p
-        className="mt-4 text-center text-xs text-slate-400 print:hidden"
-        data-export-ignore
-      >
-        Standard CR80 student identity card · Front &amp; back
-      </p>
-    </div>
-  );
-}
+              {viewMode === "flip" && (
+                <button
+                  type="button"
+                  onClick={() => setIsFlipped((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50"
+                >
+                  <FaExchangeAlt size={10} /> Flip to {isFlipped ? "Front" : "Back"}
+                </button>
+              )}
+            </div>
 
-function IdCardFront({
-  school,
-  student,
-  enrollment,
-  fatherName,
-  photo,
-  logo,
-  bars,
-  design,
-}: {
-  school?: School;
-  student: Student;
-  enrollment?: StudentEnrollmentSummary;
-  fatherName?: string;
-  photo: string | null;
-  logo: string | null;
-  bars: number[];
-  design: SchoolDocumentDesign;
-}) {
-  const classLabel = [
-    enrollment?.class?.className,
-    enrollment?.section?.sectionName
-      ? `Sec ${enrollment.section.sectionName}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+            {/* Print Area Container */}
+            <div
+              id={printId}
+              className="flex w-full flex-col items-center justify-center gap-6 print:flex-row print:gap-8"
+            >
+              {/* 3D Flip Card View */}
+              {viewMode === "flip" ? (
+                <div
+                  className="perspective-1000 w-full max-w-[420px] cursor-pointer py-4"
+                  onClick={() => setIsFlipped((prev) => !prev)}
+                  title="Click to flip card"
+                >
+                  <div
+                    className={`relative aspect-[85.6/54] w-full transition-transform duration-700 transform-style-3d ${
+                      isFlipped ? "rotate-y-180" : ""
+                    }`}
+                  >
+                    {/* Front Face */}
+                    <div className="absolute inset-0 backface-hidden">
+                      <IdCardFrontFace
+                        data={cardData}
+                        onChangeField={handleChangeField}
+                        onUploadPhoto={handleUploadPhoto}
+                        onUploadLogo={handleUploadLogo}
+                        isEditing={inlineEdit}
+                      />
+                    </div>
 
-  return (
-    <article
-      className={`student-id-card-face relative aspect-[85.6/54] w-full max-w-[380px] overflow-hidden border shadow-[0_18px_40px_-18px_rgba(11,31,51,0.55)] print:max-w-[85.6mm] print:rounded-xl print:shadow-none ${documentRadiusClass(design.shape)} ${
-        design.idCardLayout === "clean" ? "bg-white" : ""
-      }`}
-      style={{
-        background:
-          design.idCardLayout === "clean" ? "#ffffff" : design.primary,
-        color:
-          design.idCardLayout === "clean" ? design.text : design.headerText,
-        borderColor: design.accent,
-      }}
-      aria-label="Student ID card front"
-    >
-      {/* Atmosphere */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-90"
-        style={{
-          background:
-            design.idCardLayout === "clean"
-              ? `linear-gradient(135deg, ${design.surface}, transparent 65%)`
-              : `radial-gradient(120% 80% at 100% 0%, ${design.accent}66, transparent 55%), radial-gradient(90% 70% at 0% 100%, ${design.accent}2b, transparent 50%)`,
-        }}
-      />
-      <div
-        className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full border border-white/10"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute -bottom-12 left-8 h-40 w-40 rounded-full border border-white/10"
-        aria-hidden
-      />
-
-      <div className="relative flex h-full flex-col p-[4.5%] print:p-[3.5mm]">
-        {/* Header */}
-        <div className="flex items-center gap-2.5 border-b border-current/15 pb-2">
-          {design.showLogo ? <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white/95 shadow-sm sm:h-10 sm:w-10">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logo}
-                alt={school?.name ?? "School"}
-                className="h-full w-full object-contain p-0.5"
-              />
-            ) : (
-              <span className="text-sm font-bold text-[#0b1f33]">
-                {(school?.name ?? "S").charAt(0)}
-              </span>
-            )}
-          </div> : null}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] opacity-70">
-              Student Identity Card
-            </p>
-            <h3 className="truncate text-sm font-bold leading-tight sm:text-[15px]">
-              {school?.name ?? "School Name"}
-            </h3>
-          </div>
-          <div className="hidden shrink-0 rounded-md bg-amber-400/95 px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide text-[#0b1f33] sm:block">
-            ID
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="mt-2.5 flex min-h-0 flex-1 gap-3">
-          {design.showStudentPhoto ? <div className="relative shrink-0">
-            <div className="h-[4.6rem] w-[3.55rem] overflow-hidden rounded-lg border-2 border-white/80 bg-slate-200 shadow-md sm:h-[5.1rem] sm:w-[3.9rem]">
-              {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={photo}
-                  alt={student.name}
-                  className="h-full w-full object-cover"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
-                  }}
-                />
+                    {/* Back Face */}
+                    <div className="absolute inset-0 rotate-y-180 backface-hidden">
+                      <IdCardBackFace
+                        data={cardData}
+                        onChangeField={handleChangeField}
+                        isEditing={inlineEdit}
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-3 text-center text-xs font-medium text-slate-400">
+                    Click anywhere on the card to flip between front and back ↻
+                  </p>
+                </div>
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-slate-300 text-2xl font-bold text-slate-600">
-                  {student.name?.charAt(0).toUpperCase() ?? "?"}
+                /* Standard Side-by-Side or Single View */
+                <div className="flex w-full flex-col items-center justify-center gap-6 xl:flex-row print:flex-row print:gap-8">
+                  {/* Front Card Face */}
+                  {(viewMode === "both" || viewMode === "front") && (
+                    <div
+                      id="id-card-front-face-container"
+                      className="flex w-full max-w-[420px] flex-col items-center"
+                    >
+                      <div className="mb-2 flex w-full items-center justify-between text-xs font-bold text-slate-500 print:hidden">
+                        <span>FRONT SIDE</span>
+                        <span className="text-[11px] font-normal text-slate-400">
+                          {cardData.photoPosition === "left"
+                            ? "Photo on Left"
+                            : "Photo on Right"}
+                        </span>
+                      </div>
+                      <IdCardFrontFace
+                        data={cardData}
+                        onChangeField={handleChangeField}
+                        onUploadPhoto={handleUploadPhoto}
+                        onUploadLogo={handleUploadLogo}
+                        isEditing={inlineEdit}
+                      />
+                    </div>
+                  )}
+
+                  {/* Back Card Face */}
+                  {(viewMode === "both" || viewMode === "back") && (
+                    <div
+                      id="id-card-back-face-container"
+                      className="flex w-full max-w-[420px] flex-col items-center"
+                    >
+                      <div className="mb-2 flex w-full items-center justify-between text-xs font-bold text-slate-500 print:hidden">
+                        <span>BACK SIDE</span>
+                        <span className="text-[11px] font-normal text-slate-400">
+                          Terms &amp; Verification
+                        </span>
+                      </div>
+                      <IdCardBackFace
+                        data={cardData}
+                        onChangeField={handleChangeField}
+                        isEditing={inlineEdit}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-            {student.bloodGroup ? (
-              <span className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[8px] font-bold text-white shadow">
-                <FaTint size={7} /> {student.bloodGroup}
-              </span>
-            ) : null}
-          </div> : null}
 
-          <div className="min-w-0 flex-1 space-y-1 pt-0.5 text-[10px] leading-snug sm:text-[11px]">
-            <p className="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">
-              {student.name}
-            </p>
-            <Field label="Father" value={fatherName ?? "—"} />
-            <Field
-              label="Class"
-              value={classLabel || "—"}
-            />
-            <Field label="Roll No" value={enrollment?.rollNo ?? "—"} />
-            <Field
-              label="Reg No"
-              value={student.registrationNo}
-              emphasize
-              accent={design.accent}
-            />
-            <div className="grid grid-cols-2 gap-x-2 pt-0.5">
-              <Field label="Gender" value={genderLabel(student.gender)} />
-              <Field label="Session" value={enrollment?.academicYear ?? "—"} />
+            {/* Print & Cut guidance notice */}
+            <div
+              className="mt-6 rounded-xl border border-slate-200/80 bg-white p-3 text-center text-xs text-slate-500 shadow-xs print:hidden"
+              data-export-ignore
+            >
+              <p className="font-semibold text-slate-700">
+                Print &amp; Laminate Ready: Standard CR80 PVC Card Dimensions (3.375&quot; × 2.125&quot; / 85.6mm × 54mm)
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-400">
+                Click &ldquo;Print Cards&rdquo; to print on A4 sheet with cut guides, or &ldquo;PDF Download&rdquo; to save vector high-res PDF.
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Footer barcode */}
-        <div className="mt-2 flex items-end justify-between gap-2 border-t border-current/15 pt-1.5">
-          {design.showBarcode ? <div className="flex h-5 flex-1 items-end gap-px overflow-hidden opacity-90">
-            {bars.map((w, i) => (
-              <span
-                key={i}
-                className="bg-current"
-                style={{ width: `${w}px`, height: `${10 + (i % 4) * 2}px` }}
-              />
-            ))}
-          </div> : <div className="flex-1" />}
-          <p className="shrink-0 font-mono text-[9px] tracking-wider opacity-80">
-            {student.registrationNo}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function IdCardBack({
-  school,
-  student,
-  father,
-  logo,
-  design,
-}: {
-  school?: School;
-  student: Student;
-  father?: { name: string; mobileNo?: string | null };
-  logo: string | null;
-  design: SchoolDocumentDesign;
-}) {
-  return (
-    <article
-      className={`student-id-card-face relative aspect-[85.6/54] w-full max-w-[380px] overflow-hidden border text-slate-800 shadow-[0_18px_40px_-18px_rgba(11,31,51,0.35)] print:max-w-[85.6mm] print:rounded-xl print:shadow-none ${documentRadiusClass(design.shape)}`}
-      style={{ background: design.surface, borderColor: design.accent }}
-      aria-label="Student ID card back"
-    >
-      <div
-        className="h-3 w-full"
-        style={{
-          background:
-            `repeating-linear-gradient(90deg, ${design.primary} 0 10px, ${design.accent} 10px 20px, ${design.primary} 20px 30px)`,
-        }}
-      />
-
-      <div className="relative flex h-[calc(100%-0.75rem)] flex-col p-[4.5%] print:p-[3.5mm]">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p
-              className="text-[9px] font-semibold uppercase tracking-[0.16em]"
-              style={{ color: design.accent }}
-            >
-              Card holder instructions
-            </p>
-            <h3 className="mt-0.5 text-sm font-bold" style={{ color: design.primary }}>
-              Official Student Pass
-            </h3>
-          </div>
-          {design.showLogo && logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logo}
-              alt=""
-              className="h-8 w-8 rounded-md border border-slate-200 bg-white object-contain p-0.5 opacity-80"
+        {/* Editor Controls Drawer Section */}
+        {showEditor && (
+          <div className="lg:col-span-5 print:hidden">
+            <IdCardEditorDrawer
+              data={cardData}
+              onChangeField={handleChangeField}
+              onUploadPhoto={handleUploadPhoto}
+              onUploadLogo={handleUploadLogo}
+              onUploadSignature={handleUploadSignature}
+              onLoadDonnaPreset={handleLoadDonnaPreset}
+              onLoadMorganPreset={handleLoadMorganPreset}
+              onResetToStudent={student ? handleResetToStudent : undefined}
+              hasOriginalStudent={Boolean(student)}
             />
-          ) : null}
-        </div>
-
-        <ul className="mt-2 space-y-1 text-[9px] leading-snug text-slate-600 sm:text-[10px]">
-          <li>This card remains school property and must be carried on campus.</li>
-          <li>Report loss immediately to the school office.</li>
-          <li>Unauthorized use or alteration is prohibited.</li>
-        </ul>
-
-        <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-slate-200/80 bg-white/70 p-2 text-[10px]">
-          <div>
-            <p className="text-[8px] font-semibold uppercase tracking-wide text-slate-400">
-              Emergency
-            </p>
-            <p className="mt-0.5 font-semibold text-slate-800">
-              {father?.name ?? "Guardian"}
-            </p>
-            <p className="flex items-center gap-1 text-slate-600">
-              <FaPhoneAlt size={8} className="text-cyan-700" />
-              {student.emergencyPhone ||
-                father?.mobileNo ||
-                student.contactPhone ||
-                "—"}
-            </p>
           </div>
-          <div>
-            <p className="text-[8px] font-semibold uppercase tracking-wide text-slate-400">
-              Validity
-            </p>
-            <p className="mt-0.5 font-semibold text-slate-800">
-              Session {student.enrollments?.[0]?.academicYear ?? "—"}
-            </p>
-            <p className="text-slate-600">
-              DOB {formatDate(student.dateOfBirth)}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-auto flex items-end justify-between gap-3 pt-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[9px] font-medium text-slate-500">
-              {school?.address || "School address"}
-            </p>
-            <p className="truncate text-[9px] text-slate-500">
-              {[school?.phone, school?.email].filter(Boolean).join(" · ") ||
-                "Contact office"}
-            </p>
-          </div>
-          <div className="shrink-0 text-center">
-            <div className="mb-0.5 h-6 w-16 border-b border-slate-400" />
-            <p className="text-[8px] font-semibold uppercase tracking-wide text-slate-500">
-              Principal
-            </p>
-          </div>
-        </div>
+        )}
       </div>
-    </article>
-  );
-}
-
-function Field({
-  label,
-  value,
-  emphasize,
-  accent,
-}: {
-  label: string;
-  value: string;
-  emphasize?: boolean;
-  accent?: string;
-}) {
-  return (
-    <p className="flex min-w-0 gap-1.5">
-      <span className="shrink-0 opacity-60">{label}</span>
-      <span
-        className={`min-w-0 truncate ${
-          emphasize ? "font-semibold" : "font-medium"
-        }`}
-        style={emphasize && accent ? { color: accent } : undefined}
-      >
-        {value}
-      </span>
-    </p>
+    </div>
   );
 }

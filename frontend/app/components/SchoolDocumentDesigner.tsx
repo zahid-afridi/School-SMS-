@@ -269,6 +269,8 @@ export default function SchoolDocumentDesigner({
               label="ID card"
               value={design.idCardLayout}
               options={[
+                ["blue-waves", "Blue Waves (Ginyard)"],
+                ["gold-geometric", "Gold Geometric (Highlands)"],
                 ["midnight", "Midnight"],
                 ["clean", "Clean"],
                 ["bold", "Bold"],

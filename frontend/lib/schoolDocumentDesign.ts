@@ -3,7 +3,12 @@ import type { DocumentCustomStyle } from "@/lib/documentStyles";
 export type DocumentFont = "modern" | "classic" | "friendly";
 export type DocumentDensity = "comfortable" | "compact";
 export type DocumentShape = "soft" | "square" | "pill";
-export type IdCardLayout = "midnight" | "clean" | "bold";
+export type IdCardLayout =
+  | "blue-waves"
+  | "gold-geometric"
+  | "midnight"
+  | "clean"
+  | "bold";
 export type ResultCardLayout =
   | "report-card"
   | "academic"
@@ -88,6 +93,42 @@ export type DesignPreset = {
 };
 
 export const DESIGN_PRESETS: DesignPreset[] = [
+  {
+    id: "blue-waves",
+    label: "Blue Waves (Ginyard Style)",
+    description: "Flowing oceanic waves with prominent portrait frame and clean credentials",
+    design: {
+      primary: "#0d254c",
+      accent: "#1ea7dc",
+      headerText: "#ffffff",
+      surface: "#ffffff",
+      tableHead: "#e0f2fe",
+      text: "#0d254c",
+      font: "modern",
+      shape: "soft",
+      idCardLayout: "blue-waves",
+      resultCardLayout: "modern",
+      dateSheetLayout: "modern",
+    },
+  },
+  {
+    id: "gold-geometric",
+    label: "Gold & Navy (Highlands Style)",
+    description: "Angular diagonal cuts in deep navy & warm gold with circular portrait badge",
+    design: {
+      primary: "#121633",
+      accent: "#e89f2a",
+      headerText: "#ffffff",
+      surface: "#ffffff",
+      tableHead: "#fef3c7",
+      text: "#121633",
+      font: "modern",
+      shape: "square",
+      idCardLayout: "gold-geometric",
+      resultCardLayout: "academic",
+      dateSheetLayout: "formal",
+    },
+  },
   {
     id: "midnight",
     label: "Midnight Academy",

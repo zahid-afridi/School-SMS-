@@ -9,7 +9,9 @@ import {
   FaArrowRight,
   FaIdCard,
   FaSearch,
+  FaTimes,
   FaUserGraduate,
+  FaUsers,
 } from "react-icons/fa";
 import {
   useGetAllStudentsQuery,
@@ -34,20 +36,20 @@ export default function StudentIdCardPage() {
   const [query, setQuery] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showSearchResults, setShowSearchResults] = useState(false);
 
   const {
     data: listData,
     isFetching: searching,
     isError: searchError,
   } = useGetAllStudentsQuery(
-    { search: appliedSearch, limit: 20, page: 1 },
+    { search: appliedSearch, limit: 15, page: 1 },
     { skip: !appliedSearch }
   );
 
   const {
     data: selectedStudent,
     isFetching: loadingStudent,
-    isError: studentError,
   } = useGetStudentByIdQuery(selectedId!, { skip: !selectedId });
 
   const results = listData?.students ?? [];
@@ -58,147 +60,182 @@ export default function StudentIdCardPage() {
       toast.error("Enter a student name or registration number");
       return;
     }
-    setSelectedId(null);
     setAppliedSearch(q);
+    setShowSearchResults(true);
+  };
+
+  const handleSelectStudent = (studentId: string) => {
+    setSelectedId(studentId);
+    setShowSearchResults(false);
+  };
+
+  const handleClearStudent = () => {
+    setSelectedId(null);
+    setQuery("");
+    setAppliedSearch("");
+    setShowSearchResults(false);
   };
 
   return (
     <div className="w-full min-w-0">
-      <div className="mb-4 flex min-w-0 items-start gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:mb-6 sm:items-center sm:px-4 print:hidden">
-        <FaUserGraduate className="mt-0.5 shrink-0 text-indigo-600" size={16} />
-        <p className="min-w-0 break-words text-sm">
-          <Link
-            href="/dashboard/students"
-            className="font-medium text-slate-700 hover:text-indigo-600"
-          >
-            Students
-          </Link>
-          <span className="mx-1.5 text-slate-300">›</span>
-          <span className="font-semibold text-indigo-700">ID Card</span>
-        </p>
+      {/* Breadcrumb Header */}
+      <div className="mb-4 flex min-w-0 items-start justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-xs sm:mb-6 sm:items-center sm:px-4 print:hidden">
+        <div className="flex items-center gap-2">
+          <FaUserGraduate className="shrink-0 text-indigo-600" size={16} />
+          <p className="min-w-0 break-words text-sm">
+            <Link
+              href="/dashboard/students"
+              className="font-medium text-slate-700 hover:text-indigo-600"
+            >
+              Students
+            </Link>
+            <span className="mx-1.5 text-slate-300">›</span>
+            <span className="font-semibold text-indigo-700">Student ID Card Studio</span>
+          </p>
+        </div>
+
+        {selectedStudent && (
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+              Active: {selectedStudent.name}
+            </span>
+            <button
+              type="button"
+              onClick={handleClearStudent}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            >
+              <FaTimes size={10} /> Clear
+            </button>
+          </div>
+        )}
       </div>
 
-      {!selectedId ? (
-        <>
-          <div className="mx-auto mb-6 max-w-2xl print:hidden">
-            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center shadow-sm sm:px-10 sm:py-10">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-black-500">
-                <FaIdCard size={20} />
-              </div>
-              <h1 className="text-xl font-bold text-black-800 sm:text-2xl">
-                Generate Student ID Card
+      {/* Top Search & Student Selector Bar */}
+      <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs print:hidden">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <FaIdCard size={18} />
+            </div>
+            <div>
+              <h1 className="text-base font-bold text-slate-900 sm:text-lg">
+                Student Identity Card Designer
               </h1>
-              <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-                Search for a student by name or registration number to print
-                their professional ID card.
+              <p className="text-xs text-slate-500">
+                Design, customize, print, and export front &amp; back student ID cards
               </p>
-
-              <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                <div className="relative min-w-0 flex-1">
-                  <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") runSearch();
-                    }}
-                    placeholder="Search student by name or registration..."
-                    className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={runSearch}
-                  disabled={searching}
-                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white transition hover:bg-gray-500 disabled:opacity-60"
-                >
-                  <FaArrowRight size={12} />
-                  {searching ? "Searching…" : "Search"}
-                </button>
-              </div>
             </div>
           </div>
 
-          {appliedSearch ? (
-            <div className="mx-auto mb-6 max-w-2xl print:hidden">
-              {searching ? (
-                <PageLoader compact label="Searching students" />
-              ) : searchError ? (
-                <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm text-rose-600">
-                  Failed to search students. Try again.
-                </p>
-              ) : results.length === 0 ? (
-                <p className="rounded-2xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400">
-                  No students found for &ldquo;{appliedSearch}&rdquo;
-                </p>
-              ) : (
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                  <p className="border-b border-slate-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Select a student ({results.length})
-                  </p>
-                  <ul className="divide-y divide-slate-100">
-                    {results.map((s) => {
-                      const p = resolvePhoto(s.photoUrl);
-                      return (
-                        <li key={s.id}>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedId(s.id)}
-                            className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-indigo-50/60"
-                          >
-                            {p ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={p}
-                                alt=""
-                                className="h-11 w-11 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
-                                {s.name.charAt(0)}
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-semibold text-slate-800">
-                                {s.name}
-                              </p>
-                              <p className="truncate text-xs text-slate-500">
-                                {s.registrationNo}
-                                {s.enrollments?.[0]?.class?.className
-                                  ? ` · ${classLabel(s)}`
-                                  : ""}
-                              </p>
-                            </div>
-                            <FaArrowRight className="shrink-0 text-slate-300" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
+          {/* Search Input Box */}
+          <div className="flex w-full max-w-md items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <FaSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") runSearch();
+                }}
+                placeholder="Search by student name or registration..."
+                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-9 pr-3 text-xs outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-200"
+              />
             </div>
-          ) : null}
-        </>
-      ) : loadingStudent || !selectedStudent ? (
-        <PageLoader compact label="Loading student" />
-      ) : studentError ? (
-        <p className="text-center text-rose-500">Failed to load student.</p>
-      ) : (
-        <div className="mx-auto max-w-4xl">
-          <h1 className="mb-1 text-center text-xl font-bold text-slate-900 print:hidden sm:text-2xl">
-            Student ID Card
-          </h1>
-          <p className="mb-5 text-center text-sm text-slate-500 print:hidden">
-            {selectedStudent.name} · {selectedStudent.registrationNo}
-          </p>
-          <StudentIdCard
-            student={selectedStudent}
-            onBack={() => setSelectedId(null)}
-            backLabel="Search another student"
-          />
+            <button
+              type="button"
+              onClick={runSearch}
+              disabled={searching}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-60"
+            >
+              <FaSearch size={11} />
+              {searching ? "Searching…" : "Search"}
+            </button>
+          </div>
         </div>
+
+        {/* Search Results Dropdown/Box if open */}
+        {showSearchResults && appliedSearch && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Search Results for &ldquo;{appliedSearch}&rdquo; ({results.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowSearchResults(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+
+            {searching ? (
+              <PageLoader compact label="Searching database" />
+            ) : searchError ? (
+              <p className="text-center text-xs text-rose-600">
+                Failed to search students. Try again.
+              </p>
+            ) : results.length === 0 ? (
+              <p className="py-2 text-center text-xs text-slate-400">
+                No students found matching &ldquo;{appliedSearch}&rdquo;
+              </p>
+            ) : (
+              <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                {results.map((s) => {
+                  const p = resolvePhoto(s.photoUrl);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => handleSelectStudent(s.id)}
+                      className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition ${
+                        selectedId === s.id
+                          ? "border-indigo-500 bg-indigo-50"
+                          : "border-slate-200 bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      {p ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p}
+                          alt=""
+                          className="h-9 w-9 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+                          {s.name.charAt(0)}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-slate-800">
+                          {s.name}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">
+                          {s.registrationNo} · {classLabel(s)}
+                        </p>
+                      </div>
+                      <FaArrowRight size={10} className="text-slate-400" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Main ID Card Studio */}
+      {loadingStudent ? (
+        <div className="py-12">
+          <PageLoader compact label="Loading student details" />
+        </div>
+      ) : (
+        <StudentIdCard
+          student={selectedStudent}
+          onBack={selectedId ? handleClearStudent : undefined}
+          backLabel="Reset to Default Studio"
+        />
       )}
     </div>
   );
