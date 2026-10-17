@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { FaPrint, FaTimes, FaReceipt } from "react-icons/fa";
 import type { FeeReceiptData } from "@/redux/features/fees/feeTypes";
+import { useGetMySchoolQuery } from "@/redux/features/school/schoolApi";
+import { resolveUploadUrl } from "@/lib/apiBase";
 
 interface FeeReceiptModalProps {
   receipt: FeeReceiptData | null;
@@ -18,8 +20,14 @@ export default function FeeReceiptModal({
   onClose,
 }: FeeReceiptModalProps) {
   const [layout, setLayout] = useState<"challan" | "thermal">("challan");
+  const { data: mySchool } = useGetMySchoolQuery();
 
   if (!receipt) return null;
+
+  const schoolName = mySchool?.name || receipt.school.name || "School SMS";
+  const schoolAddress = mySchool?.address || receipt.school.address;
+  const schoolPhone = mySchool?.phone || receipt.school.phone;
+  const schoolLogo = resolveUploadUrl(mySchool?.logoUrl || receipt.school.logoUrl) || "/images.png";
 
   const handlePrint = () => {
     window.print();
@@ -108,21 +116,34 @@ export default function FeeReceiptModal({
                 >
                   {/* Copy Badge & School Header */}
                   <div>
-                    <div className="flex justify-between items-center pb-2 border-b border-slate-200 mb-2">
-                      <span className="font-bold text-slate-900 truncate uppercase text-[11px] print:text-[9px]">
-                        {receipt.school.name || "School SMS"}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-semibold print:text-[8px] ${copy.badge}`}
-                      >
-                        {copy.title}
-                      </span>
+                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200 mb-2">
+                      {schoolLogo && (
+                        <img
+                          src={schoolLogo}
+                          alt={schoolName}
+                          className="h-8 w-8 object-contain rounded-md border border-slate-100 p-0.5 shrink-0 print:h-6 print:w-6"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).style.display = "none";
+                          }}
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-bold text-slate-900 truncate uppercase text-[11px] print:text-[9px]">
+                            {schoolName}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-semibold shrink-0 print:text-[8px] ${copy.badge}`}
+                          >
+                            {copy.title}
+                          </span>
+                        </div>
+                        <p className="text-[9.5px] text-slate-500 truncate print:text-[8px] leading-tight">
+                          {schoolAddress}
+                          {schoolPhone && ` · ${schoolPhone}`}
+                        </p>
+                      </div>
                     </div>
-
-                    <p className="text-[10px] text-slate-500 mb-2 leading-tight">
-                      {receipt.school.address}
-                      {receipt.school.phone && ` · ${receipt.school.phone}`}
-                    </p>
 
                     {/* Receipt & Student Details */}
                     <div className="bg-slate-50 p-2 rounded-lg border border-slate-200/60 mb-3 space-y-1">
@@ -263,12 +284,22 @@ export default function FeeReceiptModal({
             /* Thermal POS Receipt View (~80mm) */
             <div className="max-w-xs mx-auto bg-white p-5 rounded-xl border border-slate-200 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900 text-xs font-mono">
               <div className="text-center pb-3 border-b border-dashed border-slate-300">
+                {schoolLogo && (
+                  <img
+                    src={schoolLogo}
+                    alt={schoolName}
+                    className="h-10 w-10 object-contain mx-auto mb-1.5"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                )}
                 <h3 className="font-bold text-sm uppercase">
-                  {receipt.school.name || "School SMS"}
+                  {schoolName}
                 </h3>
-                <p className="text-[10px] text-slate-500">{receipt.school.address}</p>
-                {receipt.school.phone && (
-                  <p className="text-[10px] text-slate-500">{receipt.school.phone}</p>
+                <p className="text-[10px] text-slate-500">{schoolAddress}</p>
+                {schoolPhone && (
+                  <p className="text-[10px] text-slate-500">{schoolPhone}</p>
                 )}
                 <p className="mt-2 text-[11px] font-bold uppercase tracking-wider">
                   *** FEE RECEIPT ***

@@ -14,6 +14,8 @@ import {
   useGetFeeInvoiceChallanQuery,
   useGetBulkInvoiceChallansMutation,
 } from "@/redux/features/fees/feeApi";
+import { useGetMySchoolQuery } from "@/redux/features/school/schoolApi";
+import { resolveUploadUrl } from "@/lib/apiBase";
 import type { FeeChallanData } from "@/redux/features/fees/feeTypes";
 
 interface InvoiceChallanModalProps {
@@ -49,6 +51,8 @@ export default function InvoiceChallanModal({
     "challan"
   );
   const [currentIndex, setCurrentIndex] = useState(0);
+
+  const { data: mySchool } = useGetMySchoolQuery();
 
   const { data: fetchedSingle, isFetching: loadingSingle } =
     useGetFeeInvoiceChallanQuery(invoiceId!, {
@@ -236,10 +240,10 @@ export default function InvoiceChallanModal({
                   } print:break-after-page print:page-break-after-always print:m-0`}
                 >
                   {layout === "challan" && (
-                    <Challan3PartView item={item} copies={copies} />
+                    <Challan3PartView item={item} copies={copies} schoolOverride={mySchool} />
                   )}
-                  {layout === "single" && <ChallanSingleView item={item} />}
-                  {layout === "thermal" && <ChallanThermalView item={item} />}
+                  {layout === "single" && <ChallanSingleView item={item} schoolOverride={mySchool} />}
+                  {layout === "thermal" && <ChallanThermalView item={item} schoolOverride={mySchool} />}
                 </div>
               );
             })}
@@ -253,12 +257,18 @@ export default function InvoiceChallanModal({
 function Challan3PartView({
   item,
   copies,
+  schoolOverride,
 }: {
   item: FeeChallanData;
   copies: Array<{ title: string; badge: string }>;
+  schoolOverride?: { name?: string; logoUrl?: string | null; address?: string | null; phone?: string | null } | null;
 }) {
   const lateFine = item.fineAmount > 0 ? 0 : 100;
   const payableAfterDue = roundMoney(item.netPayable + lateFine);
+  const schoolName = schoolOverride?.name || item.school.name || "School SMS";
+  const schoolLogo = resolveUploadUrl(schoolOverride?.logoUrl || item.school.logoUrl) || "/images.png";
+  const schoolAddress = schoolOverride?.address || item.school.address;
+  const schoolPhone = schoolOverride?.phone || item.school.phone;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 print:grid-cols-3 print:gap-2 print:p-0">
@@ -269,20 +279,33 @@ function Challan3PartView({
         >
           <div>
             {/* Header */}
-            <div className="flex justify-between items-center pb-2 border-b border-slate-200 mb-2">
-              <div className="min-w-0 pr-1">
-                <h3 className="font-bold text-slate-900 truncate uppercase text-[11px] print:text-[9px]">
-                  {item.school.name || "School SMS"}
-                </h3>
-                <p className="text-[9px] text-slate-500 truncate print:text-[8px]">
-                  {item.school.address}
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-200 mb-2">
+              {schoolLogo && (
+                <img
+                  src={schoolLogo}
+                  alt={schoolName}
+                  className="h-7 w-7 object-contain rounded-md border border-slate-100 p-0.5 shrink-0 print:h-5 print:w-5"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                  }}
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <h3 className="font-bold text-slate-900 truncate uppercase text-[11px] print:text-[9px]">
+                    {schoolName}
+                  </h3>
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border whitespace-nowrap print:text-[8px] ${copy.badge}`}
+                  >
+                    {copy.title}
+                  </span>
+                </div>
+                <p className="text-[9px] text-slate-500 truncate print:text-[8px] leading-tight">
+                  {schoolAddress}
+                  {schoolPhone && ` · ${schoolPhone}`}
                 </p>
               </div>
-              <span
-                className={`px-2 py-0.5 rounded text-[9.5px] font-semibold border whitespace-nowrap print:text-[8px] ${copy.badge}`}
-              >
-                {copy.title}
-              </span>
             </div>
 
             {/* Challan Info Badge */}
@@ -452,18 +475,41 @@ function Challan3PartView({
   );
 }
 
-function ChallanSingleView({ item }: { item: FeeChallanData }) {
+function ChallanSingleView({
+  item,
+  schoolOverride,
+}: {
+  item: FeeChallanData;
+  schoolOverride?: { name?: string; logoUrl?: string | null; address?: string | null; phone?: string | null } | null;
+}) {
+  const schoolName = schoolOverride?.name || item.school.name || "School SMS";
+  const schoolLogo = resolveUploadUrl(schoolOverride?.logoUrl || item.school.logoUrl) || "/images.png";
+  const schoolAddress = schoolOverride?.address || item.school.address;
+  const schoolPhone = schoolOverride?.phone || item.school.phone;
+
   return (
     <div className="max-w-xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
       <div className="flex justify-between items-start border-b border-slate-200 pb-4 mb-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">
-            {item.school.name || "School SMS"}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">{item.school.address}</p>
-          {item.school.phone && (
-            <p className="text-xs text-slate-500">Phone: {item.school.phone}</p>
+        <div className="flex items-center gap-3">
+          {schoolLogo && (
+            <img
+              src={schoolLogo}
+              alt={schoolName}
+              className="h-10 w-10 object-contain rounded-md border border-slate-100 p-0.5 shrink-0"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = "none";
+              }}
+            />
           )}
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">
+              {schoolName}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">{schoolAddress}</p>
+            {schoolPhone && (
+              <p className="text-xs text-slate-500">Phone: {schoolPhone}</p>
+            )}
+          </div>
         </div>
         <div className="text-right">
           <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase bg-blue-50 text-blue-700 border border-blue-200">
@@ -550,12 +596,32 @@ function ChallanSingleView({ item }: { item: FeeChallanData }) {
   );
 }
 
-function ChallanThermalView({ item }: { item: FeeChallanData }) {
+function ChallanThermalView({
+  item,
+  schoolOverride,
+}: {
+  item: FeeChallanData;
+  schoolOverride?: { name?: string; logoUrl?: string | null; address?: string | null; phone?: string | null } | null;
+}) {
+  const schoolName = schoolOverride?.name || item.school.name || "School SMS";
+  const schoolLogo = resolveUploadUrl(schoolOverride?.logoUrl || item.school.logoUrl) || "/images.png";
+  const schoolPhone = schoolOverride?.phone || item.school.phone;
+
   return (
     <div className="w-[300px] mx-auto bg-white p-4 border border-slate-300 rounded-lg text-xs font-mono shadow-sm">
       <div className="text-center pb-2 border-b border-dashed border-slate-300">
-        <p className="font-bold text-sm uppercase">{item.school.name}</p>
-        <p className="text-[10px] text-slate-500">{item.school.phone}</p>
+        {schoolLogo && (
+          <img
+            src={schoolLogo}
+            alt={schoolName}
+            className="h-9 w-9 object-contain mx-auto mb-1.5"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+            }}
+          />
+        )}
+        <p className="font-bold text-sm uppercase">{schoolName}</p>
+        {schoolPhone && <p className="text-[10px] text-slate-500">{schoolPhone}</p>}
         <p className="font-bold mt-1 text-slate-700">FEE CHALLAN</p>
       </div>
 

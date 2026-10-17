@@ -13,6 +13,11 @@ import {
   FaPrint,
   FaBan,
   FaWallet,
+  FaUserGraduate,
+  FaFileInvoiceDollar,
+  FaReceipt,
+  FaCalendarAlt,
+  FaMoneyBillWave,
 } from "react-icons/fa";
 import {
   useGetStudentFeeLedgerQuery,
@@ -20,6 +25,8 @@ import {
   useLazyGetFeePaymentReceiptQuery,
   useVoidFeePaymentMutation,
 } from "@/redux/features/fees/feeApi";
+import { useGetMySchoolQuery } from "@/redux/features/school/schoolApi";
+import { resolveUploadUrl } from "@/lib/apiBase";
 import type {
   FeeChallanData,
   FeeReceiptData,
@@ -34,6 +41,13 @@ function money(n?: number) {
 export default function StudentFeeLedgerPage() {
   const params = useParams();
   const studentId = String(params.studentId ?? "");
+  const { data: school } = useGetMySchoolQuery();
+  const schoolName = school?.name?.trim() || "School SMS";
+  const schoolLogo = resolveUploadUrl(school?.logoUrl) || "/images.png";
+  const schoolAddress = school?.address || "";
+  const schoolPhone = school?.phone || "";
+  const schoolEmail = school?.email || "";
+
   const { data, isLoading, isError, refetch } = useGetStudentFeeLedgerQuery(
     studentId,
     { skip: !studentId }
@@ -129,55 +143,222 @@ export default function StudentFeeLedgerPage() {
           </Link>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">
-                {student.name}
-              </h1>
-              <p className="text-slate-500 text-sm mt-1">
-                {student.registrationNo}
-                {enrollment
-                  ? ` · ${enrollment.class.className}${
-                      enrollment.section
-                        ? `-${enrollment.section.sectionName}`
-                        : ""
-                    }`
-                  : ""}
-                {enrollment?.rollNo ? ` · Roll ${enrollment.rollNo}` : ""}
-              </p>
-              {enrollment && (
-                <p className="text-xs text-slate-400 mt-1">
-                  Year {enrollment.academicYear} · Discount{" "}
-                  {enrollment.feeDiscount}% · Tuition{" "}
-                  {money(enrollment.class.montlyFee)}
-                </p>
-              )}
+        {/* 1. School Header Banner (Screen only) */}
+        <div className="print:hidden mb-5 rounded-2xl bg-gradient-to-r from-sky-500 via-sky-400 to-amber-200 p-5 sm:p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-white/95 p-1.5 shadow-xs shrink-0 flex items-center justify-center">
+              <img
+                src={schoolLogo}
+                alt={schoolName}
+                className="h-full w-full object-contain rounded-full"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = "/images.png";
+                }}
+              />
             </div>
-            <Link
-              href={`/dashboard/fees/collect?studentId=${studentId}`}
-              className="inline-flex justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800"
-            >
-              Collect fee
-            </Link>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white drop-shadow-xs truncate">
+                {schoolName}
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-sky-50 mt-1">
+                {schoolAddress && <span>{schoolAddress}</span>}
+                {schoolPhone && <span>· Ph: {schoolPhone}</span>}
+                {schoolEmail && <span>· {schoolEmail}</span>}
+              </div>
+            </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            <MiniStat label="Billed" value={money(summary.totalBilled)} />
-            <MiniStat label="Paid" value={money(summary.totalPaid)} />
-            <MiniStat
-              label="Still due"
-              value={money(summary.totalBalance)}
-            />
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/90 hover:bg-white text-slate-800 text-xs font-semibold shadow-xs transition cursor-pointer"
+            >
+              <FaPrint size={12} className="text-slate-500" />
+              <span>Print statement</span>
+            </button>
+            <Link
+              href={`/dashboard/fees/collect?studentId=${studentId}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
+            >
+              <FaMoneyBillWave size={12} />
+              <span>Collect fee</span>
+            </Link>
           </div>
-          <p className="mt-3 text-sm text-slate-500">
-            {summary.paidMonths} month{summary.paidMonths === 1 ? "" : "s"} paid
-            {" · "}
-            {summary.unpaidMonths} still due
-            {(summary.advanceBalance ?? 0) > 0
-              ? ` · ${money(summary.advanceBalance)} paid ahead`
-              : ""}
-          </p>
+        </div>
+
+        {/* 2. Official Printable Header (Print view only) */}
+        <div className="hidden print:block pb-4 mb-4 border-b-2 border-slate-800">
+          <div className="flex items-center justify-between gap-4 pb-3 border-b border-slate-200">
+            <div className="flex items-center gap-3">
+              <img
+                src={schoolLogo}
+                alt={schoolName}
+                className="h-12 w-12 object-contain"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = "/images.png";
+                }}
+              />
+              <div>
+                <h1 className="text-lg font-bold uppercase tracking-tight text-slate-900">
+                  {schoolName}
+                </h1>
+                <p className="text-[10.5px] text-slate-500">
+                  {schoolAddress}
+                  {schoolPhone && ` · Tel: ${schoolPhone}`}
+                  {schoolEmail && ` · Email: ${schoolEmail}`}
+                </p>
+              </div>
+            </div>
+
+            <div className="text-right text-[10.5px] text-slate-500">
+              <span className="font-bold text-slate-900 uppercase block text-xs">
+                Fee Ledger & Statement
+              </span>
+              <span>Date: {new Date().toLocaleDateString()}</span>
+            </div>
+          </div>
+
+          {/* Student Metadata Box on Print */}
+          <div className="grid grid-cols-2 gap-4 pt-3 text-[11px]">
+            <div className="space-y-1">
+              <div className="flex gap-2">
+                <span className="text-slate-500 w-24">Student:</span>
+                <span className="font-bold text-slate-900">{student.name}</span>
+              </div>
+              <div className="flex gap-2">
+                <span className="text-slate-500 w-24">Registration:</span>
+                <span className="font-mono">{student.registrationNo}</span>
+              </div>
+              <div className="flex gap-2">
+                <span className="text-slate-500 w-24">Class:</span>
+                <span>
+                  {enrollment?.class.className}
+                  {enrollment?.section ? `-${enrollment.section.sectionName}` : ""}
+                  {enrollment?.rollNo ? ` (Roll #${enrollment.rollNo})` : ""}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1 text-right">
+              <div className="flex justify-end gap-2">
+                <span className="text-slate-500">Total Invoiced:</span>
+                <span className="font-bold text-slate-900">{money(summary.totalBilled)}</span>
+              </div>
+              <div className="flex justify-end gap-2">
+                <span className="text-slate-500">Total Settled:</span>
+                <span className="font-bold text-emerald-700">{money(summary.totalPaid)}</span>
+              </div>
+              <div className="flex justify-end gap-2">
+                <span className="text-slate-500">Outstanding Due:</span>
+                <span className="font-bold text-rose-600">{money(summary.totalBalance)}</span>
+              </div>
+              {(summary.advanceBalance ?? 0) > 0 && (
+                <div className="flex justify-end gap-2">
+                  <span className="text-slate-500">Advance Credit:</span>
+                  <span className="font-bold text-amber-600">{money(summary.advanceBalance)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Student Profile Card (Screen only) */}
+        <div className="print:hidden bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-4">
+              <div className="h-14 w-14 rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
+                {student.photoUrl ? (
+                  <img
+                    src={resolveUploadUrl(student.photoUrl) ?? ""}
+                    alt={student.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <FaUserGraduate size={24} className="text-sky-500" />
+                )}
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-bold text-slate-900">
+                    {student.name}
+                  </h2>
+                  <span className="rounded-md bg-sky-50 border border-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800">
+                    #{student.registrationNo}
+                  </span>
+                </div>
+
+                <p className="text-slate-600 text-xs sm:text-sm mt-1">
+                  {enrollment ? (
+                    <span>
+                      <strong>{enrollment.class.className}</strong>
+                      {enrollment.section ? `-${enrollment.section.sectionName}` : ""}
+                      {enrollment.rollNo ? ` · Roll #${enrollment.rollNo}` : ""}
+                    </span>
+                  ) : (
+                    "No Current Class"
+                  )}
+                  {student.contactPhone ? ` · Ph: ${student.contactPhone}` : ""}
+                </p>
+
+                {enrollment && (
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Academic Year: {enrollment.academicYear} · Fee Discount:{" "}
+                    {enrollment.feeDiscount}% · Base Monthly Tuition:{" "}
+                    {money(enrollment.class.montlyFee)}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+              <span className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                Current Balance
+              </span>
+              <span
+                className={`text-lg font-bold ${
+                  summary.totalBalance > 0 ? "text-rose-600" : "text-emerald-600"
+                }`}
+              >
+                {money(summary.totalBalance)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Pastel KPI Stat Row */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+          <MiniStat
+            label="Total Invoiced"
+            value={money(summary.totalBilled)}
+            tone="sky"
+            icon={<FaFileInvoiceDollar size={14} />}
+          />
+          <MiniStat
+            label="Total Settled"
+            value={money(summary.totalPaid)}
+            tone="emerald"
+            icon={<FaReceipt size={14} />}
+          />
+          <MiniStat
+            label="Outstanding Due"
+            value={money(summary.totalBalance)}
+            tone={summary.totalBalance > 0 ? "rose" : "slate"}
+            icon={<FaBan size={14} />}
+          />
+          <MiniStat
+            label="Advance Wallet"
+            value={money(summary.advanceBalance ?? 0)}
+            tone="amber"
+            icon={<FaWallet size={14} />}
+          />
+          <MiniStat
+            label="Months Status"
+            value={`${summary.paidMonths} Paid / ${summary.unpaidMonths} Due`}
+            tone="peach"
+            icon={<FaCalendarAlt size={14} />}
+          />
         </div>
 
         <h2 className="text-lg font-semibold text-slate-900 mb-3">
@@ -377,34 +558,56 @@ export default function StudentFeeLedgerPage() {
 function MiniStat({
   label,
   value,
-  danger,
-  highlight,
+  tone = "slate",
+  icon,
 }: {
   label: string;
   value: string;
-  danger?: boolean;
-  highlight?: boolean;
+  tone?: "sky" | "emerald" | "rose" | "amber" | "peach" | "slate";
+  icon?: React.ReactNode;
 }) {
+  const toneStyles = {
+    sky: "bg-sky-50 border-sky-100 text-slate-900 icon-bg:bg-sky-100 icon-text:text-sky-600",
+    emerald: "bg-emerald-50 border-emerald-100 text-slate-900 icon-bg:bg-emerald-100 icon-text:text-emerald-600",
+    rose: "bg-rose-50 border-rose-100 text-rose-950 icon-bg:bg-rose-100 icon-text:text-rose-600",
+    amber: "bg-amber-50 border-amber-100 text-slate-900 icon-bg:bg-amber-100 icon-text:text-amber-600",
+    peach: "bg-orange-50 border-orange-100 text-slate-900 icon-bg:bg-orange-100 icon-text:text-orange-500",
+    slate: "bg-slate-50 border-slate-200/80 text-slate-900 icon-bg:bg-slate-100 icon-text:text-slate-500",
+  }[tone];
+
+  const iconClasses = {
+    sky: "bg-sky-100 text-sky-600",
+    emerald: "bg-emerald-100 text-emerald-600",
+    rose: "bg-rose-100 text-rose-600",
+    amber: "bg-amber-100 text-amber-600",
+    peach: "bg-orange-100 text-orange-500",
+    slate: "bg-slate-100 text-slate-500",
+  }[tone];
+
+  const valClasses = {
+    sky: "text-slate-900",
+    emerald: "text-emerald-700",
+    rose: "text-rose-600",
+    amber: "text-amber-700",
+    peach: "text-slate-900",
+    slate: "text-slate-900",
+  }[tone];
+
   return (
-    <div
-      className={`rounded-xl p-3 border ${
-        highlight
-          ? "bg-emerald-50 border-emerald-200"
-          : "bg-slate-50 border-slate-100"
-      }`}
-    >
-      <p className="text-xs text-slate-500">{label}</p>
-      <p
-        className={`text-sm font-bold mt-1 ${
-          danger
-            ? "text-rose-600"
-            : highlight
-            ? "text-emerald-700"
-            : "text-slate-800"
-        }`}
-      >
-        {value}
-      </p>
+    <div className={`p-3.5 rounded-xl border flex items-center gap-3 transition ${toneStyles}`}>
+      {icon && (
+        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconClasses}`}>
+          {icon}
+        </div>
+      )}
+      <div className="min-w-0">
+        <span className="block text-[10.5px] font-medium text-slate-500 uppercase tracking-wider truncate">
+          {label}
+        </span>
+        <span className={`text-sm sm:text-base font-bold mt-0.5 block truncate ${valClasses}`}>
+          {value}
+        </span>
+      </div>
     </div>
   );
 }

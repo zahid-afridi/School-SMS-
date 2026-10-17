@@ -12,6 +12,7 @@
     "fix:prisma-esm": "node scripts/fix-prisma-esm-imports.mjs",
     "db:migrate": "npx prisma migrate dev",
     "db:push:sqlite": "npx prisma db push --schema=prisma/schema.sqlite.prisma",
+    "db:seed": "tsx prisma/seed.ts",
     "db:studio": "npx prisma studio",
     "db:studio:sqlite": "npx prisma studio --schema=prisma/schema.sqlite.prisma"
   },

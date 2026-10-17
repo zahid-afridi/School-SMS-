@@ -536,7 +536,237 @@ function CollectFeesInner() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-              {/* Left Column (3 of 5): Invoices & Breakdown */}
+              {/* Payment Collection Column (First) */}
+              <div className="lg:col-span-2">
+                <form
+                  onSubmit={handleCollect}
+                  className="sticky top-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h3 className="font-semibold text-sm text-slate-900">
+                      Payment collection
+                    </h3>
+                    {selectedInvoices.length > 0 && (
+                      <span className="text-xs text-slate-500 font-medium">
+                        {selectedInvoices.length} month{selectedInvoices.length > 1 ? "s" : ""} selected
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Advance Wallet Notice if present */}
+                  {preview && (preview.advanceBalance ?? 0) > 0 && (
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-700 text-xs">
+                      <FaWallet size={12} className="text-slate-500 shrink-0" />
+                      <span>
+                        Advance credit: <strong>{money(preview.advanceBalance)}</strong> (auto-applied)
+                      </span>
+                    </div>
+                  )}
+
+                  {/* 1. Fee Heads Breakdown with Adjust Action */}
+                  {preview && feeParticularLines.length > 0 && (
+                    <div className="space-y-2 rounded-xl bg-slate-50/70 border border-slate-200/70 p-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-700">
+                          Fee heads
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowParticularsModal(true)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                        >
+                          <FaEdit size={10} className="text-slate-400" />
+                          <span>Adjust fee heads</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 text-xs">
+                        {feeParticularLines.map((line) => (
+                          <div
+                            key={line.key || line.label}
+                            className="p-2 rounded-lg bg-white border border-slate-200/60 flex flex-col justify-between"
+                          >
+                            <span className="text-[10px] text-slate-500 truncate" title={line.label}>
+                              {line.label}
+                            </span>
+                            <span
+                              className={`text-xs font-bold mt-0.5 ${
+                                line.isDiscount ? "text-emerald-700" : "text-slate-900"
+                              }`}
+                            >
+                              {line.isDiscount ? `− ${money(line.amount)}` : money(line.amount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 2. Payment Method Dropdown (Compact, doesn't take much space) */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Payment method
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={method}
+                        onChange={(e) => setMethod(e.target.value)}
+                        className="w-full h-9 pl-3 pr-8 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-800 cursor-pointer appearance-none"
+                      >
+                        {METHODS.map((m) => (
+                          <option key={m.value} value={m.value}>
+                            {m.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+                        <FaChevronDown size={10} />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. Amount to Collect Input */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <label className="font-medium text-slate-700">
+                        Amount to collect
+                      </label>
+                      {selectedTotal > 0 && Number(amount) !== selectedTotal && (
+                        <button
+                          type="button"
+                          onClick={() => setAmount(String(selectedTotal))}
+                          className="text-xs text-slate-600 hover:text-slate-900 font-medium underline cursor-pointer"
+                        >
+                          Exact ({money(selectedTotal)})
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="relative">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-slate-400 text-xs">
+                        PKR
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        placeholder="0"
+                        className="w-full h-11 pl-12 pr-4 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-900 focus:border-slate-800 focus:outline-none shadow-2xs transition"
+                      />
+                    </div>
+
+                    {selectedTotal > 0 && Number(amount) > 0 && (
+                      <p className="text-[11px] text-slate-400 pt-0.5">
+                        {Number(amount) === selectedTotal
+                          ? "Fully settles selected bills."
+                          : Number(amount) < selectedTotal
+                          ? `Partial payment — ${money(selectedTotal - Number(amount))} remaining.`
+                          : `Excess ${money(Number(amount) - selectedTotal)} saved to advance wallet.`}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Payment Date */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Payment date
+                    </label>
+                    <input
+                      type="date"
+                      value={paidAt}
+                      onChange={(e) => setPaidAt(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:border-slate-800 cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Optional Reference & Notes Toggle */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPaymentNotes(!showPaymentNotes)}
+                      className="text-xs text-slate-400 hover:text-slate-700 font-medium cursor-pointer"
+                    >
+                      {showPaymentNotes ? "− Hide cheque / note" : "+ Add cheque # or note"}
+                    </button>
+
+                    {showPaymentNotes && (
+                      <div className="mt-2 space-y-2 pt-2 border-t border-slate-100">
+                        <div>
+                          <label className="block text-[11px] text-slate-500 mb-1">
+                            Reference / Cheque #
+                          </label>
+                          <input
+                            type="text"
+                            value={reference}
+                            onChange={(e) => setReference(e.target.value)}
+                            placeholder="e.g. CHQ-1004"
+                            className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-slate-500 mb-1">
+                            Note
+                          </label>
+                          <input
+                            type="text"
+                            value={remarks}
+                            onChange={(e) => setRemarks(e.target.value)}
+                            placeholder="e.g. Paid by father"
+                            className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-800"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Submit Action Button */}
+                  <button
+                    type="submit"
+                    disabled={collecting || !studentId || Number(amount) <= 0}
+                    className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs tracking-wide transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {collecting ? (
+                      <span>Recording payment...</span>
+                    ) : (
+                      <>
+                        <FaPrint size={13} />
+                        <span>
+                          Collect {Number(amount) > 0 ? money(Number(amount)) : ""} & Print Receipt
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* Last Payment Confirmation Banner */}
+                  {lastReceipt && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-700 flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-slate-900">Receipt #{lastReceipt.receiptNo}</p>
+                        <p className="text-[11px] text-slate-500">
+                          Collected {money(lastReceipt.amount)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (lastReceipt.id) {
+                            const receiptData = await getReceipt(lastReceipt.id).unwrap();
+                            setActiveReceipt(receiptData);
+                          }
+                        }}
+                        disabled={loadingReceipt}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-[11px] hover:bg-slate-50 transition cursor-pointer"
+                      >
+                        Print again
+                      </button>
+                    </div>
+                  )}
+                </form>
+              </div>
+
+              {/* Unpaid Invoices Column (Second) */}
               <div className="lg:col-span-3 space-y-3.5">
                 {/* Unpaid Monthly Invoices Card */}
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3.5">
@@ -684,250 +914,6 @@ function CollectFeesInner() {
                     </div>
                   )}
                 </div>
-
-                {/* Fee Particulars Breakdown Accordion */}
-                {preview && feeParticularLines.length > 0 && (
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowStructureDetails(!showStructureDetails)}
-                      className="text-xs text-slate-500 hover:text-slate-800 font-medium flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <FaSlidersH size={10} className="text-slate-400" />
-                      <span>
-                        {showStructureDetails
-                          ? "Hide fee heads breakdown"
-                          : `View fee heads breakdown (${feeParticularLines.length} heads)`}
-                      </span>
-                    </button>
-
-                    {showStructureDetails && (
-                      <div className="mt-2.5 rounded-xl border border-slate-200/80 bg-white p-3.5 space-y-3 shadow-2xs">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                          {feeParticularLines.map((line) => (
-                            <div
-                              key={line.key || line.label}
-                              className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex flex-col justify-between"
-                            >
-                              <span className="text-[11px] text-slate-500 truncate">
-                                {line.label}
-                              </span>
-                              <span
-                                className={`text-xs font-bold mt-1 ${
-                                  line.isDiscount ? "text-emerald-700" : "text-slate-900"
-                                }`}
-                              >
-                                {line.isDiscount ? `− ${money(line.amount)}` : money(line.amount)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="flex justify-end pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setShowParticularsModal(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition cursor-pointer"
-                          >
-                            <FaEdit size={10} className="text-slate-400" />
-                            <span>Adjust fee heads</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Right Column (2 of 5): Sticky Payment POS Terminal */}
-              <div className="lg:col-span-2">
-                <form
-                  onSubmit={handleCollect}
-                  className="sticky top-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4"
-                >
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 className="font-semibold text-sm text-slate-900">
-                      Payment collection
-                    </h3>
-                    {selectedInvoices.length > 0 && (
-                      <span className="text-xs text-slate-500 font-medium">
-                        {selectedInvoices.length} month{selectedInvoices.length > 1 ? "s" : ""} selected
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Advance Wallet Notice if present */}
-                  {preview && (preview.advanceBalance ?? 0) > 0 && (
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-700 text-xs">
-                      <FaWallet size={12} className="text-slate-500 shrink-0" />
-                      <span>
-                        Advance credit: <strong>{money(preview.advanceBalance)}</strong> (auto-applied)
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Amount to Collect Input */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <label className="font-medium text-slate-700">
-                        Amount to collect
-                      </label>
-                      {selectedTotal > 0 && Number(amount) !== selectedTotal && (
-                        <button
-                          type="button"
-                          onClick={() => setAmount(String(selectedTotal))}
-                          className="text-xs text-slate-600 hover:text-slate-900 font-medium underline cursor-pointer"
-                        >
-                          Exact ({money(selectedTotal)})
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-slate-400 text-xs">
-                        PKR
-                      </span>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder="0"
-                        className="w-full h-12 pl-12 pr-4 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-900 focus:border-slate-800 focus:outline-none shadow-2xs transition"
-                      />
-                    </div>
-
-                    {selectedTotal > 0 && Number(amount) > 0 && (
-                      <p className="text-[11px] text-slate-400 pt-0.5">
-                        {Number(amount) === selectedTotal
-                          ? "Fully settles selected bills."
-                          : Number(amount) < selectedTotal
-                          ? `Partial payment — ${money(selectedTotal - Number(amount))} remaining.`
-                          : `Excess ${money(Number(amount) - selectedTotal)} saved to advance wallet.`}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Payment Method */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-slate-700">
-                      Payment method
-                    </label>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {METHODS.map((m) => (
-                        <button
-                          key={m.value}
-                          type="button"
-                          onClick={() => setMethod(m.value)}
-                          className={`h-9 px-3 rounded-lg border text-xs font-medium transition cursor-pointer ${
-                            method === m.value
-                              ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
-                              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                          }`}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Payment Date */}
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-slate-700">
-                      Payment date
-                    </label>
-                    <input
-                      type="date"
-                      value={paidAt}
-                      onChange={(e) => setPaidAt(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:border-slate-800"
-                    />
-                  </div>
-
-                  {/* Optional Reference & Notes Toggle */}
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setShowPaymentNotes(!showPaymentNotes)}
-                      className="text-xs text-slate-400 hover:text-slate-700 font-medium cursor-pointer"
-                    >
-                      {showPaymentNotes ? "− Hide cheque / note" : "+ Add cheque # or note"}
-                    </button>
-
-                    {showPaymentNotes && (
-                      <div className="mt-2 space-y-2 pt-2 border-t border-slate-100">
-                        <div>
-                          <label className="block text-[11px] text-slate-500 mb-1">
-                            Reference / Cheque #
-                          </label>
-                          <input
-                            type="text"
-                            value={reference}
-                            onChange={(e) => setReference(e.target.value)}
-                            placeholder="e.g. CHQ-1004"
-                            className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-800"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] text-slate-500 mb-1">
-                            Note
-                          </label>
-                          <input
-                            type="text"
-                            value={remarks}
-                            onChange={(e) => setRemarks(e.target.value)}
-                            placeholder="e.g. Paid by father"
-                            className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-slate-800"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Submit Action Button */}
-                  <button
-                    type="submit"
-                    disabled={collecting || !studentId || Number(amount) <= 0}
-                    className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs tracking-wide transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {collecting ? (
-                      <span>Recording payment...</span>
-                    ) : (
-                      <>
-                        <FaPrint size={13} />
-                        <span>
-                          Collect {Number(amount) > 0 ? money(Number(amount)) : ""} & Print Receipt
-                        </span>
-                      </>
-                    )}
-                  </button>
-
-                  {/* Last Payment Confirmation Banner */}
-                  {lastReceipt && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-700 flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-slate-900">Receipt #{lastReceipt.receiptNo}</p>
-                        <p className="text-[11px] text-slate-500">
-                          Collected {money(lastReceipt.amount)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (lastReceipt.id) {
-                            const receiptData = await getReceipt(lastReceipt.id).unwrap();
-                            setActiveReceipt(receiptData);
-                          }
-                        }}
-                        disabled={loadingReceipt}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-[11px] hover:bg-slate-50 transition cursor-pointer"
-                      >
-                        Print again
-                      </button>
-                    </div>
-                  )}
-                </form>
               </div>
             </div>
           </div>
