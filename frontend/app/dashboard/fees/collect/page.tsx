@@ -22,6 +22,8 @@ import {
   FaCheck,
   FaSave,
   FaSearch,
+  FaChevronDown,
+  FaChevronUp,
 } from "react-icons/fa";
 import {
   useCollectFeePaymentMutation,
@@ -43,8 +45,8 @@ import StudentFeePicker from "../components/StudentFeePicker";
 const METHODS = [
   { value: "CASH", label: "Cash" },
   { value: "BANK_TRANSFER", label: "Bank Transfer" },
-  { value: "CHEQUE", label: "Cheque" },
   { value: "ONLINE", label: "Online" },
+  { value: "CHEQUE", label: "Cheque" },
   { value: "OTHER", label: "Other" },
 ];
 
@@ -104,6 +106,8 @@ function CollectFeesInner() {
   const [challanInvoiceId, setChallanInvoiceId] = useState<string | null>(null);
   const [reprintReceiptQuery, setReprintReceiptQuery] = useState("");
   const [showReprintModal, setShowReprintModal] = useState(false);
+  const [showStructureDetails, setShowStructureDetails] = useState(false);
+  const [showPaymentNotes, setShowPaymentNotes] = useState(false);
 
   const [previewFee, { isFetching: loadingPreview }] =
     useLazyPreviewStudentFeeQuery();
@@ -119,6 +123,12 @@ function CollectFeesInner() {
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth() + 1; // 1-12
   const currentMonthName = MONTH_NAMES[currentMonth - 1];
+
+  // Filter out PREVIOUS_BALANCE so it never shows as a fee head and confuses the cashier
+  const feeParticularLines = useMemo(() => {
+    if (!preview?.lines) return [];
+    return preview.lines.filter((l) => l.key !== "PREVIOUS_BALANCE");
+  }, [preview]);
 
   // Check if invoice belongs to previous years or past/current month of this year
   const isDueOrPastMonth = (inv: {
@@ -236,13 +246,6 @@ function CollectFeesInner() {
       .reduce((s, i) => s + i.balanceAmount, 0);
   }, [preview, selectedInvoices]);
 
-  // Remaining balance calculation
-  const calculatedRemainingBalance = useMemo(() => {
-    const rcvd = Number(amount) || 0;
-    const remaining = selectedTotal - rcvd;
-    return remaining >= 0 ? remaining : 0;
-  }, [selectedTotal, amount]);
-
   // Check if current month invoice already exists
   const hasCurrentMonthInvoice = useMemo(() => {
     if (!preview) return false;
@@ -358,20 +361,23 @@ function CollectFeesInner() {
         remarks: remarks.trim() || undefined,
       }).unwrap();
 
-      toast.success(
-        res.message || `Payment saved. Receipt: ${res.data.receiptNo}`
-      );
+      toast.success(res.message || "Payment recorded successfully");
 
-      setLastReceipt({
-        id: res.data.id,
-        receiptNo: res.data.receiptNo,
-        amount: res.data.amount,
-      });
+      const payment = res.data;
+      if (payment) {
+        setLastReceipt({
+          id: payment.id,
+          receiptNo: payment.receiptNo,
+          amount: payment.amount,
+        });
+      }
 
-      // Automatically open receipt modal
+      // Automatically open receipt preview for printing
       try {
-        const receiptData = await getReceipt(res.data.id).unwrap();
-        setActiveReceipt(receiptData);
+        if (payment?.id) {
+          const receiptData = await getReceipt(payment.id).unwrap();
+          setActiveReceipt(receiptData);
+        }
       } catch {
         // Fallback if receipt query fails
       }
@@ -391,66 +397,65 @@ function CollectFeesInner() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header */}
+      <div className="max-w-6xl mx-auto space-y-5">
+        {/* Header & Quick Tools */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Collect Fees
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Select a student, review fee particulars breakdown, and record
-              payments with instant official receipts.
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Select student, choose unpaid invoice(s), and collect fee payment with instant receipts.
             </p>
           </div>
 
-          {studentId && (
-            <Link
-              href={`/dashboard/fees/ledger/${studentId}`}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-blue-600 transition self-start sm:self-auto"
-            >
-              <FaHistory /> Complete Fee History
-            </Link>
-          )}
-        </div>
-
-        {/* Quick Search bar: Invoice # Lookup & Reprint Receipt */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
-          <form
-            onSubmit={handleLookupInvoice}
-            className="flex-1 flex items-center gap-2 max-w-lg"
-          >
-            <div className="relative flex-1">
-              <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-              <input
-                type="text"
-                value={invoiceSearchQuery}
-                onChange={(e) => setInvoiceSearchQuery(e.target.value)}
-                placeholder="Scan / Type Invoice # (e.g. INV-2026-0001)..."
-                className="w-full h-9.5 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-            </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
-              type="submit"
-              disabled={searchingInvoices || !invoiceSearchQuery.trim()}
-              className="h-9.5 px-3.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 transition shrink-0"
+              type="button"
+              onClick={() => setShowReprintModal(true)}
+              className="inline-flex items-center gap-1.5 h-9.5 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-blue-600 text-xs font-semibold transition shadow-2xs cursor-pointer"
             >
-              {searchingInvoices ? "Searching..." : "Find Invoice"}
+              <FaReceipt size={12} className="text-blue-600" />
+              Reprint Receipt
             </button>
-          </form>
 
-          <button
-            type="button"
-            onClick={() => setShowReprintModal(true)}
-            className="h-9.5 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:text-blue-600 text-xs font-semibold transition shrink-0 flex items-center justify-center gap-1.5 shadow-2xs"
-          >
-            <FaReceipt size={12} className="text-blue-600" />
-            Reprint Any Receipt
-          </button>
+            {studentId && (
+              <Link
+                href={`/dashboard/fees/ledger/${studentId}`}
+                className="inline-flex items-center gap-1.5 h-9.5 px-3.5 rounded-xl border border-blue-200 bg-blue-50/60 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition shadow-2xs"
+              >
+                <FaHistory size={11} /> Fee Ledger
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* Top: Rich Student Picker */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+        {/* Quick Search by Invoice Bar */}
+        <form
+          onSubmit={handleLookupInvoice}
+          className="flex items-center gap-2 p-2 bg-slate-50/90 border border-slate-200/80 rounded-2xl"
+        >
+          <div className="relative flex-1">
+            <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+            <input
+              type="text"
+              value={invoiceSearchQuery}
+              onChange={(e) => setInvoiceSearchQuery(e.target.value)}
+              placeholder="Scan or enter Invoice # (e.g. INV-202610-0001) to auto-select student..."
+              className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={searchingInvoices || !invoiceSearchQuery.trim()}
+            className="h-9 px-4 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50 transition shrink-0 cursor-pointer"
+          >
+            {searchingInvoices ? "Searching..." : "Find Invoice"}
+          </button>
+        </form>
+
+        {/* Student Selector Card */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 shadow-xs">
           <StudentFeePicker
             selectedStudentId={studentId}
             onSelectStudent={(student) => {
@@ -460,546 +465,503 @@ function CollectFeesInner() {
                 void loadStudent("");
               }
             }}
-            showHistoryLink={true}
+            showHistoryLink={false}
           />
         </div>
 
-        {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          {/* Left Side: Fee Record & Payment Form */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* 1. Fee Record Breakdown Card (Matching Desktop App - Image 2) */}
-            {studentId && preview && (
-              <div className="rounded-2xl border border-blue-200/80 bg-white p-5 shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                      <FaSlidersH size={14} />
+        {/* Main Workspace */}
+        {!studentId ? (
+          /* Empty State when no student selected */
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center space-y-3 shadow-2xs">
+            <div className="h-14 w-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+              <FaFileInvoiceDollar size={26} />
+            </div>
+            <h2 className="text-base font-bold text-slate-800">
+              No Student Selected
+            </h2>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+              Search and select a student above to view their open invoices, fee structure, and record a payment.
+            </p>
+          </div>
+        ) : (
+          /* 2-Column Fee Collection Layout */
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
+            {/* Left Column (3 of 5): Invoices & Fee Structure */}
+            <div className="lg:col-span-3 space-y-4">
+              {/* 1. Monthly Invoices Card */}
+              <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-9 w-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                      <FaFileInvoiceDollar size={16} />
                     </div>
                     <div>
-                      <h3 className="font-bold text-sm text-slate-900">
-                        Fee Record & Particulars Breakdown
-                      </h3>
-                      <p className="text-[11px] text-slate-500">
-                        Configured fee heads for this student
+                      <div className="flex items-center gap-2">
+                        <h2 className="font-bold text-base text-slate-900">
+                          Monthly Invoices
+                        </h2>
+                        {preview && preview.openInvoices.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">
+                            {preview.openInvoices.length} Unpaid
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Check the month(s) to collect today
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  {preview && preview.openInvoices.length > 0 && (
+                    <div className="flex items-center gap-1 self-start sm:self-auto bg-slate-100/80 p-1 rounded-xl text-xs">
+                      <button
+                        type="button"
+                        onClick={selectDuesUntilCurrentMonth}
+                        className="px-2.5 py-1 rounded-lg font-medium text-slate-700 hover:bg-white hover:text-blue-700 hover:shadow-2xs transition cursor-pointer"
+                        title="Select bills up to current month"
+                      >
+                        Up to Now
+                      </button>
+                      <button
+                        type="button"
+                        onClick={selectAllInvoices}
+                        className="px-2.5 py-1 rounded-lg font-medium text-slate-700 hover:bg-white hover:text-blue-700 hover:shadow-2xs transition cursor-pointer"
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearSelection}
+                        className="px-2.5 py-1 rounded-lg font-medium text-slate-500 hover:bg-white hover:text-rose-600 transition cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {loadingPreview ? (
+                  <div className="py-12 flex justify-center">
+                    <PageLoader compact label="Loading invoices..." />
+                  </div>
+                ) : !preview || preview.openInvoices.length === 0 ? (
+                  <div className="p-6 bg-emerald-50/70 rounded-2xl border border-emerald-200/80 text-center space-y-3">
+                    <div className="h-12 w-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-xl mx-auto">
+                      ✓
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-base text-emerald-900">
+                        All Dues Cleared!
+                      </h3>
+                      <p className="text-xs text-emerald-700 mt-1 max-w-sm mx-auto">
+                        This student has zero outstanding invoices. Any payment recorded will be credited to Advance Wallet.
+                      </p>
+                    </div>
                     {!hasCurrentMonthInvoice && (
                       <button
                         type="button"
                         onClick={handleGenerateCurrentMonth}
                         disabled={generatingInvoice}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition shadow-2xs"
-                        title={`Generate ${currentMonthName} bill`}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600 text-white font-semibold text-xs hover:bg-amber-700 transition shadow-xs cursor-pointer"
                       >
-                        <FaPlusCircle size={10} /> Bill {currentMonthName}
+                        <FaPlusCircle size={12} />
+                        {generatingInvoice
+                          ? "Generating..."
+                          : `Generate ${currentMonthName} Bill Now`}
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      onClick={() => setShowParticularsModal(true)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition shadow-2xs"
-                    >
-                      <FaEdit size={10} /> Adjust Particulars
-                    </button>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {preview.openInvoices.map((inv) => {
+                      const isSelected = selectedInvoices.includes(inv.id);
+                      const isCurrent =
+                        inv.billingYear === currentYear &&
+                        inv.billingMonth === currentMonth;
+                      const isPriorYear = inv.billingYear < currentYear;
 
-                {/* Grid of Fee Particulars (Tuition, Admission, Transport, Fine, Exam, etc.) */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                  {preview.lines.map((line) => {
-                    const isPrevDues = line.key === "PREVIOUS_BALANCE";
-                    const isTuition = line.key === "MONTHLY_TUITION";
-                    const isAdmission = line.key === "ADMISSION_FEE";
-                    const isTransport = line.key === "TRANSPORT";
-                    const isFine = line.key === "FINE";
-
-                    return (
-                      <div
-                        key={line.key || line.label}
-                        className={`p-2.5 rounded-xl border flex flex-col justify-between transition ${
-                          isPrevDues
-                            ? "bg-rose-50/60 border-rose-200 text-rose-900"
-                            : isTuition
-                            ? "bg-blue-50/50 border-blue-200 text-blue-900"
-                            : line.isDiscount
-                            ? "bg-emerald-50/50 border-emerald-200 text-emerald-900"
-                            : "bg-slate-50/60 border-slate-200/80 text-slate-800"
-                        }`}
-                      >
-                        <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide truncate">
-                          {isTuition
-                            ? "Tuition (ماہانہ فیس)"
-                            : isPrevDues
-                            ? "Prev. Month Dues"
-                            : isAdmission
-                            ? "Admission Fee"
-                            : isTransport
-                            ? "Transport (ٹرانسپورٹ)"
-                            : isFine
-                            ? "Late Fee / Fine"
-                            : line.label}
-                        </span>
-                        <span
-                          className={`text-sm font-bold mt-1 ${
-                            line.isDiscount
-                              ? "text-emerald-700"
-                              : isPrevDues
-                              ? "text-rose-700"
-                              : "text-slate-900"
+                      return (
+                        <div
+                          key={inv.id}
+                          onClick={() => toggleInvoice(inv.id)}
+                          className={`group relative flex items-center justify-between p-3.5 rounded-xl border transition cursor-pointer ${
+                            isSelected
+                              ? "border-blue-500 bg-blue-50/30 ring-1 ring-blue-500/20"
+                              : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/60"
                           }`}
                         >
-                          {line.isDiscount
-                            ? `− ${money(line.amount)}`
-                            : money(line.amount)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div
+                              className={`h-5 w-5 rounded-md border flex items-center justify-center transition shrink-0 ${
+                                isSelected
+                                  ? "bg-blue-600 border-blue-600 text-white"
+                                  : "border-slate-300 bg-white group-hover:border-slate-400"
+                              }`}
+                            >
+                              {isSelected && <FaCheck size={10} />}
+                            </div>
 
-                {/* Live Tally Bar: Total Fee | Receiving Fee | Remaining Balance (Just like Image 2) */}
-                <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200/90 text-center">
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-slate-500">
-                      Total Fee Dues
-                    </span>
-                    <span className="block text-sm font-extrabold text-slate-900 mt-0.5">
-                      {money(selectedTotal)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-blue-700">
-                      Receiving Fee
-                    </span>
-                    <span className="block text-sm font-extrabold text-blue-700 mt-0.5">
-                      {money(Number(amount) || 0)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-bold uppercase text-rose-600">
-                      Balance Due
-                    </span>
-                    <span className="block text-sm font-extrabold text-rose-600 mt-0.5">
-                      {money(calculatedRemainingBalance)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-bold text-sm text-slate-900">
+                                  {inv.monthLabel}
+                                </span>
+                                {isCurrent && (
+                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800">
+                                    Current Month
+                                  </span>
+                                )}
+                                {isPriorYear && (
+                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">
+                                    {inv.billingYear} Due
+                                  </span>
+                                )}
+                              </div>
 
-            {/* 2. Payment Form */}
-            <form
-              onSubmit={handleCollect}
-              className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-5"
-            >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="font-bold text-base text-slate-900 flex items-center gap-2">
-                  <FaReceipt className="text-blue-600" /> Payment Collection
-                </h2>
-                {studentId && preview && (
-                  <span className="text-xs text-slate-500">
-                    {selectedInvoices.length} month(s) selected
-                  </span>
+                              <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-0.5">
+                                <span className="font-mono text-slate-400">
+                                  #{inv.invoiceNo}
+                                </span>
+                                {inv.dueDate && (
+                                  <span>
+                                    Due: {new Date(inv.dueDate).toLocaleDateString()}
+                                  </span>
+                                )}
+                                {inv.paidAmount > 0 && (
+                                  <span className="text-emerald-600 font-medium">
+                                    Paid: {money(inv.paidAmount)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0 ml-3">
+                            <div className="text-right">
+                              <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                                Due
+                              </span>
+                              <span className="text-sm font-extrabold text-rose-600">
+                                {money(inv.balanceAmount)}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setChallanInvoiceId(inv.id);
+                              }}
+                              className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-blue-600 transition shadow-2xs cursor-pointer"
+                              title="Print Challan Slip"
+                            >
+                              <FaPrint size={12} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Total Outstanding Summary */}
+                    <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 mt-2">
+                      <span className="text-xs font-semibold text-slate-600">
+                        Total Outstanding (All Unpaid Months):
+                      </span>
+                      <span className="text-base font-extrabold text-rose-600">
+                        {money(preview.outstandingBalance)}
+                      </span>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {/* Advance Wallet Notice */}
-              {preview && (preview.advanceBalance ?? 0) > 0 && (
-                <div className="flex items-center gap-3 p-3.5 bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-xl text-xs sm:text-sm">
-                  <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                    <FaWallet size={16} />
-                  </div>
-                  <div>
-                    <span className="font-semibold">
-                      Advance Wallet Credit: {money(preview.advanceBalance)}
-                    </span>
-                    <p className="text-xs text-emerald-700 mt-0.5">
-                      Student has credit in their advance balance that will
-                      automatically be applied.
-                    </p>
-                  </div>
+              {/* 2. Fee Heads Breakdown (Clean Accordion - No Confusing Previous Dues) */}
+              {preview && (
+                <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs transition">
+                  <button
+                    type="button"
+                    onClick={() => setShowStructureDetails(!showStructureDetails)}
+                    className="w-full flex items-center justify-between p-4 bg-slate-50/70 hover:bg-slate-50 text-left transition cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2">
+                      <FaSlidersH className="text-slate-500 text-xs" />
+                      <span className="font-bold text-xs text-slate-800">
+                        Fee Structure & Heads
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        ({feeParticularLines.length} heads configured)
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                      <span>{showStructureDetails ? "Hide" : "View"}</span>
+                      {showStructureDetails ? (
+                        <FaChevronUp size={10} className="text-slate-400" />
+                      ) : (
+                        <FaChevronDown size={10} className="text-slate-400" />
+                      )}
+                    </div>
+                  </button>
+
+                  {showStructureDetails && (
+                    <div className="p-4 border-t border-slate-100 space-y-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        {feeParticularLines.map((line) => (
+                          <div
+                            key={line.key || line.label}
+                            className="p-2.5 rounded-xl border border-slate-100 bg-slate-50/50 flex flex-col justify-between"
+                          >
+                            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide truncate">
+                              {line.label}
+                            </span>
+                            <span
+                              className={`text-xs font-bold mt-1 ${
+                                line.isDiscount
+                                  ? "text-emerald-700"
+                                  : "text-slate-900"
+                              }`}
+                            >
+                              {line.isDiscount
+                                ? `− ${money(line.amount)}`
+                                : money(line.amount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowParticularsModal(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition shadow-2xs cursor-pointer"
+                        >
+                          <FaEdit size={11} className="text-slate-500" /> Adjust Heads
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
+            </div>
 
-              {/* Amount Received, Payment Method & Payment Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Receiving Fee (PKR) *
-                  </label>
+            {/* Right Column (2 of 5): Sticky Payment POS Terminal */}
+            <div className="lg:col-span-2">
+              <form
+                onSubmit={handleCollect}
+                className="sticky top-6 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4"
+              >
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
+                    <FaReceipt className="text-emerald-600" /> Payment Terminal
+                  </h3>
+                  {selectedInvoices.length > 0 && (
+                    <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">
+                      {selectedInvoices.length} Selected
+                    </span>
+                  )}
+                </div>
+
+                {/* Advance Wallet Notice if present */}
+                {preview && (preview.advanceBalance ?? 0) > 0 && (
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200/80 text-xs">
+                    <FaWallet size={14} className="text-emerald-700 shrink-0" />
+                    <span>
+                      Advance Credit: <strong>{money(preview.advanceBalance)}</strong> (applied automatically)
+                    </span>
+                  </div>
+                )}
+
+                {/* Selected Invoices Tally */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>Selected Bills:</span>
+                    <span className="font-semibold text-slate-800">
+                      {selectedInvoices.length === 0
+                        ? "None (Manual Entry)"
+                        : `${selectedInvoices.length} Month(s)`}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-slate-700">Selected Dues:</span>
+                    <span className="text-base font-extrabold text-slate-900">
+                      {money(selectedTotal)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Amount to Collect Input */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <label className="font-bold text-slate-700 uppercase tracking-wide">
+                      Amount Received *
+                    </label>
+                    {selectedTotal > 0 && Number(amount) !== selectedTotal && (
+                      <button
+                        type="button"
+                        onClick={() => setAmount(String(selectedTotal))}
+                        className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer"
+                      >
+                        Fill Exact ({money(selectedTotal)})
+                      </button>
+                    )}
+                  </div>
+
                   <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-sm">
+                      PKR
+                    </span>
                     <input
                       type="number"
                       min={0}
                       step="0.01"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className="w-full h-11 rounded-xl border border-slate-200 px-3.5 font-bold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-base"
                       placeholder="0"
+                      className="w-full h-12 pl-13 pr-4 rounded-xl border border-slate-200 bg-white text-lg font-extrabold text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </div>
-                  {selectedTotal > 0 && (
-                    <p className="text-[11px] text-slate-500 mt-1 flex items-center justify-between">
-                      <span>Dues: {money(selectedTotal)}</span>
-                      {Number(amount) > 0 && Number(amount) < selectedTotal && (
-                        <span className="text-amber-600 font-medium">
-                          Partial Payment
+
+                  {/* Instant Calculation Status */}
+                  {selectedTotal > 0 && Number(amount) > 0 && (
+                    <div className="text-[11px] font-medium pt-0.5">
+                      {Number(amount) === selectedTotal ? (
+                        <span className="text-emerald-700 flex items-center gap-1">
+                          <FaCheck size={10} /> Fully settles selected invoice(s).
+                        </span>
+                      ) : Number(amount) < selectedTotal ? (
+                        <span className="text-amber-700">
+                          Partial: {money(selectedTotal - Number(amount))} will remain due.
+                        </span>
+                      ) : (
+                        <span className="text-blue-700">
+                          Advance: {money(Number(amount) - selectedTotal)} will go to wallet.
                         </span>
                       )}
-                      {Number(amount) > selectedTotal && (
-                        <span className="text-blue-600 font-medium">
-                          +Advance: {money(Number(amount) - selectedTotal)}
-                        </span>
-                      )}
-                    </p>
+                    </div>
                   )}
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Payment Method *
+                {/* Payment Method Pills */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                    Payment Method
                   </label>
-                  <select
-                    value={method}
-                    onChange={(e) => setMethod(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-slate-200 px-3 bg-white text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  >
+                  <div className="grid grid-cols-2 gap-2">
                     {METHODS.map((m) => (
-                      <option key={m.value} value={m.value}>
+                      <button
+                        key={m.value}
+                        type="button"
+                        onClick={() => setMethod(m.value)}
+                        className={`h-9 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                          method === m.value
+                            ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
                         {m.label}
-                      </option>
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Payment Date *
+                {/* Payment Date */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                    Payment Date
                   </label>
                   <input
                     type="date"
                     value={paidAt}
                     onChange={(e) => setPaidAt(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-slate-200 px-3 bg-white text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                  />
-                </div>
-              </div>
-
-              {/* Reference No & Remarks */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Reference No
-                  </label>
-                  <input
-                    value={reference}
-                    onChange={(e) => setReference(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Cheque # or bank transaction ID"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 focus:border-blue-500 focus:outline-none bg-white"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Remarks / Notes
-                  </label>
-                  <input
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                    placeholder="Optional cashier note"
-                  />
-                </div>
-              </div>
+                {/* Optional Reference & Notes Toggle */}
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowPaymentNotes(!showPaymentNotes)}
+                    className="text-xs text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    {showPaymentNotes ? "− Hide Note / Reference" : "+ Add Cheque # / Reference / Note"}
+                  </button>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={collecting || !studentId}
-                className="w-full h-12 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50 transition shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {collecting ? (
-                  <span>Recording Payment...</span>
-                ) : (
-                  <>
-                    <FaPrint size={15} />
-                    <span>
-                      Record Payment & Print Fee Slip{" "}
-                      {Number(amount) > 0 ? `(${money(Number(amount))})` : ""}
-                    </span>
-                  </>
-                )}
-              </button>
-
-              {/* Last Recorded Receipt Banner */}
-              {lastReceipt && (
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold">
-                      ✓ Payment Saved: Receipt #{lastReceipt.receiptNo}
-                    </p>
-                    <p className="text-xs text-emerald-700 mt-0.5">
-                      Amount Received: <strong>{money(lastReceipt.amount)}</strong>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (lastReceipt.id) {
-                          const receiptData = await getReceipt(
-                            lastReceipt.id
-                          ).unwrap();
-                          setActiveReceipt(receiptData);
-                        }
-                      }}
-                      disabled={loadingReceipt}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 shadow-xs transition"
-                    >
-                      <FaPrint size={11} /> Print Fee Slip
-                    </button>
-                    {studentId && (
-                      <Link
-                        href={`/dashboard/fees/ledger/${studentId}`}
-                        className="text-xs text-emerald-800 underline font-semibold ml-1"
-                      >
-                        Ledger →
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              )}
-            </form>
-          </div>
-
-          {/* Right Side: Billing & Dues Status */}
-          <div className="lg:col-span-2 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-              <h2 className="font-bold text-base text-slate-900 flex items-center gap-2">
-                <FaFileInvoiceDollar className="text-blue-600" />
-                Monthly Invoices & Dues
-              </h2>
-
-              {preview && preview.openInvoices.length > 0 && (
-                <span className="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">
-                  {preview.openInvoices.length} Unpaid
-                </span>
-              )}
-            </div>
-
-            {loadingPreview ? (
-              <div className="py-12 flex justify-center">
-                <PageLoader compact label="Loading dues" />
-              </div>
-            ) : !studentId || !preview ? (
-              <div className="py-12 text-center text-slate-400 space-y-2">
-                <FaInfoCircle size={28} className="mx-auto text-slate-300" />
-                <p className="text-sm font-medium">No Student Selected</p>
-                <p className="text-xs text-slate-400 max-w-xs mx-auto">
-                  Select a student above to review their unpaid monthly invoices,
-                  fee particulars, and record payment.
-                </p>
-              </div>
-            ) : preview.openInvoices.length === 0 ? (
-              <div className="space-y-4 my-auto py-6">
-                {!hasCurrentMonthInvoice ? (
-                  <div className="p-5 bg-amber-50 rounded-2xl border border-amber-200 text-amber-900 text-center space-y-3">
-                    <div className="h-10 w-10 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-lg">
-                      <FaFileInvoiceDollar size={18} />
+                  {showPaymentNotes && (
+                    <div className="mt-2.5 space-y-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          Cheque / Transaction Ref #
+                        </label>
+                        <input
+                          type="text"
+                          value={reference}
+                          onChange={(e) => setReference(e.target.value)}
+                          placeholder="e.g. CHQ-9901 or TXN-4412"
+                          className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs bg-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          Cashier Note (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={remarks}
+                          onChange={(e) => setRemarks(e.target.value)}
+                          placeholder="e.g. Paid by father"
+                          className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs bg-white"
+                        />
+                      </div>
                     </div>
+                  )}
+                </div>
+
+                {/* Submit Action Button */}
+                <button
+                  type="submit"
+                  disabled={collecting || !studentId || Number(amount) <= 0}
+                  className="w-full h-12 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 transition shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed mt-2"
+                >
+                  {collecting ? (
+                    <span>Recording Payment...</span>
+                  ) : (
+                    <>
+                      <FaPrint size={14} />
+                      <span>
+                        Collect {Number(amount) > 0 ? money(Number(amount)) : "Payment"} & Print Slip
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                {/* Last Payment Confirmation Banner */}
+                {lastReceipt && (
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900 flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-bold text-base text-amber-900">
-                        No Bill for {currentMonthName} {currentYear}
-                      </h3>
-                      <p className="text-xs text-amber-700 leading-relaxed mt-1">
-                        This student has not been billed for {currentMonthName} yet.
-                        Click below to generate their monthly voucher and collect fees.
+                      <p className="font-bold">✓ Saved: Receipt #{lastReceipt.receiptNo}</p>
+                      <p className="text-emerald-700 text-[11px]">
+                        Collected {money(lastReceipt.amount)}
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={handleGenerateCurrentMonth}
-                      disabled={generatingInvoice}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600 text-white font-semibold text-xs hover:bg-amber-700 transition shadow-xs"
+                      onClick={async () => {
+                        if (lastReceipt.id) {
+                          const receiptData = await getReceipt(lastReceipt.id).unwrap();
+                          setActiveReceipt(receiptData);
+                        }
+                      }}
+                      disabled={loadingReceipt}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-semibold text-[11px] hover:bg-emerald-800 transition shrink-0 flex items-center gap-1 shadow-2xs cursor-pointer"
                     >
-                      <FaPlusCircle size={12} />{" "}
-                      {generatingInvoice
-                        ? "Generating..."
-                        : `Generate ${currentMonthName} Bill Now`}
+                      <FaPrint size={10} /> Print Slip
                     </button>
-                  </div>
-                ) : (
-                  <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-100 text-emerald-900 text-center space-y-2">
-                    <div className="h-10 w-10 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-lg">
-                      ✓
-                    </div>
-                    <h3 className="font-bold text-base text-emerald-900">
-                      All Dues Cleared!
-                    </h3>
-                    <p className="text-xs text-emerald-700 leading-relaxed">
-                      This student has zero outstanding invoices. Any payment
-                      recorded now will be credited to their Advance Wallet.
-                    </p>
                   </div>
                 )}
-                <Link
-                  href={`/dashboard/fees/ledger/${studentId}`}
-                  className="block text-center text-xs font-semibold text-blue-600 hover:underline"
-                >
-                  View complete student fee history →
-                </Link>
-              </div>
-            ) : (
-              <div className="flex-1 flex flex-col space-y-4">
-                {/* Total Summary */}
-                <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-xs font-semibold text-slate-600">
-                    Total Outstanding Dues:
-                  </span>
-                  <span className="text-base font-extrabold text-rose-600">
-                    {money(preview.outstandingBalance)}
-                  </span>
-                </div>
-
-                {/* Quick Selection Buttons */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span className="font-medium">Quick Selection:</span>
-                    <span className="font-semibold text-blue-700">
-                      Selected: {money(selectedTotal)} ({selectedInvoices.length} of {preview.openInvoices.length})
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-1.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={selectDuesUntilCurrentMonth}
-                      className="inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-blue-200 bg-blue-50/80 font-medium text-blue-700 hover:bg-blue-100 transition"
-                      title="Select all dues from previous years up to current month"
-                    >
-                      <FaCalendarCheck size={10} /> Up to Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={selectAllInvoices}
-                      className="inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-slate-200 bg-white font-medium text-slate-700 hover:bg-slate-50 transition"
-                      title="Select all open invoices including future months"
-                    >
-                      <FaCheckDouble size={10} /> Select All
-                    </button>
-                    <button
-                      type="button"
-                      onClick={clearSelection}
-                      className="inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-slate-200 bg-white font-medium text-slate-500 hover:bg-slate-50 transition"
-                    >
-                      <FaTimes size={10} /> Clear
-                    </button>
-                  </div>
-                </div>
-
-                {/* Invoices List */}
-                <div className="flex-1 space-y-2 max-h-[380px] overflow-y-auto pr-1">
-                  {preview.openInvoices.map((inv) => {
-                    const isSelected = selectedInvoices.includes(inv.id);
-                    const isPriorYear = inv.billingYear < currentYear;
-                    const isCurrent =
-                      inv.billingYear === currentYear &&
-                      inv.billingMonth === currentMonth;
-
-                    return (
-                      <label
-                        key={inv.id}
-                        className={`group relative flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer ${
-                          isSelected
-                            ? "border-blue-300 bg-blue-50/40 shadow-xs"
-                            : "border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50/60"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleInvoice(inv.id)}
-                          className="mt-1 h-4 w-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
-                        />
-
-                        <div className="flex-1 min-w-0 text-xs">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-bold text-slate-900 text-sm">
-                              {inv.monthLabel}
-                            </span>
-                            {isPriorYear && (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                                {inv.billingYear} Due
-                              </span>
-                            )}
-                            {isCurrent && (
-                              <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800">
-                                Current Month
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center justify-between text-slate-500 mt-1">
-                            <span className="font-mono text-[11px] text-slate-400">
-                              #{inv.invoiceNo}
-                            </span>
-                            {inv.dueDate && (
-                              <span className="text-[10px] text-slate-400">
-                                Due: {new Date(inv.dueDate).toLocaleDateString()}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center justify-between mt-1 pt-1 border-t border-slate-100/80">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] text-slate-500">
-                                {inv.paidAmount > 0 ? (
-                                  <span>Paid: {money(inv.paidAmount)}</span>
-                                ) : (
-                                  <span>Total: {money(inv.totalAmount)}</span>
-                                )}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  e.preventDefault();
-                                  setChallanInvoiceId(inv.id);
-                                }}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
-                                title="Print official Challan"
-                              >
-                                <FaPrint size={8} /> Challan
-                              </button>
-                            </div>
-                            <span className="font-bold text-rose-600 text-xs">
-                              Due: {money(inv.balanceAmount)}
-                            </span>
-                          </div>
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-
-                {/* Footer History Link */}
-                <div className="pt-2 border-t border-slate-100">
-                  <Link
-                    href={`/dashboard/fees/ledger/${studentId}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-800 transition"
-                  >
-                    <FaHistory size={11} /> View complete student fee ledger →
-                  </Link>
-                </div>
-              </div>
-            )}
+              </form>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Adjust Student Particulars Modal */}
@@ -1039,7 +1001,7 @@ function CollectFeesInner() {
               <button
                 type="button"
                 onClick={() => setShowReprintModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
               >
                 <FaTimes />
               </button>
@@ -1062,14 +1024,14 @@ function CollectFeesInner() {
                 <button
                   type="button"
                   onClick={() => setShowReprintModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loadingReceipt || !reprintReceiptQuery.trim()}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
                 >
                   {loadingReceipt ? "Finding..." : "Find & Print Receipt"}
                 </button>
@@ -1148,83 +1110,82 @@ function AdjustParticularsModal({
               Adjust Fee Heads for {studentName}
             </h3>
             <p className="text-xs text-slate-500">
-              Set or adjust Admission Fee, Fine, Transport, or Exam charges
+              Update custom monthly or one-time amounts for this specific student
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
           >
-            <FaTimes size={16} />
+            <FaTimes />
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-6 space-y-4">
-          {isLoading ? (
-            <div className="py-8 flex justify-center">
-              <PageLoader compact label="Loading particulars" />
-            </div>
-          ) : !data?.items || data.items.length === 0 ? (
-            <p className="text-center text-sm text-slate-400 py-6">
-              No editable fee particulars configured in system.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {data.items.map((item) => {
-                if (!item.isEditable) return null;
-                return (
+        <form onSubmit={handleSave} className="flex flex-col flex-1 overflow-hidden">
+          <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            {isLoading ? (
+              <div className="py-12 flex justify-center">
+                <PageLoader compact label="Loading particulars..." />
+              </div>
+            ) : !data?.items || data.items.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-6">
+                No fee particulars configured yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {data.items.map((item) => (
                   <div
                     key={item.particularId}
-                    className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5"
+                    className="flex items-center justify-between gap-4 p-3 rounded-xl border border-slate-100 bg-slate-50/60"
                   >
-                    <label className="block text-xs font-semibold text-slate-700 truncate">
-                      {item.label}
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
-                        PKR
+                    <div>
+                      <span className="font-semibold text-xs text-slate-900 block">
+                        {item.label}
                       </span>
+                      <span className="text-[10px] text-slate-400">
+                        {item.valueType} • {item.isEditable ? "Customizable" : "Default"}
+                      </span>
+                    </div>
+
+                    <div className="w-32">
                       <input
                         type="number"
                         min={0}
-                        step="1"
-                        value={amounts[item.particularId] ?? "0"}
+                        step="0.01"
+                        disabled={!item.isEditable || isSaving}
+                        value={amounts[item.particularId] ?? ""}
                         onChange={(e) =>
                           setAmounts((prev) => ({
                             ...prev,
                             [item.particularId]: e.target.value,
                           }))
                         }
-                        className="w-full h-9 rounded-lg border border-slate-200 bg-white pl-11 pr-3 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        className="w-full h-8.5 px-2.5 text-right font-bold text-xs rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 focus:border-blue-500 focus:outline-none"
                       />
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
 
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+          <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition"
+              disabled={isSaving}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/60 rounded-xl transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700 shadow-xs transition"
+              disabled={isSaving || isLoading}
+              className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
-              {isSaving ? (
-                "Saving..."
-              ) : (
-                <>
-                  <FaSave size={12} /> Save & Update Bill
-                </>
-              )}
+              <FaSave size={12} />
+              {isSaving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>
