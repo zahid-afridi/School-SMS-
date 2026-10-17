@@ -11,6 +11,7 @@ const PAYMENT_METHODS = [
   "BANK_TRANSFER",
   "CHEQUE",
   "ONLINE",
+  "ADVANCE",
   "OTHER",
 ] as const;
 
@@ -37,6 +38,23 @@ function requireSchoolId(req: Request): string {
   return schoolId;
 }
 
+function monthIsDue(billingYear: number, billingMonth: number, now = new Date()) {
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  return billingYear < year || (billingYear === year && billingMonth <= month);
+}
+
+function dueNowInvoiceWhere(now = new Date()) {
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  return {
+    OR: [
+      { billingYear: { lt: year } },
+      { billingYear: year, billingMonth: { lte: month } },
+    ],
+  };
+}
+
 function roundMoney(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
@@ -44,6 +62,14 @@ function roundMoney(n: number): number {
 function parsePositiveAmount(value: unknown, field = "amount"): number {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) {
+    throw new AppError(`Invalid ${field}`, HttpStatus.BAD_REQUEST);
+  }
+  return roundMoney(amount);
+}
+
+function parseNonNegativeAmount(value: unknown, field = "amount"): number {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) {
     throw new AppError(`Invalid ${field}`, HttpStatus.BAD_REQUEST);
   }
   return roundMoney(amount);
@@ -117,25 +143,60 @@ type ChargeLine = {
   isDiscount: boolean;
 };
 
+const ONCE_HEAD_KEYS = ["ADMISSION_FEE", "REGISTRATION_FEE", "BOOKS", "UNIFORM"];
+
 async function ensureDefaultParticulars(schoolId: string) {
   const count = await getPrisma().feeParticular.count({ where: { schoolId } });
-  if (count > 0) return;
-  // Seed via structure defaults if missing — lightweight create
-  const defaults = [
-    { key: "MONTHLY_TUITION", label: "MONTHLY TUITION FEE", sortOrder: 1, valueType: "AUTO" as const },
-    { key: "ADMISSION_FEE", label: "ADMISSION FEE", sortOrder: 2, valueType: "EDITABLE" as const },
-    { key: "REGISTRATION_FEE", label: "REGISTRATION FEE", sortOrder: 3, valueType: "EDITABLE" as const },
-    { key: "ART_MATERIAL", label: "ART MATERIAL", sortOrder: 4, valueType: "EDITABLE" as const },
-    { key: "TRANSPORT", label: "TRANSPORT", sortOrder: 5, valueType: "EDITABLE" as const },
-    { key: "BOOKS", label: "BOOKS", sortOrder: 6, valueType: "EDITABLE" as const },
-    { key: "UNIFORM", label: "UNIFORM", sortOrder: 7, valueType: "EDITABLE" as const },
-    { key: "FINE", label: "FINE", sortOrder: 8, valueType: "EDITABLE" as const },
-    { key: "OTHERS", label: "OTHERS", sortOrder: 9, valueType: "EDITABLE" as const },
-    { key: "PREVIOUS_BALANCE", label: "PREVIOUS BALANCE", sortOrder: 10, valueType: "AUTO" as const },
-    { key: "DISCOUNT", label: "DISCOUNT IN FEE", sortOrder: 11, valueType: "AUTO" as const },
-  ];
-  await getPrisma().feeParticular.createMany({
-    data: defaults.map((d) => ({ ...d, schoolId, isSystem: true })),
+  if (count === 0) {
+    const defaults = [
+      { key: "MONTHLY_TUITION", label: "MONTHLY TUITION FEE", sortOrder: 1, valueType: "AUTO" as const, billingCycle: "MONTHLY" as const },
+      { key: "ADMISSION_FEE", label: "ADMISSION FEE", sortOrder: 2, valueType: "EDITABLE" as const, billingCycle: "ONCE" as const },
+      { key: "REGISTRATION_FEE", label: "REGISTRATION FEE", sortOrder: 3, valueType: "EDITABLE" as const, billingCycle: "ONCE" as const },
+      { key: "ART_MATERIAL", label: "ART MATERIAL", sortOrder: 4, valueType: "EDITABLE" as const, billingCycle: "MONTHLY" as const },
+      { key: "TRANSPORT", label: "TRANSPORT", sortOrder: 5, valueType: "EDITABLE" as const, billingCycle: "MONTHLY" as const },
+      { key: "BOOKS", label: "BOOKS", sortOrder: 6, valueType: "EDITABLE" as const, billingCycle: "ONCE" as const },
+      { key: "UNIFORM", label: "UNIFORM", sortOrder: 7, valueType: "EDITABLE" as const, billingCycle: "ONCE" as const },
+      { key: "FINE", label: "FINE", sortOrder: 8, valueType: "EDITABLE" as const, billingCycle: "MONTHLY" as const },
+      { key: "OTHERS", label: "OTHERS", sortOrder: 9, valueType: "EDITABLE" as const, billingCycle: "MONTHLY" as const },
+      { key: "PREVIOUS_BALANCE", label: "PREVIOUS BALANCE", sortOrder: 10, valueType: "AUTO" as const, billingCycle: "MONTHLY" as const },
+      { key: "DISCOUNT", label: "DISCOUNT IN FEE", sortOrder: 11, valueType: "AUTO" as const, billingCycle: "MONTHLY" as const },
+    ];
+    await getPrisma().feeParticular.createMany({
+      data: defaults.map((d) => ({ ...d, schoolId, isSystem: true })),
+    });
+    return;
+  }
+
+  const onceHeads = await getPrisma().feeParticular.findMany({
+    where: { schoolId, key: { in: ONCE_HEAD_KEYS } },
+    select: { billingCycle: true },
+  });
+  if (onceHeads.length > 0 && onceHeads.every((row) => row.billingCycle === "MONTHLY")) {
+    await getPrisma().feeParticular.updateMany({
+      where: { schoolId, key: { in: ONCE_HEAD_KEYS } },
+      data: { billingCycle: "ONCE" },
+    });
+  }
+}
+
+async function onceKeysForSchool(schoolId: string) {
+  const rows = await getPrisma().feeParticular.findMany({
+    where: { schoolId, isActive: true, billingCycle: "ONCE" },
+    select: { key: true },
+  });
+  return new Set(rows.map((row) => row.key));
+}
+
+function linesForInvoice(
+  lines: ChargeLine[],
+  onceKeys: Set<string>,
+  alreadyCharged: Set<string>
+) {
+  return lines.filter((line) => {
+    if (line.key === "PREVIOUS_BALANCE" || line.key === "FINE") return false;
+    if (line.key && onceKeys.has(line.key) && alreadyCharged.has(line.key)) return false;
+    if (!line.isDiscount && line.key !== "MONTHLY_TUITION" && line.amount <= 0) return false;
+    return true;
   });
 }
 
@@ -251,7 +312,7 @@ async function resolveStudentCharges(
   let tuitionAmount = 0;
 
   for (const particular of particulars) {
-    if (particular.key === "DISCOUNT") continue;
+    if (particular.key === "DISCOUNT" || particular.key === "FINE") continue;
 
     let amount = amountMap.get(particular.id) ?? 0;
 
@@ -415,8 +476,6 @@ function formatChallanData(params: {
   };
 }
 
-const ONE_TIME_FEE_KEYS = new Set(["ADMISSION_FEE", "REGISTRATION_FEE"]);
-
 function buildPeriodList(body: Record<string, unknown>): Array<{
   billingMonth: number;
   billingYear: number;
@@ -506,10 +565,15 @@ function buildPeriodList(body: Record<string, unknown>): Array<{
   return [{ billingMonth, billingYear, academicYear }];
 }
 
-async function alreadyChargedOneTimeKeys(schoolId: string, studentId: string) {
+async function alreadyChargedOnceKeys(
+  schoolId: string,
+  studentId: string,
+  onceKeys: Set<string>
+) {
+  if (onceKeys.size === 0) return new Set<string>();
   const items = await getPrisma().feeInvoiceItem.findMany({
     where: {
-      key: { in: [...ONE_TIME_FEE_KEYS] },
+      key: { in: [...onceKeys] },
       invoice: { schoolId, studentId, status: { not: "CANCELLED" } },
     },
     select: { key: true },
@@ -579,13 +643,10 @@ export async function autoGenerateInvoicesForNewStudent(params: {
       periodsToGenerate = [...schoolInvoices];
     }
 
-    // Always ensure the admission month itself is included
-    const hasAdmissionMonth = periodsToGenerate.some(
-      (p) => p.billingMonth === admMonth && p.billingYear === admYear
-    );
-
-    if (!hasAdmissionMonth) {
-      periodsToGenerate.unshift({
+    // Only months the school already billed, on or after admission.
+    // If nothing has been generated yet, bill the admission month so the counter is not empty.
+    if (periodsToGenerate.length === 0) {
+      periodsToGenerate.push({
         billingMonth: admMonth,
         billingYear: admYear,
         academicYear: academicYear || defaultAcademicYear(admMonth, admYear),
@@ -599,7 +660,8 @@ export async function autoGenerateInvoicesForNewStudent(params: {
     });
 
     let createdCount = 0;
-    const chargedOneTime = await alreadyChargedOneTimeKeys(schoolId, studentId);
+    const onceKeys = await onceKeysForSchool(schoolId);
+    const chargedOnce = await alreadyChargedOnceKeys(schoolId, studentId, onceKeys);
 
     for (const period of periodsToGenerate) {
       const pAcademicYear =
@@ -623,16 +685,7 @@ export async function autoGenerateInvoicesForNewStudent(params: {
         includePreviousBalance: false,
       });
 
-      let lines = resolved.lines.filter((l) => l.key !== "PREVIOUS_BALANCE");
-      lines = lines.filter(
-        (l) =>
-          !l.key ||
-          !ONE_TIME_FEE_KEYS.has(l.key) ||
-          !chargedOneTime.has(l.key)
-      );
-      lines = lines.filter(
-        (l) => l.isDiscount || l.key === "MONTHLY_TUITION" || l.amount > 0
-      );
+      const lines = linesForInvoice(resolved.lines, onceKeys, chargedOnce);
 
       const { subtotal, discountAmount, fineAmount, totalAmount } =
         totalsFromLines(lines);
@@ -680,8 +733,8 @@ export async function autoGenerateInvoicesForNewStudent(params: {
 
       createdCount += 1;
       for (const line of lines) {
-        if (line.key && ONE_TIME_FEE_KEYS.has(line.key)) {
-          chargedOneTime.add(line.key);
+        if (line.key && onceKeys.has(line.key)) {
+          chargedOnce.add(line.key);
         }
       }
     }
@@ -748,6 +801,7 @@ export const generateFeeInvoices = async (req: Request, res: Response) => {
   let skippedError = 0;
   const errors: string[] = [];
   const monthLabels: string[] = [];
+  const onceKeys = await onceKeysForSchool(schoolId);
 
   for (const period of periods) {
     const { billingMonth, billingYear, academicYear } = period;
@@ -793,18 +847,8 @@ export const generateFeeInvoices = async (req: Request, res: Response) => {
         const resolved = await resolveStudentCharges(schoolId, s.id, {
           includePreviousBalance: false,
         });
-        const chargedOneTime = await alreadyChargedOneTimeKeys(schoolId, s.id);
-        let lines = resolved.lines.filter((l) => l.key !== "PREVIOUS_BALANCE");
-        lines = lines.filter(
-          (l) =>
-            !l.key ||
-            !ONE_TIME_FEE_KEYS.has(l.key) ||
-            !chargedOneTime.has(l.key)
-        );
-        // Drop zero non-tuition charge lines for cleaner invoices
-        lines = lines.filter(
-          (l) => l.isDiscount || l.key === "MONTHLY_TUITION" || l.amount > 0
-        );
+        const chargedOnce = await alreadyChargedOnceKeys(schoolId, s.id, onceKeys);
+        const lines = linesForInvoice(resolved.lines, onceKeys, chargedOnce);
 
         const { subtotal, discountAmount, fineAmount, totalAmount } =
           totalsFromLines(lines);
@@ -1495,9 +1539,19 @@ export const collectFeePayment = async (req: Request, res: Response) => {
   validateRequired(body, ["studentId", "amount"]);
 
   const studentId = String(body.studentId);
-  const amount = parsePositiveAmount(body.amount);
+  const amount = parseNonNegativeAmount(body.amount);
   const method = String(body.method || "CASH");
-  validateEnum(method, PAYMENT_METHODS, "Invalid payment method");
+  if (method === "ADVANCE") {
+    throw new AppError(
+      "Advance is applied on its own. Choose cash, bank, or cheque for the money received now.",
+      HttpStatus.BAD_REQUEST
+    );
+  }
+  validateEnum(
+    method,
+    ["CASH", "BANK_TRANSFER", "CHEQUE", "ONLINE", "OTHER"] as const,
+    "Invalid payment method"
+  );
 
   const student = await getPrisma().student.findFirst({
     where: { id: studentId, schoolId },
@@ -1505,6 +1559,9 @@ export const collectFeePayment = async (req: Request, res: Response) => {
   });
   if (!student) {
     throw new AppError(ApiMessages.STUDENT_NOT_FOUND, HttpStatus.NOT_FOUND);
+  }
+  if (amount <= 0 && (student.advanceBalance ?? 0) <= 0) {
+    throw new AppError("Enter the amount received", HttpStatus.BAD_REQUEST);
   }
 
   const paidAt = body.paidAt ? new Date(String(body.paidAt)) : new Date();
@@ -1559,69 +1616,124 @@ export const collectFeePayment = async (req: Request, res: Response) => {
   const receiptNo = await nextReceiptNo(schoolId, paidAt);
 
   const result = await getPrisma().$transaction(async (tx) => {
-    const payment = await tx.feePayment.create({
-      data: {
-        receiptNo,
-        amount,
-        method: method as (typeof PAYMENT_METHODS)[number],
-        status: "COMPLETED",
-        paidAt,
-        reference:
-          typeof body.reference === "string" ? body.reference.trim() : null,
-        remarks:
-          typeof body.remarks === "string" ? body.remarks.trim() : null,
-        schoolId,
-        studentId,
-        receivedByUserId: req.user?.userId ?? null,
-      },
-    });
+    const working = openInvoices.map((inv) => ({ ...inv }));
+    const reference =
+      typeof body.reference === "string" ? body.reference.trim() : null;
+    const remarks =
+      typeof body.remarks === "string" ? body.remarks.trim() : null;
 
-    let remaining = amount;
-    const allocations: Array<{ invoiceId: string; amount: number }> = [];
+    const allocate = async (
+      paymentId: string,
+      pool: number
+    ) => {
+      let left = pool;
+      let used = 0;
+      for (const inv of working) {
+        if (left <= 0) break;
+        const apply = roundMoney(Math.min(left, inv.balanceAmount));
+        if (apply <= 0) continue;
+        await tx.feePaymentAllocation.create({
+          data: { paymentId, invoiceId: inv.id, amount: apply },
+        });
+        inv.paidAmount = roundMoney(inv.paidAmount + apply);
+        inv.balanceAmount = roundMoney(Math.max(0, inv.totalAmount - inv.paidAmount));
+        inv.status = invoiceStatus(inv.totalAmount, inv.paidAmount);
+        await tx.feeInvoice.update({
+          where: { id: inv.id },
+          data: {
+            paidAmount: inv.paidAmount,
+            balanceAmount: inv.balanceAmount,
+            status: inv.status,
+          },
+        });
+        left = roundMoney(left - apply);
+        used = roundMoney(used + apply);
+      }
+      return { used, left };
+    };
 
-    for (const inv of openInvoices) {
-      if (remaining <= 0) break;
-      const apply = roundMoney(Math.min(remaining, inv.balanceAmount));
-      if (apply <= 0) continue;
-
-      await tx.feePaymentAllocation.create({
+    let advanceUsed = 0;
+    let advancePaymentId: string | null = null;
+    const advanceAvailable = roundMoney(student.advanceBalance ?? 0);
+    if (advanceAvailable > 0 && working.some((inv) => inv.balanceAmount > 0)) {
+      const advancePayment = await tx.feePayment.create({
         data: {
-          paymentId: payment.id,
-          invoiceId: inv.id,
-          amount: apply,
+          receiptNo,
+          amount: 0,
+          method: "ADVANCE",
+          status: "COMPLETED",
+          paidAt,
+          remarks: "Advance used on open bills",
+          schoolId,
+          studentId,
+          receivedByUserId: req.user?.userId ?? null,
         },
       });
-
-      const paidAmount = roundMoney(inv.paidAmount + apply);
-      const balanceAmount = roundMoney(Math.max(0, inv.totalAmount - paidAmount));
-      const status = invoiceStatus(inv.totalAmount, paidAmount);
-
-      await tx.feeInvoice.update({
-        where: { id: inv.id },
-        data: { paidAmount, balanceAmount, status },
-      });
-
-      allocations.push({ invoiceId: inv.id, amount: apply });
-      remaining = roundMoney(remaining - apply);
+      const applied = await allocate(advancePayment.id, advanceAvailable);
+      advanceUsed = applied.used;
+      if (advanceUsed <= 0) {
+        await tx.feePayment.delete({ where: { id: advancePayment.id } });
+      } else {
+        advancePaymentId = advancePayment.id;
+        await tx.feePayment.update({
+          where: { id: advancePayment.id },
+          data: { amount: advanceUsed },
+        });
+        await tx.student.update({
+          where: { id: studentId },
+          data: { advanceBalance: { decrement: advanceUsed } },
+        });
+      }
     }
 
-    // If remaining cash > 0, credit it directly to student.advanceBalance
+    let cashPaymentId: string | null = null;
     let creditedToAdvance = 0;
-    if (remaining > 0) {
-      creditedToAdvance = roundMoney(remaining);
-      await tx.student.update({
-        where: { id: studentId },
-        data: { advanceBalance: { increment: creditedToAdvance } },
+    if (amount > 0) {
+      const cashReceipt =
+        advancePaymentId == null
+          ? receiptNo
+          : receiptNo.replace(/(\d+)$/, (n) =>
+              String(Number(n) + 1).padStart(n.length, "0")
+            );
+      const cashPayment = await tx.feePayment.create({
+        data: {
+          receiptNo: cashReceipt,
+          amount,
+          method: method as "CASH" | "BANK_TRANSFER" | "CHEQUE" | "ONLINE" | "OTHER",
+          status: "COMPLETED",
+          paidAt,
+          reference,
+          remarks,
+          schoolId,
+          studentId,
+          receivedByUserId: req.user?.userId ?? null,
+        },
       });
+      const applied = await allocate(cashPayment.id, amount);
+      cashPaymentId = cashPayment.id;
+      if (applied.left > 0) {
+        creditedToAdvance = applied.left;
+        await tx.student.update({
+          where: { id: studentId },
+          data: { advanceBalance: { increment: creditedToAdvance } },
+        });
+      }
+    }
+
+    const primaryId = cashPaymentId ?? advancePaymentId;
+    if (!primaryId) {
+      throw new AppError(
+        "Nothing to collect. Select a bill or enter an amount.",
+        HttpStatus.BAD_REQUEST
+      );
     }
 
     const updatedStudent = await tx.student.findUniqueOrThrow({
       where: { id: studentId },
-      select: { id: true, name: true, registrationNo: true, advanceBalance: true },
+      select: { advanceBalance: true },
     });
-
     const fullPayment = await tx.feePayment.findUniqueOrThrow({
-      where: { id: payment.id },
+      where: { id: primaryId },
       include: {
         allocations: {
           include: {
@@ -1647,18 +1759,25 @@ export const collectFeePayment = async (req: Request, res: Response) => {
 
     return {
       ...fullPayment,
-      appliedToInvoices: roundMoney(amount - remaining),
+      advanceUsed,
       creditedToAdvance,
       newAdvanceBalance: updatedStudent.advanceBalance,
+      appliedToInvoices: roundMoney(advanceUsed + amount - creditedToAdvance),
     };
   });
 
+  const notes: string[] = [];
+  if (result.advanceUsed > 0) {
+    notes.push(`PKR ${result.advanceUsed} taken from advance`);
+  }
+  if (amount > 0) notes.push(`PKR ${amount} received`);
+  if (result.creditedToAdvance > 0) {
+    notes.push(`PKR ${result.creditedToAdvance} kept as advance`);
+  }
+
   return ApiResponse.success(res, {
     statusCode: HttpStatus.CREATED,
-    message:
-      result.creditedToAdvance > 0
-        ? `Payment recorded. PKR ${result.appliedToInvoices} applied to invoices, PKR ${result.creditedToAdvance} added to advance balance.`
-        : "Payment recorded successfully",
+    message: notes.join(". ") || "Payment recorded successfully",
     data: result,
   });
 };
@@ -1725,13 +1844,23 @@ export const getStudentFeeLedger = async (req: Request, res: Response) => {
   );
   const completedPayments = payments.filter((p) => p.status !== "VOIDED");
   const totalPaid = roundMoney(
-    completedPayments.reduce((s, p) => s + p.amount, 0)
+    completedPayments
+      .filter((p) => p.method !== "ADVANCE")
+      .reduce((s, p) => s + p.amount, 0)
+  );
+  const openInvoices = invoices.filter(
+    (i) => i.status === "UNPAID" || i.status === "PARTIAL"
   );
   const totalBalance = roundMoney(
-    invoices
-      .filter((i) => i.status === "UNPAID" || i.status === "PARTIAL")
+    openInvoices.reduce((s, i) => s + i.balanceAmount, 0)
+  );
+  const dueNowBalance = roundMoney(
+    openInvoices
+      .filter((i) => monthIsDue(i.billingYear, i.billingMonth))
       .reduce((s, i) => s + i.balanceAmount, 0)
   );
+  const laterBalance = roundMoney(Math.max(0, totalBalance - dueNowBalance));
+  const advance = student.advanceBalance ?? 0;
 
   const months = invoices.map((inv) => ({
     id: inv.id,
@@ -1760,9 +1889,13 @@ export const getStudentFeeLedger = async (req: Request, res: Response) => {
         totalBilled,
         totalPaid,
         totalBalance,
-        advanceBalance: student.advanceBalance ?? 0,
-        netPayable: roundMoney(Math.max(0, totalBalance - (student.advanceBalance ?? 0))),
-        unpaidMonths: months.filter((m) => !m.isPaid).length,
+        dueNowBalance,
+        laterBalance,
+        advanceBalance: advance,
+        netPayable: roundMoney(Math.max(0, dueNowBalance - advance)),
+        unpaidMonths: months.filter(
+          (m) => !m.isPaid && monthIsDue(m.billingYear, m.billingMonth)
+        ).length,
         paidMonths: months.filter((m) => m.isPaid).length,
       },
       months,
@@ -1788,6 +1921,7 @@ export const getFeeDefaulters = async (req: Request, res: Response) => {
       schoolId,
       status: { in: ["UNPAID", "PARTIAL"] },
       balanceAmount: { gt: 0 },
+      ...dueNowInvoiceWhere(),
       ...(academicYear ? { academicYear } : {}),
       ...(classId ? { enrollment: { classId } } : {}),
     },
@@ -1902,13 +2036,14 @@ export const getFeesDashboard = async (req: Request, res: Response) => {
       _sum: { totalAmount: true },
     }),
     getPrisma().feePayment.aggregate({
-      where: { schoolId, status: { not: "VOIDED" } },
+      where: { schoolId, status: { not: "VOIDED" }, method: { not: "ADVANCE" } },
       _sum: { amount: true },
     }),
     getPrisma().feeInvoice.aggregate({
       where: {
         schoolId,
         status: { in: ["UNPAID", "PARTIAL"] },
+        ...dueNowInvoiceWhere(now),
       },
       _sum: { balanceAmount: true },
       _count: true,
@@ -1943,6 +2078,7 @@ export const getFeesDashboard = async (req: Request, res: Response) => {
       where: {
         schoolId,
         status: { not: "VOIDED" },
+        method: { not: "ADVANCE" },
         paidAt: {
           gte: new Date(year, month - 1, now.getDate()),
           lt: new Date(year, month - 1, now.getDate() + 1),
@@ -1957,6 +2093,7 @@ export const getFeesDashboard = async (req: Request, res: Response) => {
         schoolId,
         status: { in: ["UNPAID", "PARTIAL"] },
         balanceAmount: { gt: 0 },
+        ...dueNowInvoiceWhere(now),
       },
     }),
     getPrisma().feePayment.findMany({
@@ -2199,6 +2336,16 @@ export const previewStudentFee = async (req: Request, res: Response) => {
       outstandingBalance: roundMoney(
         openInvoices.reduce((s, i) => s + i.balanceAmount, 0)
       ),
+      dueNowBalance: roundMoney(
+        openInvoices
+          .filter((i) => monthIsDue(i.billingYear, i.billingMonth))
+          .reduce((s, i) => s + i.balanceAmount, 0)
+      ),
+      laterBalance: roundMoney(
+        openInvoices
+          .filter((i) => !monthIsDue(i.billingYear, i.billingMonth))
+          .reduce((s, i) => s + i.balanceAmount, 0)
+      ),
       advanceBalance: resolved.student.advanceBalance ?? 0,
     },
   });
@@ -2304,19 +2451,29 @@ export const voidFeePayment = async (req: Request, res: Response) => {
       });
     }
 
-    // If payment amount exceeded totalAllocated, excess was credited to student.advanceBalance!
-    const excessCredit = roundMoney(Math.max(0, payment.amount - totalAllocated));
-    if (excessCredit > 0 && payment.studentId) {
-      const student = await tx.student.findUnique({
+    // ADVANCE receipts were taken from the student's advance. Put that money back.
+    // Cash receipts that paid more than the bills put the extra into advance. Take it back.
+    if (payment.studentId && payment.method === "ADVANCE") {
+      await tx.student.update({
         where: { id: payment.studentId },
-        select: { advanceBalance: true },
+        data: { advanceBalance: { increment: payment.amount } },
       });
-      if (student) {
-        const updatedAdvance = roundMoney(Math.max(0, (student.advanceBalance ?? 0) - excessCredit));
-        await tx.student.update({
+    } else if (payment.studentId) {
+      const excessCredit = roundMoney(Math.max(0, payment.amount - totalAllocated));
+      if (excessCredit > 0) {
+        const student = await tx.student.findUnique({
           where: { id: payment.studentId },
-          data: { advanceBalance: updatedAdvance },
+          select: { advanceBalance: true },
         });
+        if (student) {
+          const updatedAdvance = roundMoney(
+            Math.max(0, (student.advanceBalance ?? 0) - excessCredit)
+          );
+          await tx.student.update({
+            where: { id: payment.studentId },
+            data: { advanceBalance: updatedAdvance },
+          });
+        }
       }
     }
 

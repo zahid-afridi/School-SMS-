@@ -110,13 +110,17 @@ export const getDashboardStats = async (req: Request, res: Response) => {
       _sum: { totalAmount: true },
     }),
     getPrisma().feePayment.aggregate({
-      where: { schoolId },
+      where: { schoolId, status: { not: "VOIDED" }, method: { not: "ADVANCE" } },
       _sum: { amount: true },
     }),
     getPrisma().feeInvoice.aggregate({
       where: {
         schoolId,
         status: { in: ["UNPAID", "PARTIAL"] },
+        OR: [
+          { billingYear: { lt: year } },
+          { billingYear: year, billingMonth: { lte: month } },
+        ],
       },
       _sum: { balanceAmount: true },
       _count: true,
@@ -134,6 +138,8 @@ export const getDashboardStats = async (req: Request, res: Response) => {
     getPrisma().feePayment.aggregate({
       where: {
         schoolId,
+        status: { not: "VOIDED" },
+        method: { not: "ADVANCE" },
         paidAt: { gte: startOfDay, lt: endOfDay },
       },
       _sum: { amount: true },
@@ -145,6 +151,10 @@ export const getDashboardStats = async (req: Request, res: Response) => {
         schoolId,
         status: { in: ["UNPAID", "PARTIAL"] },
         balanceAmount: { gt: 0 },
+        OR: [
+          { billingYear: { lt: year } },
+          { billingYear: year, billingMonth: { lte: month } },
+        ],
       },
     }),
     getPrisma().studentAttendanceEntry.findMany({

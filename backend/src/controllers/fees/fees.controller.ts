@@ -14,19 +14,22 @@ const DEFAULT_PARTICULARS: Array<{
   label: string;
   sortOrder: number;
   valueType: "EDITABLE" | "AUTO" | "FIXED";
+  billingCycle: "MONTHLY" | "ONCE";
 }> = [
-  { key: "MONTHLY_TUITION", label: "MONTHLY TUITION FEE", sortOrder: 1, valueType: "AUTO" },
-  { key: "ADMISSION_FEE", label: "ADMISSION FEE", sortOrder: 2, valueType: "EDITABLE" },
-  { key: "REGISTRATION_FEE", label: "REGISTRATION FEE", sortOrder: 3, valueType: "EDITABLE" },
-  { key: "ART_MATERIAL", label: "ART MATERIAL", sortOrder: 4, valueType: "EDITABLE" },
-  { key: "TRANSPORT", label: "TRANSPORT", sortOrder: 5, valueType: "EDITABLE" },
-  { key: "BOOKS", label: "BOOKS", sortOrder: 6, valueType: "EDITABLE" },
-  { key: "UNIFORM", label: "UNIFORM", sortOrder: 7, valueType: "EDITABLE" },
-  { key: "FINE", label: "FINE", sortOrder: 8, valueType: "EDITABLE" },
-  { key: "OTHERS", label: "OTHERS", sortOrder: 9, valueType: "EDITABLE" },
-  { key: "PREVIOUS_BALANCE", label: "PREVIOUS BALANCE", sortOrder: 10, valueType: "AUTO" },
-  { key: "DISCOUNT", label: "DISCOUNT IN FEE", sortOrder: 11, valueType: "AUTO" },
+  { key: "MONTHLY_TUITION", label: "MONTHLY TUITION FEE", sortOrder: 1, valueType: "AUTO", billingCycle: "MONTHLY" },
+  { key: "ADMISSION_FEE", label: "ADMISSION FEE", sortOrder: 2, valueType: "EDITABLE", billingCycle: "ONCE" },
+  { key: "REGISTRATION_FEE", label: "REGISTRATION FEE", sortOrder: 3, valueType: "EDITABLE", billingCycle: "ONCE" },
+  { key: "ART_MATERIAL", label: "ART MATERIAL", sortOrder: 4, valueType: "EDITABLE", billingCycle: "MONTHLY" },
+  { key: "TRANSPORT", label: "TRANSPORT", sortOrder: 5, valueType: "EDITABLE", billingCycle: "MONTHLY" },
+  { key: "BOOKS", label: "BOOKS", sortOrder: 6, valueType: "EDITABLE", billingCycle: "ONCE" },
+  { key: "UNIFORM", label: "UNIFORM", sortOrder: 7, valueType: "EDITABLE", billingCycle: "ONCE" },
+  { key: "FINE", label: "FINE", sortOrder: 8, valueType: "EDITABLE", billingCycle: "MONTHLY" },
+  { key: "OTHERS", label: "OTHERS", sortOrder: 9, valueType: "EDITABLE", billingCycle: "MONTHLY" },
+  { key: "PREVIOUS_BALANCE", label: "PREVIOUS BALANCE", sortOrder: 10, valueType: "AUTO", billingCycle: "MONTHLY" },
+  { key: "DISCOUNT", label: "DISCOUNT IN FEE", sortOrder: 11, valueType: "AUTO", billingCycle: "MONTHLY" },
 ];
+
+const ONCE_HEAD_KEYS = ["ADMISSION_FEE", "REGISTRATION_FEE", "BOOKS", "UNIFORM"];
 
 function requireSchoolId(req: Request): string {
   const schoolId = req.user?.schoolId;
@@ -50,15 +53,29 @@ function buildScopeKey(scope: FeeScope, classId?: string | null, studentId?: str
 
 async function ensureDefaultParticulars(schoolId: string) {
   const count = await getPrisma().feeParticular.count({ where: { schoolId } });
-  if (count > 0) return;
+  if (count === 0) {
+    await getPrisma().feeParticular.createMany({
+      data: DEFAULT_PARTICULARS.map((item) => ({
+        ...item,
+        schoolId,
+        isSystem: true,
+      })),
+    });
+    return;
+  }
 
-  await getPrisma().feeParticular.createMany({
-    data: DEFAULT_PARTICULARS.map((item) => ({
-      ...item,
-      schoolId,
-      isSystem: true,
-    })),
+  // Older schools stored every head as monthly. Mark the standard once-only
+  // heads the first time, and leave a later manual change alone.
+  const onceHeads = await getPrisma().feeParticular.findMany({
+    where: { schoolId, key: { in: ONCE_HEAD_KEYS } },
+    select: { billingCycle: true },
   });
+  if (onceHeads.length > 0 && onceHeads.every((row) => row.billingCycle === "MONTHLY")) {
+    await getPrisma().feeParticular.updateMany({
+      where: { schoolId, key: { in: ONCE_HEAD_KEYS } },
+      data: { billingCycle: "ONCE" },
+    });
+  }
 }
 
 async function getParticulars(schoolId: string) {
@@ -241,6 +258,7 @@ export const getFeeStructure = async (req: Request, res: Response) => {
       key: particular.key,
       label: particular.label,
       valueType: particular.valueType,
+      billingCycle: particular.billingCycle,
       sortOrder: particular.sortOrder,
       amount,
       displayValue,
@@ -397,6 +415,7 @@ export const createFeeParticular = async (req: Request, res: Response) => {
     ? Number(body.sortOrder)
     : 50;
   const valueType = body.valueType === "FIXED" ? "FIXED" : "EDITABLE";
+  const billingCycle = body.billingCycle === "ONCE" ? "ONCE" : "MONTHLY";
 
   const particular = await getPrisma().feeParticular.create({
     data: {
@@ -405,6 +424,7 @@ export const createFeeParticular = async (req: Request, res: Response) => {
       label,
       sortOrder,
       valueType,
+      billingCycle,
       isSystem: false,
       isActive: true,
     },
@@ -439,6 +459,10 @@ export const updateFeeParticular = async (req: Request, res: Response) => {
       : existing.sortOrder;
   const isActive =
     typeof body.isActive === "boolean" ? body.isActive : existing.isActive;
+  const billingCycle =
+    body.billingCycle === "ONCE" || body.billingCycle === "MONTHLY"
+      ? body.billingCycle
+      : existing.billingCycle;
 
   const updated = await getPrisma().feeParticular.update({
     where: { id },
@@ -446,6 +470,7 @@ export const updateFeeParticular = async (req: Request, res: Response) => {
       label,
       sortOrder,
       isActive,
+      billingCycle,
     },
   });
 

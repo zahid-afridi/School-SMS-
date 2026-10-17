@@ -68,6 +68,11 @@ enum FeeValueType {
   FIXED
 }
 
+enum FeeBillingCycle {
+  MONTHLY
+  ONCE
+}
+
 enum FeeInvoiceStatus {
   UNPAID
   PARTIAL
@@ -81,6 +86,7 @@ enum FeePaymentMethod {
   BANK_TRANSFER
   CHEQUE
   ONLINE
+  ADVANCE
   OTHER
 }
 
@@ -398,9 +404,10 @@ model FeeParticular {
   key       String
   label     String
   sortOrder Int          @default(0)
-  valueType FeeValueType @default(EDITABLE)
-  isSystem  Boolean      @default(false)
-  isActive  Boolean      @default(true)
+  valueType    FeeValueType    @default(EDITABLE)
+  billingCycle FeeBillingCycle @default(MONTHLY)
+  isSystem     Boolean         @default(false)
+  isActive     Boolean         @default(true)
 
   schoolId String
   school   School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
