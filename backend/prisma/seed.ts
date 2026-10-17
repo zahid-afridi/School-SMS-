@@ -24,24 +24,35 @@ import { PrismaClient } from "../src/generated/prisma-sqlite/client.js";
 const SCHOOL_EMAIL = "seed@schoolsms.local";
 const PASSWORD = "password123";
 const ACADEMIC_YEAR = "2026-2027";
-const STUDENT_COUNT = 1000;
+const STUDENT_COUNT = 5000;
 const CLASS_COUNT = 10;
 const TEACHER_COUNT = 15;
 
 const MALE_NAMES = [
   "Ali", "Hassan", "Ahmed", "Usman", "Bilal", "Hamza", "Omar", "Zain",
   "Ibrahim", "Yusuf", "Saad", "Fahad", "Imran", "Tariq", "Kamran", "Adeel",
-  "Noman", "Shahzaib", "Haris", "Danish",
+  "Noman", "Shahzaib", "Haris", "Danish", "Abdullah", "Mustafa", "Rehan",
+  "Arham", "Ayan", "Rayyan", "Talha", "Waqas", "Khurram", "Sheraz",
+  "Moeez", "Zubair", "Faizan", "Sami", "Umair", "Babar", "Shoaib",
+  "Zeeshan", "Kashif", "Asad", "Junaid", "Farhan", "Rizwan", "Sohail",
+  "Muneeb", "Hamid", "Haider", "Shahid", "Nouman", "Taha", "Subhan",
+  "Azan", "Huzaifa", "Affan", "Waleed", "Rohail", "Shahmeer", "Hussain",
 ];
 const FEMALE_NAMES = [
   "Ayesha", "Fatima", "Maryam", "Hira", "Sana", "Zara", "Amna", "Laiba",
   "Hania", "Iqra", "Maham", "Noor", "Eman", "Khadija", "Rabia", "Sidra",
-  "Mehwish", "Anum", "Bushra", "Nimra",
+  "Mehwish", "Anum", "Bushra", "Nimra", "Zainab", "Kinza", "Rameen",
+  "Areeba", "Aiman", "Malaika", "Sadia", "Zunaira", "Manahil", "Arooj",
+  "Alishba", "Hoorain", "Fizza", "Aleena", "Anaya", "Bareera", "Esha",
+  "Haleema", "Momina", "Natasha", "Rimsha", "Sahar", "Shanza", "Sumbal",
+  "Warda", "Yumna", "Zobia", "Ayla", "Meerab", "Syeda", "Inaya", "Zoya",
 ];
 const SURNAMES = [
   "Khan", "Ahmed", "Malik", "Hussain", "Sheikh", "Butt", "Chaudhry", "Qureshi",
   "Siddiqui", "Raza", "Iqbal", "Farooq", "Nawaz", "Akhtar", "Baig", "Mirza",
-  "Abbasi", "Dar", "Lone", "Shah",
+  "Abbasi", "Dar", "Lone", "Shah", "Ansari", "Bhatti", "Gujjar", "Awan",
+  "Jutt", "Rathore", "Rajput", "Gill", "Mughal", "Tariq", "Javed", "Saeed",
+  "Hashmi", "Virk", "Bajwa", "Cheema", "Warraich", "Tarar", "Rehman", "Zahid",
 ];
 
 function sqliteUrl(): string {

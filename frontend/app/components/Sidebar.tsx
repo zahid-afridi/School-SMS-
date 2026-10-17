@@ -99,6 +99,23 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       ],
     },
     {
+      name: "Fees",
+      icon: <FaMoneyBillWave size={18} />,
+      children: [
+        { name: "Fees Overview", href: "/dashboard/fees" },
+        { name: "Collect Fees", href: "/dashboard/fees/collect" },
+        { name: "Student Fee History", href: "/dashboard/fees/ledger" },
+        { name: "Generate Invoices", href: "/dashboard/fees/generate" },
+        { name: "Monthly Dues", href: "/dashboard/fees/dues" },
+        { name: "Defaulters", href: "/dashboard/fees/defaulters" },
+        { name: "Fee Reports", href: "/dashboard/fees/reports" },
+        {
+          name: "Fee Structure",
+          href: "/dashboard/settings/fees-structure",
+        },
+      ],
+    },
+    {
       name: "Attendance",
       icon: <FaClipboardCheck size={18} />,
       children: [
@@ -176,23 +193,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
         },
       ],
     },
-    {
-      name: "Fees",
-      icon: <FaMoneyBillWave size={18} />,
-      children: [
-        { name: "Fees Overview", href: "/dashboard/fees" },
-        { name: "Collect Fees", href: "/dashboard/fees/collect" },
-        { name: "Student Fee History", href: "/dashboard/fees/ledger" },
-        { name: "Generate Invoices", href: "/dashboard/fees/generate" },
-        { name: "Monthly Dues", href: "/dashboard/fees/dues" },
-        { name: "Defaulters", href: "/dashboard/fees/defaulters" },
-        { name: "Fee Reports", href: "/dashboard/fees/reports" },
-        {
-          name: "Fee Structure",
-          href: "/dashboard/settings/fees-structure",
-        },
-      ],
-    },
+
     {
       name: "Messages",
       icon: <FaComments size={18} />,
@@ -258,18 +259,16 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                       <span className="font-medium truncate">{item.name}</span>
                     </div>
                     <FaChevronDown
-                      className={`shrink-0 transition-transform duration-300 ${
-                        openMenu === item.name ? "rotate-180" : ""
-                      }`}
+                      className={`shrink-0 transition-transform duration-300 ${openMenu === item.name ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
 
                   <div
-                    className={`overflow-hidden transition-all duration-300 ${
-                      openMenu === item.name
+                    className={`overflow-hidden transition-all duration-300 ${openMenu === item.name
                         ? "max-h-[min(70vh,720px)] overflow-y-auto opacity-100"
                         : "max-h-0 opacity-0"
-                    }`}
+                      }`}
                   >
                     <ul className="ml-4 sm:ml-8 mt-1 mb-2 space-y-1 border-l-2 border-blue-100 pl-3 sm:pl-4">
                       {item.children.map((child) => (
@@ -277,11 +276,10 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                           <Link
                             href={child.href}
                             onClick={onNavigate}
-                            className={`block min-h-11 touch-manipulation rounded-lg px-2.5 py-2.5 text-sm transition-all break-words sm:px-3 ${
-                              isActive(child.href)
+                            className={`block min-h-11 touch-manipulation rounded-lg px-2.5 py-2.5 text-sm transition-all break-words sm:px-3 ${isActive(child.href)
                                 ? "bg-blue-100 text-blue-700 font-medium"
                                 : "text-gray-600 hover:bg-blue-100 hover:text-blue-600"
-                            }`}
+                              }`}
                           >
                             {child.name}
                           </Link>
@@ -294,11 +292,10 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                 <Link
                   href={item.href!}
                   onClick={onNavigate}
-                  className={`flex min-h-12 touch-manipulation items-center gap-3 rounded-xl px-3 py-2.5 transition-all sm:px-4 sm:py-3 ${
-                    isActive(item.href!)
+                  className={`flex min-h-12 touch-manipulation items-center gap-3 rounded-xl px-3 py-2.5 transition-all sm:px-4 sm:py-3 ${isActive(item.href!)
                       ? "bg-blue-50 text-blue-700"
                       : "hover:bg-blue-50 hover:text-blue-600"
-                  }`}
+                    }`}
                 >
                   <span className="shrink-0">{item.icon}</span>
                   <span className="font-medium truncate">{item.name}</span>
