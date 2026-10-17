@@ -1,262 +1,215 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import PageLoader from "@/app/components/PageLoader";
-
 import Link from "next/link";
-import {
-  FaExclamationTriangle,
-  FaFileInvoiceDollar,
-  FaHandHoldingUsd,
-  FaChartLine,
-  FaUsers,
-  FaPlus,
-  FaReceipt,
-  FaPrint,
-  FaClock,
-  FaCheckCircle,
-} from "react-icons/fa";
 import {
   useGetFeesDashboardQuery,
   useLazyGetFeePaymentReceiptQuery,
 } from "@/redux/features/fees/feeApi";
 import type { FeeReceiptData } from "@/redux/features/fees/feeTypes";
 import FeeReceiptModal from "./components/FeeReceiptModal";
+import FeeNavHeader from "./components/FeeNavHeader";
 
 function money(n?: number) {
-  return `PKR ${(n ?? 0).toLocaleString()}`;
+  return `Rs ${(n ?? 0).toLocaleString()}`;
 }
 
 export default function FeesOverviewPage() {
   const { data, isLoading, isError } = useGetFeesDashboardQuery();
   const [activeReceipt, setActiveReceipt] = useState<FeeReceiptData | null>(null);
+  const [paymentSearch, setPaymentSearch] = useState("");
   const [getReceipt, { isFetching: loadingReceipt }] =
     useLazyGetFeePaymentReceiptQuery();
 
+  const filteredPayments = useMemo(() => {
+    if (!data?.recentPayments) return [];
+    const q = paymentSearch.trim().toLowerCase();
+    if (!q) return data.recentPayments;
+    return data.recentPayments.filter(
+      (p) =>
+        p.receiptNo.toLowerCase().includes(q) ||
+        (p.studentName && p.studentName.toLowerCase().includes(q)) ||
+        (p.registrationNo && p.registrationNo.toLowerCase().includes(q)) ||
+        (p.className && p.className.toLowerCase().includes(q))
+    );
+  }, [data?.recentPayments, paymentSearch]);
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <PageLoader compact label="Loading fees dashboard" />
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <PageLoader compact label="Loading fees" />
       </div>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <p className="text-red-500">Failed to load fees dashboard.</p>
+      <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <h3 className="text-base font-semibold text-slate-900">
+          Fees could not be loaded
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          Check the connection and open this page again.
+        </p>
       </div>
     );
   }
 
+  const billedThisMonth = data.thisMonth.billed || 0;
+  const collectedThisMonth = data.thisMonth.collected || 0;
+  const recoveryRate =
+    billedThisMonth > 0
+      ? Math.min(100, Math.round((collectedThisMonth / billedThisMonth) * 100))
+      : 0;
+
+  const stats = [
+    {
+      label: "Collected today",
+      value: money(data.today.collected),
+      hint: `${data.today.paymentCount} receipt${data.today.paymentCount === 1 ? "" : "s"}`,
+    },
+    {
+      label: "Collected this month",
+      value: money(data.thisMonth.collected),
+      hint: data.thisMonth.label,
+    },
+    {
+      label: "Still unpaid",
+      value: money(data.totalOutstanding),
+      hint: `${data.unpaidInvoiceCount ?? 0} open bill${(data.unpaidInvoiceCount ?? 0) === 1 ? "" : "s"}`,
+    },
+    {
+      label: "Students overdue",
+      value: String(data.defaulterCount),
+      hint: money(data.overdueInvoices?.amount ?? 0),
+    },
+  ];
+
   return (
-    <div className="w-full min-w-0">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2">
-              Fee Management
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Fees Overview
-            </h1>
-            <p className="text-slate-500 mt-1 text-sm sm:text-base">
-              Track billing, collections, outstanding dues, and defaulters
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full md:w-auto">
-            <Link
-              href="/dashboard/fees/generate"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800"
+    <div className="w-full min-w-0 pb-10">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <FeeNavHeader
+          title="Fees"
+          subtitle="What the school has received, and what is still unpaid."
+        />
+
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-slate-200 bg-white px-4 py-4"
             >
-              <FaPlus size={12} /> Generate Month
-            </Link>
-            <Link
-              href="/dashboard/fees/collect"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
-            >
-              <FaHandHoldingUsd size={14} /> Collect Fees
-            </Link>
-          </div>
-        </div>
-
-        {/* Key Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <StatCard
-            label="Today's Collection"
-            value={money(data.today.collected)}
-            tone="emerald"
-          />
-          <StatCard
-            label={`This Month (${data.thisMonth.label})`}
-            value={money(data.thisMonth.collected)}
-            tone="emerald"
-          />
-          <StatCard
-            label="Total Outstanding Dues"
-            value={money(data.totalOutstanding)}
-            tone="amber"
-          />
-          <StatCard
-            label="Overdue Invoices"
-            value={`${data.overdueInvoices?.count ?? 0} (${money(data.overdueInvoices?.amount)})`}
-            tone="rose"
-          />
-        </div>
-
-        {/* Invoice Status & Month vs Today Comparison */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          {/* Invoice Status Breakdown */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-            <h2 className="font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
-              <FaFileInvoiceDollar className="text-blue-600" /> Invoices Status Breakdown
-            </h2>
-            <div className="space-y-3 text-sm">
-              <Row
-                label="Fully Paid Invoices"
-                value={String(data.paidInvoiceCount ?? 0)}
-              />
-              <Row
-                label="Partially Paid Invoices"
-                value={String(data.partialInvoiceCount ?? 0)}
-              />
-              <Row
-                label="Unpaid / Open Invoices"
-                value={String(data.unpaidInvoiceCount ?? 0)}
-              />
-              <Row
-                label="Defaulter Students"
-                value={String(data.defaulterCount)}
-              />
-              <Row
-                label="Total Historical Billed"
-                value={money(data.totalBilled)}
-              />
-              <Row
-                label="Total Historical Collected"
-                value={money(data.totalCollected)}
-              />
+              <p className="text-sm text-slate-500">{stat.label}</p>
+              <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+                {stat.value}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">{stat.hint}</p>
             </div>
-          </div>
+          ))}
+        </section>
 
-          {/* This Month Breakdown */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-            <h2 className="font-bold text-base text-slate-900 mb-4">
-              This Month — {data.thisMonth.label}
-            </h2>
-            <div className="space-y-3 text-sm">
-              <Row label="Invoices Generated" value={String(data.thisMonth.invoiceCount)} />
-              <Row label="Total Billed" value={money(data.thisMonth.billed)} />
-              <Row label="Total Collected" value={money(data.thisMonth.collected)} />
-              <Row label="Month Outstanding" value={money(data.thisMonth.outstanding)} />
-              <div className="pt-2">
-                <Link
-                  href="/dashboard/fees/dues"
-                  className="text-xs font-semibold text-blue-600 hover:underline"
-                >
-                  View month defaulters & dues →
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Today's Cash Flow */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-            <h2 className="font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
-              <FaClock className="text-emerald-600" /> Today's Activity
-            </h2>
-            <div className="space-y-3 text-sm">
-              <Row label="Receipts Issued Today" value={String(data.today.paymentCount)} />
-              <Row label="Cash / Payments Received" value={money(data.today.collected)} />
-              <Row
-                label="System Open Invoices"
-                value={String(data.unpaidInvoiceCount)}
-              />
-              <div className="pt-2">
-                <Link
-                  href="/dashboard/fees/collect"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition"
-                >
-                  <FaHandHoldingUsd size={12} /> Collect payment now →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Recent Fee Transactions Table */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <section className="rounded-2xl border border-slate-200 bg-white px-5 py-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
             <div>
-              <h2 className="font-bold text-base text-slate-900 flex items-center gap-2">
-                <FaReceipt className="text-emerald-600" /> Recent Fee Collections
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Latest recorded payments and official receipts
+              <p className="text-sm text-slate-500">{data.thisMonth.label}</p>
+              <p className="text-lg font-semibold text-slate-900">
+                {recoveryRate}% of this month&apos;s fees collected
               </p>
             </div>
+            <p className="text-sm text-slate-600">
+              {money(collectedThisMonth)} of {money(billedThisMonth)}
+            </p>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-slate-800"
+              style={{ width: `${Math.max(recoveryRate > 0 ? 2 : 0, recoveryRate)}%` }}
+            />
+          </div>
+          <p className="mt-3 text-sm text-slate-500">
+            Still to collect this month: {money(data.thisMonth.outstanding)}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
             <Link
-              href="/dashboard/fees/reports"
-              className="text-xs font-semibold text-blue-600 hover:underline self-start sm:self-auto"
+              href="/dashboard/fees/collect"
+              className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white hover:bg-slate-800"
             >
-              View all collection reports →
+              Collect a fee
+            </Link>
+            <Link
+              href="/dashboard/fees/dues"
+              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              See unpaid bills
+            </Link>
+            <Link
+              href="/dashboard/fees/defaulters"
+              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              See overdue students
             </Link>
           </div>
+        </section>
 
-          {data.recentPayments && data.recentPayments.length > 0 ? (
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                Recent payments
+              </h2>
+              <p className="text-sm text-slate-500">Latest receipts issued.</p>
+            </div>
+            <input
+              type="search"
+              placeholder="Search name or receipt"
+              value={paymentSearch}
+              onChange={(e) => setPaymentSearch(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-400 sm:w-56"
+            />
+          </div>
+
+          {filteredPayments.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider">
-                    <th className="py-2.5 px-3">Receipt #</th>
-                    <th className="py-2.5 px-3">Student</th>
-                    <th className="py-2.5 px-3">Class</th>
-                    <th className="py-2.5 px-3">Amount</th>
-                    <th className="py-2.5 px-3">Method</th>
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
+                  <tr className="border-b border-slate-100 text-slate-400">
+                    <th className="px-5 py-2.5 font-medium">Student</th>
+                    <th className="px-3 py-2.5 font-medium">Class</th>
+                    <th className="px-3 py-2.5 font-medium">Amount</th>
+                    <th className="px-3 py-2.5 font-medium">Date</th>
+                    <th className="px-5 py-2.5 text-right font-medium">Receipt</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.recentPayments.map((p) => (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition">
-                      <td className="py-2.5 px-3 font-mono font-medium text-slate-700">
-                        #{p.receiptNo}
-                      </td>
-                      <td className="py-2.5 px-3">
+                <tbody>
+                  {filteredPayments.map((p) => (
+                    <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                      <td className="px-5 py-3">
                         {p.studentId ? (
                           <Link
                             href={`/dashboard/fees/ledger/${p.studentId}`}
-                            className="font-semibold text-slate-900 hover:text-blue-600"
+                            className="font-medium text-slate-900 hover:underline"
                           >
                             {p.studentName || "Student"}
                           </Link>
                         ) : (
-                          <span className="font-semibold text-slate-900">
+                          <span className="font-medium text-slate-900">
                             {p.studentName || "Student"}
                           </span>
                         )}
-                        {p.registrationNo && (
-                          <span className="block text-[10px] text-slate-400 font-mono">
-                            {p.registrationNo}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-slate-600">
-                        {p.className || "—"}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold text-emerald-700">
-                        {money(p.amount)}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
-                          {p.method}
+                        <span className="mt-0.5 block text-xs text-slate-400">
+                          #{p.receiptNo}
+                          {p.registrationNo ? ` · ${p.registrationNo}` : ""}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-slate-500">
+                      <td className="px-3 py-3 text-slate-600">{p.className || "—"}</td>
+                      <td className="px-3 py-3 font-medium text-slate-900">
+                        {money(p.amount)}
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-slate-500">
                         {new Date(p.paidAt).toLocaleDateString()}
                       </td>
-                      <td className="py-2.5 px-3 text-right">
+                      <td className="px-5 py-3 text-right">
                         <button
                           type="button"
                           onClick={async () => {
@@ -264,15 +217,13 @@ export default function FeesOverviewPage() {
                               const rec = await getReceipt(p.id).unwrap();
                               setActiveReceipt(rec);
                             } catch {
-                              // error handled by api
+                              /* receipt errors surface from the api */
                             }
                           }}
                           disabled={loadingReceipt}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[11px] font-semibold transition shadow-2xs"
-                          title="Print official receipt slip"
+                          className="text-sm text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline disabled:opacity-50"
                         >
-                          <FaPrint size={10} className="text-slate-500" />
-                          Receipt
+                          Print
                         </button>
                       </td>
                     </tr>
@@ -281,115 +232,19 @@ export default function FeesOverviewPage() {
               </table>
             </div>
           ) : (
-            <div className="py-8 text-center text-slate-400 text-xs">
-              No recent payments recorded today.
-            </div>
+            <p className="px-5 py-10 text-center text-sm text-slate-400">
+              {paymentSearch
+                ? "No receipts match that search."
+                : "No payments recorded yet."}
+            </p>
           )}
-        </div>
+        </section>
 
-        {/* Quick Nav Tiles */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <NavTile
-            href="/dashboard/fees/collect"
-            title="Collect Fees"
-            desc="Receive payment & print receipt"
-            icon={<FaHandHoldingUsd className="text-emerald-600" />}
-          />
-          <NavTile
-            href="/dashboard/fees/generate"
-            title="Generate Invoices"
-            desc="Create monthly fee demands"
-            icon={<FaFileInvoiceDollar className="text-blue-600" />}
-          />
-          <NavTile
-            href="/dashboard/fees/dues"
-            title="Monthly Dues"
-            desc="Who unpaid which month & challans"
-            icon={<FaExclamationTriangle className="text-amber-600" />}
-          />
-          <NavTile
-            href="/dashboard/fees/defaulters"
-            title="Defaulters"
-            desc="Students with unpaid months"
-            icon={<FaUsers className="text-rose-600" />}
-          />
-          <NavTile
-            href="/dashboard/fees/reports"
-            title="Fee Reports"
-            desc="Collection history & summaries"
-            icon={<FaChartLine className="text-violet-600" />}
-          />
-          <NavTile
-            href="/dashboard/settings/fees-structure"
-            title="Fee Structure"
-            desc="Tuition, admission, books, fine..."
-            icon={<FaFileInvoiceDollar className="text-slate-600" />}
-          />
-        </div>
-
-        {/* Printable Receipt Modal */}
         <FeeReceiptModal
           receipt={activeReceipt}
           onClose={() => setActiveReceipt(null)}
         />
       </div>
     </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone: "slate" | "emerald" | "amber" | "rose";
-}) {
-  const tones = {
-    slate: "bg-slate-900 text-white",
-    emerald: "bg-emerald-600 text-white",
-    amber: "bg-amber-500 text-white",
-    rose: "bg-rose-600 text-white",
-  };
-  return (
-    <div className={`rounded-2xl p-5 shadow-sm ${tones[tone]}`}>
-      <p className="text-sm opacity-80">{label}</p>
-      <p className="text-2xl font-bold mt-1">{value}</p>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-semibold text-slate-800">{value}</span>
-    </div>
-  );
-}
-
-function NavTile({
-  href,
-  title,
-  desc,
-  icon,
-}: {
-  href: string;
-  title: string;
-  desc: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-emerald-200 transition"
-    >
-      <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center mb-3">
-        {icon}
-      </div>
-      <h3 className="font-semibold text-slate-900">{title}</h3>
-      <p className="text-sm text-slate-500 mt-1">{desc}</p>
-    </Link>
   );
 }

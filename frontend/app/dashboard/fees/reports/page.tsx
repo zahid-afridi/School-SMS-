@@ -18,6 +18,7 @@ import {
 } from "@/redux/features/fees/feeApi";
 import type { FeeReceiptData } from "@/redux/features/fees/feeTypes";
 import FeeReceiptModal from "../components/FeeReceiptModal";
+import FeeNavHeader from "../components/FeeNavHeader";
 
 function money(n?: number) {
   return `PKR ${(n ?? 0).toLocaleString()}`;
@@ -117,36 +118,24 @@ export default function FeeReportsPage() {
   };
 
   return (
-    <div className="w-full min-w-0">
+    <div className="w-full min-w-0 pb-16">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Fee Collection Reports
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Detailed collection breakdown by date range, class, and payment methods
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
+        <FeeNavHeader
+          title="Fee reports"
+          subtitle="How much was collected, by date, class, and payment method."
+          actions={
             <button
               type="button"
               onClick={handleExportCSV}
               disabled={!data?.payments || data.payments.length === 0}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition shadow-2xs"
+              className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer disabled:opacity-50"
             >
-              <FaDownload size={11} /> Export Payments CSV
+              <FaDownload size={10} className="text-slate-400" />
+              <span>Export CSV</span>
             </button>
-            <Link
-              href="/dashboard/fees/collect"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition shadow-2xs"
-            >
-              <FaReceipt size={11} /> Collect Fees
-            </Link>
-          </div>
-        </div>
+          }
+        />
 
         {/* Filter Bar */}
         <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-end gap-3.5">

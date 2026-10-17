@@ -3,10 +3,20 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
-import { FaPrint, FaReceipt, FaFileInvoiceDollar } from "react-icons/fa";
+import {
+  FaPrint,
+  FaFileInvoiceDollar,
+  FaCalendarAlt,
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaGraduationCap,
+  FaUsers,
+  FaArrowRight,
+} from "react-icons/fa";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
 import { useGenerateFeeInvoicesMutation } from "@/redux/features/fees/feeApi";
 import InvoiceChallanModal from "../components/InvoiceChallanModal";
+import FeeNavHeader from "../components/FeeNavHeader";
 
 const MONTHS = [
   "January",
@@ -99,7 +109,7 @@ export default function GenerateFeesPage() {
       toast.success(res.message);
       if (res.data.skippedError) {
         toast.error(
-          `${res.data.skippedError} student(s) failed — check enrollments / class tuition`
+          `${res.data.skippedError} student(s) skipped — check student enrollments / class tuition`
         );
       }
     } catch (err: unknown) {
@@ -111,82 +121,61 @@ export default function GenerateFeesPage() {
   };
 
   return (
-    <div className="w-full min-w-0">
-      <div className="max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">
-          Generate Monthly Invoices
-        </h1>
-        <p className="text-slate-500 mb-6">
-          Build fee demands from fee structure (tuition, transport, books, fine,
-          etc.). Admission/registration fees are charged once per student.
-        </p>
+    <div className="w-full min-w-0 pb-16">
+      <div className="max-w-4xl mx-auto space-y-6">
+        {/* Navigation Bar */}
+        <FeeNavHeader
+          title="Make monthly bills"
+          subtitle="Creates fee bills from each class rate. A bill already made for that month is left as it is."
+        />
 
-        <div className="mb-6 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
-          <p className="font-semibold mb-1">Before generating</p>
-          <ol className="list-decimal ml-4 space-y-1 text-blue-800">
-            <li>
-              Set class{" "}
-              <Link href="/dashboard/classes/all-classes" className="underline">
-                monthly tuition
-              </Link>
-            </li>
-            <li>
-              Configure{" "}
-              <Link
-                href="/dashboard/settings/fees-structure"
-                className="underline"
-              >
-                fee structure
-              </Link>{" "}
-              (admission, books, transport, fine, others)
-            </li>
-            <li>Generate month(s) → collect → track dues / defaulters</li>
-          </ol>
-        </div>
-
+        {/* Main Generation Form */}
         <form
           onSubmit={handleGenerate}
-          className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5"
+          className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6"
         >
+          {/* Mode Selector */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Generate for
+            <label className="mb-2 block text-xs font-medium text-slate-700">
+              Billing mode
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {(
                 [
-                  ["MONTH", "Single month"],
-                  ["CALENDAR_YEAR", "Full calendar year (Jan–Dec)"],
-                  ["ACADEMIC_YEAR", "Academic year (Apr–Mar)"],
-                  ["RANGE", "Custom month range"],
+                  ["MONTH", "Single month", "Generate for 1 calendar month"],
+                  ["ACADEMIC_YEAR", "Academic year", "Apr → Mar session billing"],
+                  ["CALENDAR_YEAR", "Calendar year", "Full Jan → Dec session"],
+                  ["RANGE", "Custom range", "Specific start & end months"],
                 ] as const
-              ).map(([value, label]) => (
+              ).map(([value, title, desc]) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setMode(value)}
-                  className={`text-left px-4 py-3 rounded-xl border text-sm transition ${
+                  className={`text-left p-3.5 rounded-xl border transition cursor-pointer flex flex-col justify-between ${
                     mode === value
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 hover:bg-slate-50"
+                      ? "border-slate-900 bg-slate-50/70 text-slate-900 shadow-2xs font-semibold"
+                      : "border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 font-medium"
                   }`}
                 >
-                  {label}
+                  <span className="text-xs font-semibold block">{title}</span>
+                  <span className="text-[11px] text-slate-500 mt-0.5">{desc}</span>
                 </button>
               ))}
             </div>
           </div>
 
+          {/* Month / Year Fields */}
           {mode === "MONTH" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
               <FieldSelect
-                label="Month *"
+                label="Billing Month *"
                 value={billingMonth}
                 onChange={setBillingMonth}
                 options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))}
               />
               <FieldSelect
-                label="Year *"
+                label="Billing Year *"
                 value={billingYear}
                 onChange={setBillingYear}
                 options={years.map((y) => ({ value: y, label: String(y) }))}
@@ -195,46 +184,48 @@ export default function GenerateFeesPage() {
           )}
 
           {(mode === "CALENDAR_YEAR" || mode === "ACADEMIC_YEAR") && (
-            <FieldSelect
-              label={
-                mode === "ACADEMIC_YEAR"
-                  ? "Academic year starting *"
-                  : "Calendar year *"
-              }
-              value={billingYear}
-              onChange={setBillingYear}
-              options={years.map((y) => ({
-                value: y,
-                label:
+            <div className="pt-2 border-t border-slate-100">
+              <FieldSelect
+                label={
                   mode === "ACADEMIC_YEAR"
-                    ? `${y}–${y + 1} (Apr ${y} → Mar ${y + 1})`
-                    : String(y),
-              }))}
-            />
+                    ? "Academic Year Session *"
+                    : "Calendar Year *"
+                }
+                value={billingYear}
+                onChange={setBillingYear}
+                options={years.map((y) => ({
+                  value: y,
+                  label:
+                    mode === "ACADEMIC_YEAR"
+                      ? `${y}–${y + 1} (Apr ${y} → Mar ${y + 1})`
+                      : String(y),
+                }))}
+              />
+            </div>
           )}
 
           {mode === "RANGE" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
               <FieldSelect
-                label="From month"
+                label="From Month *"
                 value={fromMonth}
                 onChange={setFromMonth}
                 options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))}
               />
               <FieldSelect
-                label="From year"
+                label="From Year *"
                 value={fromYear}
                 onChange={setFromYear}
                 options={years.map((y) => ({ value: y, label: String(y) }))}
               />
               <FieldSelect
-                label="To month"
+                label="To Month *"
                 value={toMonth}
                 onChange={setToMonth}
                 options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))}
               />
               <FieldSelect
-                label="To year"
+                label="To Year *"
                 value={toYear}
                 onChange={setToYear}
                 options={years.map((y) => ({ value: y, label: String(y) }))}
@@ -242,11 +233,11 @@ export default function GenerateFeesPage() {
             </div>
           )}
 
-          {/* Class and Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Class and Section Filter */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Class (optional)
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Target class (Optional)
               </label>
               <select
                 value={classId}
@@ -254,26 +245,26 @@ export default function GenerateFeesPage() {
                   setClassId(e.target.value);
                   setSectionId("");
                 }}
-                className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm"
+                className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 bg-white focus:outline-none focus:border-slate-800 transition cursor-pointer"
               >
-                <option value="">All classes</option>
+                <option value="">All classes (School-wide generation)</option>
                 {classes.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.className} — tuition PKR {c.montlyFee.toLocaleString()}
+                    {c.className} — Base Tuition: PKR {c.montlyFee.toLocaleString()}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Section (optional)
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Target section (Optional)
               </label>
               <select
                 value={sectionId}
                 onChange={(e) => setSectionId(e.target.value)}
                 disabled={!classId || availableSections.length === 0}
-                className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm disabled:bg-slate-100 disabled:text-slate-400"
+                className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 bg-white focus:outline-none focus:border-slate-800 transition disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer"
               >
                 <option value="">All sections</option>
                 {availableSections.map((s) => (
@@ -285,53 +276,76 @@ export default function GenerateFeesPage() {
             </div>
           </div>
 
-          {/* Academic Year and Due Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Academic Session and Due Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Academic Year
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Academic session
               </label>
               <input
                 type="text"
                 value={academicYear}
                 onChange={(e) => setAcademicYear(e.target.value)}
                 placeholder="e.g. 2026-2027"
-                className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm"
+                className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 bg-white focus:outline-none focus:border-slate-800 transition"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Invoice Due Date
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Invoice due date *
               </label>
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full h-11 rounded-xl border border-slate-200 px-3 text-sm"
+                className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 bg-white focus:outline-none focus:border-slate-800 transition cursor-pointer"
               />
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full h-12 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 disabled:opacity-60"
-          >
-            {isLoading ? "Generating..." : "Generate Invoices"}
-          </button>
+          {/* Submit Action Button */}
+          <div className="pt-2 border-t border-slate-100">
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+            >
+              <FaFileInvoiceDollar size={13} className="text-slate-400" />
+              <span>{isLoading ? "Generating invoices..." : "Generate invoices"}</span>
+            </button>
+          </div>
         </form>
 
+        {/* Generation Results Card */}
         {result && (
-          <div className="mt-6 bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-sm space-y-3">
-            <div>
-              <p className="font-semibold text-emerald-800">{result.monthLabel}</p>
-              <p className="text-emerald-700 text-xs mt-0.5">
-                Created: <strong>{result.created}</strong> · Skipped (already generated or 0 dues):{" "}
-                <strong>{result.skipped}</strong>
-              </p>
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 mb-0.5">
+                  <FaCheckCircle className="text-emerald-600" />
+                  <span>Invoice generation complete</span>
+                </div>
+                <h3 className="text-sm font-semibold text-slate-700">
+                  {result.monthLabel}
+                </h3>
+              </div>
+
+              <div className="flex gap-2">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                  {result.created} created
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                  {result.skipped} skipped
+                </span>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+
+            <p className="text-xs text-slate-500">
+              Students have been billed based on class tuition rates, active fee structure particulars, and student-specific discount percentages.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
               {result.created > 0 && (
                 <button
                   type="button"
@@ -344,32 +358,39 @@ export default function GenerateFeesPage() {
                       academicYear: academicYear.trim() || undefined,
                     })
                   }
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-xs flex items-center gap-2 hover:bg-blue-700 transition shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition cursor-pointer"
                 >
-                  <FaPrint size={12} /> Print Batch Challans (3-Part)
+                  <FaPrint size={10} className="text-slate-400" />
+                  <span>Print challans</span>
                 </button>
               )}
+
               <Link
                 href="/dashboard/fees/dues"
-                className="px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-800 font-semibold text-xs hover:bg-emerald-50 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition cursor-pointer"
               >
-                View monthly dues →
+                <span>View unpaid bills</span>
+                <FaArrowRight size={9} className="text-slate-400" />
               </Link>
+
               <Link
                 href="/dashboard/fees/collect"
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-700 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition cursor-pointer"
               >
-                Collect fees →
+                <span>Collect fee</span>
+                <FaArrowRight size={9} className="text-white/70" />
               </Link>
             </div>
           </div>
         )}
 
-        {/* Printable Bulk Challan Modal */}
-        <InvoiceChallanModal
-          bulkParams={bulkChallanParams}
-          onClose={() => setBulkChallanParams(null)}
-        />
+        {/* 3-Part Bank Challan Modal */}
+        {bulkChallanParams && (
+          <InvoiceChallanModal
+            bulkParams={bulkChallanParams}
+            onClose={() => setBulkChallanParams(null)}
+          />
+        )}
       </div>
     </div>
   );
@@ -384,21 +405,21 @@ function FieldSelect({
   label: string;
   value: number;
   onChange: (v: number) => void;
-  options: { value: number; label: string }[];
+  options: Array<{ value: number; label: string }>;
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-slate-700 mb-2">
+      <label className="block text-xs font-medium text-slate-700 mb-1.5">
         {label}
       </label>
       <select
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-11 rounded-xl border border-slate-200 px-3"
+        className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 bg-white focus:outline-none focus:border-slate-800 transition cursor-pointer"
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
           </option>
         ))}
       </select>

@@ -111,21 +111,21 @@ export default function StudentFeeLedgerPage() {
             href="/dashboard/fees/ledger"
             className="inline-flex items-center gap-1.5 hover:text-blue-600 transition font-medium"
           >
-            <FaArrowLeft size={12} /> Search Another Student
+            <FaArrowLeft size={12} /> Another student
           </Link>
           <span className="text-slate-300">·</span>
           <Link
             href="/dashboard/fees/collect"
-            className="hover:text-blue-600 transition"
+            className="hover:text-slate-800 transition"
           >
-            Collect Fees
+            Collect a fee
           </Link>
           <span className="text-slate-300">·</span>
           <Link
             href="/dashboard/fees/defaulters"
             className="hover:text-slate-800 transition"
           >
-            Defaulters
+            Overdue
           </Link>
         </div>
 
@@ -156,30 +156,28 @@ export default function StudentFeeLedgerPage() {
             </div>
             <Link
               href={`/dashboard/fees/collect?studentId=${studentId}`}
-              className="inline-flex justify-center px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-sm"
+              className="inline-flex justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800"
             >
-              Collect Payment
+              Collect fee
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
-            <MiniStat label="Total Billed" value={money(summary.totalBilled)} />
-            <MiniStat label="Total Paid" value={money(summary.totalPaid)} />
+          <div className="mt-5 grid grid-cols-3 gap-3">
+            <MiniStat label="Billed" value={money(summary.totalBilled)} />
+            <MiniStat label="Paid" value={money(summary.totalPaid)} />
             <MiniStat
-              label="Remaining Due"
+              label="Still due"
               value={money(summary.totalBalance)}
-              danger={summary.totalBalance > 0}
-            />
-            <MiniStat
-              label="Advance Wallet"
-              value={money(summary.advanceBalance ?? 0)}
-              highlight={(summary.advanceBalance ?? 0) > 0}
-            />
-            <MiniStat
-              label="Months Status"
-              value={`${summary.paidMonths} paid / ${summary.unpaidMonths} due`}
             />
           </div>
+          <p className="mt-3 text-sm text-slate-500">
+            {summary.paidMonths} month{summary.paidMonths === 1 ? "" : "s"} paid
+            {" · "}
+            {summary.unpaidMonths} still due
+            {(summary.advanceBalance ?? 0) > 0
+              ? ` · ${money(summary.advanceBalance)} paid ahead`
+              : ""}
+          </p>
         </div>
 
         <h2 className="text-lg font-semibold text-slate-900 mb-3">
@@ -194,49 +192,47 @@ export default function StudentFeeLedgerPage() {
             {months.map((m) => (
               <div
                 key={m.id}
-                className={`bg-white rounded-xl border p-4 ${
-                  m.isPaid ? "border-emerald-100" : "border-rose-100"
-                }`}
+                className="bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
                       {m.isPaid ? (
-                        <FaCheckCircle className="text-emerald-500" />
+                        <FaCheckCircle className="text-emerald-600" />
                       ) : (
                         <FaTimesCircle className="text-rose-500" />
                       )}
-                      <p className="font-semibold text-slate-800">
+                      <p className="font-semibold text-slate-900 text-sm">
                         {m.monthLabel}
                       </p>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                      <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">
                         {m.status}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-1">{m.invoiceNo}</p>
+                    <p className="text-xs text-slate-400 mt-1">#{m.invoiceNo}</p>
                   </div>
-                  <div className="text-right text-sm">
-                    <p>Total: {money(m.totalAmount)}</p>
-                    <p className="text-emerald-600">Paid: {money(m.paidAmount)}</p>
-                    <p className="text-rose-600 font-semibold">
+                  <div className="text-right text-xs">
+                    <p className="text-slate-500">Total: {money(m.totalAmount)}</p>
+                    <p className="text-emerald-700 font-medium">Paid: {money(m.paidAmount)}</p>
+                    <p className="text-slate-900 font-bold mt-0.5">
                       Due: {money(m.balanceAmount)}
                     </p>
-                    <div className="print:hidden flex items-center gap-2 mt-1.5 justify-end">
+                    <div className="print:hidden flex items-center gap-2 mt-2 justify-end">
                       <button
                         type="button"
                         onClick={() => handlePrintChallan(m.id)}
                         disabled={loadingChallan}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                         title="Print Monthly Challan"
                       >
-                        <FaPrint size={10} /> Challan
+                        <FaPrint size={10} className="text-slate-400" /> Challan
                       </button>
                       {m.balanceAmount > 0 && (
                         <Link
                           href={`/dashboard/fees/collect?studentId=${studentId}&invoiceId=${m.id}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition cursor-pointer"
                         >
-                          Pay
+                          Collect
                         </Link>
                       )}
                     </div>

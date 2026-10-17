@@ -27,51 +27,50 @@ Before touching code, understand the stack and architecture:
 
 ---
 
-## 2. Lightning-Fast Execution & Tool Usage Rules
+## 2. Speed rules (the user vibe-codes)
 
-To keep pairing sessions smooth, fast, and token-efficient:
+The user will not name files, line numbers, or components. They describe the screen in normal words ("collect fees", "dashboard", "make this card softer"). You find the page. You never ask them for a path.
 
-* **Direct Code Modifications Only**:
-  * ALWAYS use native IDE editing tools (`replace_file_content`, `multi_replace_file_content`, or `write_to_file`).
-  * **NEVER** write or execute scratch Python/shell scripts to search-and-replace text in project files. Apply edits directly to the target file.
-* **No Unsolicited Background Build Loops**:
-  * **DO NOT** launch background terminal compilation tasks, heavy builds (`npm run build`, `next build`), or long typechecks (`npx tsc`) unless explicitly requested by the user in the prompt.
-  * Never poll or loop `manage_task` on background tasks. Wait for system notifications.
-* **Surgical & Precise Edits**:
-  * Target only the exact block of code that needs changing.
-  * Never wipe out unrelated functions, comments, or docstrings.
-* **Action First, No Fluff**:
-  * Avoid long planning preambles when a direct edit or fix is requested. Read the file, make the change, and provide a concise summary.
+One message changes **one screen**, then you stop. You touch more screens only when they say "all pages", "the whole app", or "every screen".
+
+Do this, in order:
+
+1. Match their words to the map below. Open that file and edit it.
+2. If the words are not in the map, open the one folder under `frontend/app/dashboard/` whose name matches. Do not search `OpenWA`, `backend`, or the whole repo.
+3. Open `backend/` only when they talk about saving, a wrong number, a database, or an error from the server.
+4. Edit with the IDE edit tool. Do not write a script to change files.
+5. Stop. Do not start `npm run build`, `next build`, or `tsc`. Do not open a browser. Do not click through the app. Do not launch a second agent.
+
+| They say | Open this file |
+|---|---|
+| dashboard, home | `frontend/app/dashboard/page.tsx` |
+| collect fees, take payment, receipt | `frontend/app/dashboard/fees/collect/page.tsx` |
+| generate bills, invoices | `frontend/app/dashboard/fees/generate/page.tsx` |
+| dues, monthly bills | `frontend/app/dashboard/fees/dues/page.tsx` |
+| defaulters | `frontend/app/dashboard/fees/defaulters/page.tsx` |
+| fee history, ledger | `frontend/app/dashboard/fees/ledger/page.tsx` |
+| fee report | `frontend/app/dashboard/fees/reports/page.tsx` |
+| fee rates, fee structure | `frontend/app/dashboard/settings/fees-structure/page.tsx` |
+| fees home | `frontend/app/dashboard/fees/page.tsx` |
+| students | `frontend/app/dashboard/students/page.tsx` |
+| attendance | `frontend/app/dashboard/attendance/page.tsx` |
+| exams | `frontend/app/dashboard/exams/page.tsx` |
+| sidebar, menu | the shared sidebar component under `frontend/app/components/` |
+
+Sidebar and top bar are the shell. Change those only when they mention the menu, sidebar, or header. A request about one page does not include a shell rewrite.
 
 ---
 
-## 3. World-Class UI/UX Design System (The "Amazing UI" Standard)
+## 3. UI
 
-The user wants clean, stunning, modern interfaces (Linear/Stripe caliber). Every page must look visually polished, intuitive, and clutter-free:
+Every screen follows `.agents/rules/ux_ui_rules.md`. That file is the visual system for Antigravity and other agents: light sidebar, welcome bar, gradient school banner, pastel stat tiles, white panels. Do not invent a second look, and do not limit the system to one page.
 
-### Layout & Information Architecture
-* **2-Column Cashier Layout**:
-  * **Left Column (3/5 width)**: Primary data and selection workspace (e.g. Unpaid Monthly Invoices).
-  * **Right Column (2/5 width)**: Sticky checkout terminal that stays in view as the user scrolls.
-* **Zero Duplicate Numbers**:
-  * Never display the same financial number under multiple conflicting names in multiple boxes.
-  * **Filter Internal Synthetic Keys**: When displaying fee particulars, always exclude internal system keys like `PREVIOUS_BALANCE` so they are not mistaken for recurring fee heads.
-* **Collapsible Secondary Inputs**:
-  * Keep secondary fields (Cheque number, cashier notes, fee particulars adjustments) collapsed or in clean accordions until requested.
-* **1-Click Convenience**:
-  * Provide quick action presets: `[Up to Now]`, `[Select All]`, `[Clear]`, `[Fill Exact]`.
-  * Ensure all buttons, checkboxes, and interactive cards have `cursor-pointer`.
+Fee behavior that still applies while restyling:
 
-### Aesthetic & Color Palette
-* **Backgrounds & Cards**:
-  * Clean `bg-slate-50` page backgrounds with pure `bg-white` cards.
-  * Subtle borders (`border-slate-200/80` or `border-slate-100`) and soft shadows (`shadow-xs` or `shadow-sm`).
-  * Generous rounded corners (`rounded-xl` for items, `rounded-2xl` for major cards).
-* **Semantic Accent Colors**:
-  * **Emerald / Green** (`bg-emerald-600`, `text-emerald-700`, `bg-emerald-50`): Used for payments, cleared balances, official receipts, and primary action buttons.
-  * **Rose / Red** (`text-rose-600`, `bg-rose-50`, `border-rose-200`): Used for outstanding dues, unpaid badges, and overdue warnings.
-  * **Blue / Indigo** (`bg-blue-600`, `text-blue-700`, `bg-blue-50`): Used for active selections, current month badges, and invoice lookups.
-  * **Amber / Yellow** (`text-amber-700`, `bg-amber-50`): Used for partial payments and bill generation reminders.
+* Collect fees keeps a left workspace and a sticky payment panel.
+* Never show the same amount under two names. Hide internal keys such as `PREVIOUS_BALANCE` from fee-head lists.
+* Quick actions stay available where they already exist: `[Up to Now]`, `[Select All]`, `[Clear]`, `[Fill Exact]`.
+* Clickable controls use `cursor-pointer`.
 
 ---
 

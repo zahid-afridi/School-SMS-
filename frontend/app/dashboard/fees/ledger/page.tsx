@@ -32,6 +32,7 @@ import type {
 import FeeReceiptModal from "../components/FeeReceiptModal";
 import InvoiceChallanModal from "../components/InvoiceChallanModal";
 import StudentFeePicker from "../components/StudentFeePicker";
+import FeeNavHeader from "../components/FeeNavHeader";
 import { resolveUploadUrl } from "@/lib/apiBase";
 
 function money(n?: number) {
@@ -136,40 +137,37 @@ function StudentFeeHistoryInner() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-5xl mx-auto space-y-5">
         {/* Header (Hidden on Print) */}
-        <div className="print:hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Student Fee History
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Search any student to check their complete fee statements, monthly
-              invoice breakdown, and payment history.
-            </p>
-          </div>
-
-          {studentId && (
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={handlePrintStatement}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition"
-              >
-                <FaPrint /> Print Statement
-              </button>
-              <Link
-                href={`/dashboard/fees/collect?studentId=${studentId}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition"
-              >
-                <FaMoneyBillWave /> Collect Fee
-              </Link>
-            </div>
-          )}
+        <div className="print:hidden">
+          <FeeNavHeader
+            title="Student ledger"
+            subtitle="View student billing history, payment receipts, and balance."
+            actions={
+              studentId ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrintStatement}
+                    className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer"
+                  >
+                    <FaPrint size={10} className="text-slate-400" />
+                    <span>Print statement</span>
+                  </button>
+                  <Link
+                    href={`/dashboard/fees/collect?studentId=${studentId}`}
+                    className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition cursor-pointer"
+                  >
+                    <span>Collect fee</span>
+                  </Link>
+                </div>
+              ) : undefined
+            }
+          />
         </div>
 
         {/* Student Search Picker (Hidden on Print) */}
-        <div className="print:hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+        <div className="print:hidden">
           <StudentFeePicker
             selectedStudentId={studentId}
             onSelectStudent={(s) => {
@@ -182,32 +180,32 @@ function StudentFeeHistoryInner() {
         {/* Loading state */}
         {isLoading && (
           <div className="py-16 flex items-center justify-center">
-            <PageLoader compact label="Loading complete fee history" />
+            <PageLoader compact label="Loading student fee ledger" />
           </div>
         )}
 
         {/* No student selected empty state */}
         {!studentId && !isLoading && (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 py-16 px-6 text-center space-y-3">
-            <div className="h-16 w-16 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-xs">
-              <FaSearch size={24} />
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center shadow-2xs space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <FaSearch size={18} />
             </div>
-            <h3 className="font-bold text-lg text-slate-800">
-              Select a Student to View Fee History
-            </h3>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
-              Use the search bar above to look up any student by Name, Roll No,
-              Registration No, or Class to review their complete invoices and
-              ledger.
-            </p>
+            <div>
+              <h3 className="font-semibold text-slate-900 text-sm">
+                Select a student to view ledger
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                Search a student above to view their complete billing history, receipts, and print account statements.
+              </p>
+            </div>
           </div>
         )}
 
         {/* Error state */}
         {studentId && !isLoading && (isError || !data) && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-6 text-center text-rose-800">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-6 text-center text-rose-800 text-xs">
             <p className="font-semibold">Failed to load student fee ledger.</p>
-            <p className="text-xs text-rose-600 mt-1">
+            <p className="text-rose-600 mt-1">
               Please verify the student enrollment or try selecting again.
             </p>
           </div>
@@ -216,10 +214,9 @@ function StudentFeeHistoryInner() {
         {/* Complete Fee History Ledger Container */}
         {studentId && !isLoading && data && student && summary && (
           <div className="space-y-6">
-            {/* Student Profile & Summary Banner */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-                <div className="flex items-start gap-4">
+            {/* Student Profile (Only visible on print statement) */}
+            <div className="hidden print:flex items-center justify-between gap-4 pb-4 border-b border-slate-200">
+              <div className="flex items-start gap-4">
                   {/* Photo */}
                   <div className="h-16 w-16 rounded-2xl overflow-hidden border-2 border-slate-100 bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
                     {student.photoUrl ? (
@@ -306,7 +303,6 @@ function StudentFeeHistoryInner() {
                   value={`${summary.paidMonths} Paid / ${summary.unpaidMonths} Due`}
                 />
               </div>
-            </div>
 
             {/* Section 1: Month-wise Invoices */}
             <div className="space-y-3">

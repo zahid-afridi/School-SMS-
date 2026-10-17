@@ -28,6 +28,7 @@ import type {
   FeeInvoiceStatus,
 } from "@/redux/features/fees/feeTypes";
 import InvoiceChallanModal from "../components/InvoiceChallanModal";
+import FeeNavHeader from "../components/FeeNavHeader";
 
 const MONTHS = [
   "January",
@@ -304,56 +305,45 @@ export default function MonthlyDuesPage() {
   }, [rows]);
 
   return (
-    <div className="w-full min-w-0">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6 sm:mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Monthly Dues & Challans
-            </h1>
-            <p className="text-slate-500 mt-1 text-sm">
-              Search invoices, print official 3-part challans, collect payments,
-              and apply late fines
-            </p>
+    <div className="w-full min-w-0 pb-16">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <FeeNavHeader
+          title="Unpaid bills"
+          subtitle="Students who still owe fees. Print a challan or record a payment."
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="text-xs text-slate-500">
+            Showing <strong className="text-slate-900">{rows.length}</strong> invoices.
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={loadingBulkChallans || rows.length === 0}
               onClick={handleBulkPrint}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-xs sm:text-sm text-slate-700 hover:bg-slate-50 shadow-xs transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-medium text-xs text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer"
             >
-              <FaPrint size={13} className="text-blue-600" /> Bulk Print (
-              {rows.length})
+              <FaPrint size={10} className="text-slate-400" />
+              <span>Print challans ({rows.length})</span>
             </button>
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold text-xs sm:text-sm text-slate-700 hover:bg-slate-50 shadow-xs transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-medium text-xs text-slate-700 hover:bg-slate-50 transition cursor-pointer"
             >
-              <FaFileDownload size={13} className="text-emerald-600" /> Export CSV
+              <FaFileDownload size={10} className="text-slate-400" />
+              <span>Export CSV</span>
             </button>
             <button
               type="button"
               disabled={applyingBulkFines}
               onClick={handleBulkApplyFines}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50 font-semibold text-xs sm:text-sm text-amber-800 hover:bg-amber-100 shadow-xs transition disabled:opacity-50"
-              title="Apply late fines to all overdue invoices in this filter"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-medium text-xs text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer"
+              title="Apply late fines to all overdue invoices"
             >
-              <FaExclamationCircle size={13} /> Apply Late Fines
+              <FaExclamationCircle size={10} className="text-slate-400" />
+              <span>Apply late fines</span>
             </button>
-            <Link
-              href="/dashboard/fees/generate"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-xs sm:text-sm hover:bg-slate-800 shadow-xs transition"
-            >
-              <PlusIcon /> Generate
-            </Link>
-            <Link
-              href="/dashboard/fees/collect"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-xs sm:text-sm hover:bg-emerald-700 shadow-xs transition"
-            >
-              <FaMoneyBillWave size={13} /> Collect
-            </Link>
           </div>
         </div>
 
@@ -439,8 +429,9 @@ export default function MonthlyDuesPage() {
         ) : isError ? (
           <p className="text-red-500">Failed to load dues.</p>
         ) : rows.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
-            No invoices match these filters. Generate monthly invoices first.
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-slate-500 text-xs shadow-2xs space-y-2">
+            <p className="font-semibold text-slate-800 text-sm">No invoices found</p>
+            <p className="text-slate-400 max-w-sm mx-auto">No invoices match these filters. Try changing filters or generating monthly bills first.</p>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
@@ -515,20 +506,21 @@ export default function MonthlyDuesPage() {
                           type="button"
                           onClick={() => handlePrintChallan(inv.id)}
                           disabled={loadingChallan}
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition"
-                          title="Print 3-Part Fee Challan"
+                          className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                          title="Print challan"
                         >
-                          <FaPrint size={10} /> Challan
+                          <FaPrint size={9} className="text-slate-400" />
+                          <span>Challan</span>
                         </button>
                         <Link
                           href={`/dashboard/fees/collect?studentId=${inv.student.id}`}
-                          className="text-xs font-semibold px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                          className="text-xs font-medium px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white transition inline-block"
                         >
                           Collect
                         </Link>
                         <Link
                           href={`/dashboard/fees/ledger/${inv.student.id}`}
-                          className="text-xs text-slate-600 hover:text-slate-900 hover:underline"
+                          className="text-xs text-slate-500 hover:text-slate-900 font-medium"
                         >
                           Ledger
                         </Link>
@@ -539,8 +531,8 @@ export default function MonthlyDuesPage() {
                             onClick={() =>
                               handleApplyLateFine(inv.id, inv.invoiceNo)
                             }
-                            className="text-xs text-amber-700 hover:underline disabled:opacity-50"
-                            title="Apply Late Fine"
+                            className="text-xs text-slate-500 hover:text-slate-800 disabled:opacity-50 cursor-pointer"
+                            title="Apply late fine"
                           >
                             +Fine
                           </button>
@@ -556,7 +548,7 @@ export default function MonthlyDuesPage() {
                                 inv.fineAmount
                               )
                             }
-                            className="text-xs text-amber-600 hover:underline disabled:opacity-50"
+                            className="text-xs text-slate-500 hover:text-slate-800 disabled:opacity-50 cursor-pointer"
                             title="Waive fine"
                           >
                             Waive
@@ -567,7 +559,7 @@ export default function MonthlyDuesPage() {
                             type="button"
                             disabled={cancelling}
                             onClick={() => handleCancel(inv.id, inv.invoiceNo)}
-                            className="text-xs text-rose-600 hover:underline disabled:opacity-50"
+                            className="text-xs text-slate-400 hover:text-rose-600 disabled:opacity-50 cursor-pointer"
                           >
                             Cancel
                           </button>
