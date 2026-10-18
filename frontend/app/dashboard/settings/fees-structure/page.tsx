@@ -58,6 +58,7 @@ export default function FeesStructureSettingsPage() {
   const [formLabel, setFormLabel] = useState("");
   const [formKey, setFormKey] = useState("");
   const [formSortOrder, setFormSortOrder] = useState("50");
+  const [formCycle, setFormCycle] = useState<"MONTHLY" | "ONCE">("MONTHLY");
 
   const { data: classes = [] } = useGetAllClassesQuery();
   const { data: particularsList = [], isLoading: loadingParticulars } =
@@ -161,12 +162,14 @@ export default function FeesStructureSettingsPage() {
         label: formLabel.trim(),
         key: formKey.trim() || undefined,
         sortOrder: Number(formSortOrder) || 50,
+        billingCycle: formCycle,
       }).unwrap();
       toast.success("Fee head created successfully");
       setShowAddModal(false);
       setFormLabel("");
       setFormKey("");
       setFormSortOrder("50");
+      setFormCycle("MONTHLY");
     } catch (err: unknown) {
       toast.error(
         (err as { data?: { message?: string } })?.data?.message ??
@@ -184,6 +187,7 @@ export default function FeesStructureSettingsPage() {
         label: formLabel.trim() || editingItem.label,
         sortOrder: Number(formSortOrder) || editingItem.sortOrder,
         isActive: editingItem.isActive,
+        billingCycle: formCycle,
       }).unwrap();
       toast.success("Fee head updated");
       setEditingItem(null);
@@ -476,6 +480,7 @@ export default function FeesStructureSettingsPage() {
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono">
                               {item.key}
+                              {item.billingCycle === "ONCE" ? " · Once" : " · Every month"}
                             </span>
                           </div>
 
@@ -591,6 +596,7 @@ export default function FeesStructureSettingsPage() {
                   setFormLabel("");
                   setFormKey("");
                   setFormSortOrder("50");
+                  setFormCycle("MONTHLY");
                   setShowAddModal(true);
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition cursor-pointer self-start sm:self-auto"
@@ -615,6 +621,7 @@ export default function FeesStructureSettingsPage() {
                     <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-400 font-semibold uppercase tracking-wider">
                       <th className="py-3 px-4">Particular Name</th>
                       <th className="py-3 px-4">System Key</th>
+                      <th className="py-3 px-4 text-center">Billed</th>
                       <th className="py-3 px-4 text-center">Category Type</th>
                       <th className="py-3 px-4 text-center">Active Status</th>
                       <th className="py-3 px-4 text-right">Actions</th>
@@ -628,6 +635,17 @@ export default function FeesStructureSettingsPage() {
                         </td>
                         <td className="py-3.5 px-4 font-mono text-slate-500">
                           {item.key}
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              item.billingCycle === "ONCE"
+                                ? "bg-amber-50 text-amber-800 border-amber-200"
+                                : "bg-sky-50 text-sky-800 border-sky-200"
+                            }`}
+                          >
+                            {item.billingCycle === "ONCE" ? "Once" : "Every month"}
+                          </span>
                         </td>
                         <td className="py-3.5 px-4 text-center">
                           {item.isSystem ? (
@@ -671,6 +689,7 @@ export default function FeesStructureSettingsPage() {
                                 setEditingItem(item);
                                 setFormLabel(item.label);
                                 setFormSortOrder(String(item.sortOrder));
+                                setFormCycle(item.billingCycle === "ONCE" ? "ONCE" : "MONTHLY");
                               }}
                               className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                               title="Edit label & sort order"
@@ -769,6 +788,22 @@ export default function FeesStructureSettingsPage() {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                    How often
+                  </label>
+                  <select
+                    value={formCycle}
+                    onChange={(e) =>
+                      setFormCycle(e.target.value === "ONCE" ? "ONCE" : "MONTHLY")
+                    }
+                    className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
+                  >
+                    <option value="MONTHLY">Every month</option>
+                    <option value="ONCE">Once (admission, books, uniform)</option>
+                  </select>
+                </div>
+
                 <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                   <button
                     type="button"
@@ -832,6 +867,25 @@ export default function FeesStructureSettingsPage() {
                     onChange={(e) => setFormSortOrder(e.target.value)}
                     className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 focus:border-slate-800 focus:outline-none"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    How often
+                  </label>
+                  <select
+                    value={formCycle}
+                    onChange={(e) =>
+                      setFormCycle(e.target.value === "ONCE" ? "ONCE" : "MONTHLY")
+                    }
+                    className="w-full h-10 rounded-xl border border-slate-200 px-3 text-xs text-slate-900 focus:border-slate-800 focus:outline-none"
+                  >
+                    <option value="MONTHLY">Every month</option>
+                    <option value="ONCE">Once per student</option>
+                  </select>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Once means the student is charged the first time a bill is made, then never again.
+                  </p>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">

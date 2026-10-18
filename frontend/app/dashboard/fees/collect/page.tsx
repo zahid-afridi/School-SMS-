@@ -144,6 +144,9 @@ function CollectFeesInner() {
     return false;
   };
 
+  const cashAfterAdvance = (billTotal: number, advance: number) =>
+    Math.max(0, Math.round((billTotal - advance) * 100) / 100);
+
   const applyPreview = (data: StudentFeePreview) => {
     setPreview(data);
 
@@ -163,10 +166,11 @@ function CollectFeesInner() {
       .filter((i) => initialSelection.includes(i.id))
       .reduce((s, i) => s + i.balanceAmount, 0);
 
-    setAmount(initialSum > 0 ? String(initialSum) : "");
+    const cash = cashAfterAdvance(initialSum, data.advanceBalance ?? 0);
+    setAmount(initialSum > 0 ? String(cash) : "");
   };
 
-  const loadStudent = async (id: string) => {
+  const loadStudent = async (id: string): Promise<StudentFeePreview | null> => {
     setStudentId(id);
     setSelectedInvoices([]);
     setAmount("");
@@ -174,18 +178,20 @@ function CollectFeesInner() {
 
     if (!id) {
       setPreview(null);
-      return;
+      return null;
     }
 
     try {
       const data = await previewFee(id).unwrap();
       applyPreview(data);
+      return data;
     } catch (err: unknown) {
       setPreview(null);
       toast.error(
         (err as { data?: { message?: string } })?.data?.message ??
           "Failed to load student fees"
       );
+      return null;
     }
   };
 
@@ -209,14 +215,21 @@ function CollectFeesInner() {
       .filter((i) => dueIds.includes(i.id))
       .reduce((s, i) => s + i.balanceAmount, 0);
 
-    setAmount(sum > 0 ? String(sum) : "");
+    setAmount(sum > 0 ? String(cashAfterAdvance(sum, preview.advanceBalance ?? 0)) : "");
   };
 
   const selectAllInvoices = () => {
     if (!preview) return;
     const allIds = preview.openInvoices.map((i) => i.id);
     setSelectedInvoices(allIds);
-    setAmount(String(preview.outstandingBalance || ""));
+    setAmount(
+      String(
+        cashAfterAdvance(
+          preview.outstandingBalance || 0,
+          preview.advanceBalance ?? 0
+        )
+      )
+    );
   };
 
   const clearSelection = () => {
@@ -234,7 +247,11 @@ function CollectFeesInner() {
         const sum = preview.openInvoices
           .filter((i) => next.includes(i.id))
           .reduce((s, i) => s + i.balanceAmount, 0);
-        setAmount(sum > 0 ? String(sum) : "");
+        setAmount(
+          sum > 0
+            ? String(cashAfterAdvance(sum, preview.advanceBalance ?? 0))
+            : ""
+        );
       }
       return next;
     });
@@ -247,6 +264,17 @@ function CollectFeesInner() {
       .filter((i) => selectedInvoices.includes(i.id))
       .reduce((s, i) => s + i.balanceAmount, 0);
   }, [preview, selectedInvoices]);
+
+  const advanceCredit = preview?.advanceBalance ?? 0;
+  const cashDue = cashAfterAdvance(selectedTotal, advanceCredit);
+  const dueNowBalance =
+    preview?.dueNowBalance ??
+    (preview?.openInvoices ?? [])
+      .filter((inv) => isDueOrPastMonth(inv))
+      .reduce((s, inv) => s + inv.balanceAmount, 0);
+  const laterBalance =
+    preview?.laterBalance ??
+    Math.max(0, (preview?.outstandingBalance ?? 0) - dueNowBalance);
 
   // Check if current month invoice already exists
   const hasCurrentMonthInvoice = useMemo(() => {
@@ -297,11 +325,15 @@ function CollectFeesInner() {
       }
       const matched = results[0];
       const targetStudentId = matched.student?.id ?? matched.studentId;
+      let advance = 0;
       if (targetStudentId) {
-        await loadStudent(targetStudentId);
+        const data = await loadStudent(targetStudentId);
+        advance = data?.advanceBalance ?? 0;
       }
       setSelectedInvoices([matched.id]);
-      setAmount(String(matched.balanceAmount));
+      setAmount(
+        String(Math.max(0, Math.round((matched.balanceAmount - advance) * 100) / 100))
+      );
       toast.success(
         `Loaded invoice #${matched.invoiceNo} for ${matched.student?.name ?? "Student"}`
       );
@@ -333,8 +365,17 @@ function CollectFeesInner() {
       toast.error("Please select a student first");
       return;
     }
-    if (!amount || Number(amount) <= 0) {
+    const cash = Number(amount);
+    if (!Number.isFinite(cash) || cash < 0) {
       toast.error("Please enter a valid payment amount");
+      return;
+    }
+    if (cash <= 0 && (preview?.advanceBalance ?? 0) <= 0) {
+      toast.error("Please enter a valid payment amount");
+      return;
+    }
+    if (cash <= 0 && selectedInvoices.length === 0) {
+      toast.error("Select the bills to cover with advance");
       return;
     }
 
@@ -355,7 +396,7 @@ function CollectFeesInner() {
     try {
       const res = await collect({
         studentId,
-        amount: Number(amount),
+        amount: Number(amount) || 0,
         method,
         invoiceIds: selectedInvoices.length ? selectedInvoices : undefined,
         paidAt: paidAt ? new Date(paidAt).toISOString() : undefined,
@@ -507,30 +548,33 @@ function CollectFeesInner() {
             {/* Executive 3-Card Balance Summary Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-                <p className="text-xs text-slate-500 font-medium">Total outstanding dues</p>
+                <p className="text-xs text-slate-500 font-medium">Due now</p>
                 <p className="text-xl font-bold text-slate-900 mt-1">
-                  {money(preview?.outstandingBalance ?? 0)}
+                  {money(dueNowBalance)}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  {preview?.openInvoices.length ?? 0} unpaid invoice{(preview?.openInvoices.length ?? 0) === 1 ? "" : "s"}
+                  This month and earlier. Later months are {money(laterBalance)}.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-                <p className="text-xs text-slate-500 font-medium">Selected for payment</p>
+                <p className="text-xs text-slate-500 font-medium">Cash to take</p>
                 <p className="text-xl font-bold text-emerald-700 mt-1">
-                  {money(selectedTotal)}
+                  {money(cashDue)}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  {selectedInvoices.length} month{selectedInvoices.length === 1 ? "" : "s"} selected
+                  Selected bills {money(selectedTotal)}
+                  {advanceCredit > 0 ? `, after ${money(Math.min(advanceCredit, selectedTotal))} advance` : ""}
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
-                <p className="text-xs text-slate-500 font-medium">Advance wallet credit</p>
+                <p className="text-xs text-slate-500 font-medium">Advance</p>
                 <p className="text-xl font-bold text-slate-900 mt-1">
-                  {money(preview?.advanceBalance ?? 0)}
+                  {money(advanceCredit)}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  {(preview?.advanceBalance ?? 0) > 0 ? "Automatically applied to dues" : "No excess credit"}
+                  {advanceCredit > 0
+                    ? "Used first when you record the payment"
+                    : "Extra cash from a payment is kept here"}
                 </p>
               </div>
             </div>
@@ -558,7 +602,7 @@ function CollectFeesInner() {
                     <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-700 text-xs">
                       <FaWallet size={12} className="text-slate-500 shrink-0" />
                       <span>
-                        Advance credit: <strong>{money(preview.advanceBalance)}</strong> (auto-applied)
+                        Advance <strong>{money(preview.advanceBalance)}</strong> is used first. The box below is only the cash still to take.
                       </span>
                     </div>
                   )}
@@ -629,15 +673,15 @@ function CollectFeesInner() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <label className="font-medium text-slate-700">
-                        Amount to collect
+                        Cash received
                       </label>
-                      {selectedTotal > 0 && Number(amount) !== selectedTotal && (
+                      {selectedTotal > 0 && Number(amount) !== cashDue && (
                         <button
                           type="button"
-                          onClick={() => setAmount(String(selectedTotal))}
+                          onClick={() => setAmount(String(cashDue))}
                           className="text-xs text-slate-600 hover:text-slate-900 font-medium underline cursor-pointer"
                         >
-                          Exact ({money(selectedTotal)})
+                          Fill exact ({money(cashDue)})
                         </button>
                       )}
                     </div>
@@ -657,13 +701,18 @@ function CollectFeesInner() {
                       />
                     </div>
 
-                    {selectedTotal > 0 && Number(amount) > 0 && (
+                    {selectedTotal > 0 && (Number(amount) > 0 || advanceCredit > 0) && (
                       <p className="text-[11px] text-slate-400 pt-0.5">
-                        {Number(amount) === selectedTotal
-                          ? "Fully settles selected bills."
-                          : Number(amount) < selectedTotal
-                          ? `Partial payment — ${money(selectedTotal - Number(amount))} remaining.`
-                          : `Excess ${money(Number(amount) - selectedTotal)} saved to advance wallet.`}
+                        {(() => {
+                          const covered = (Number(amount) || 0) + Math.min(advanceCredit, selectedTotal);
+                          if (Math.abs(covered - selectedTotal) < 0.01) {
+                            return "This settles the selected bills.";
+                          }
+                          if (covered < selectedTotal) {
+                            return `Still due ${money(selectedTotal - covered)} on the selected bills.`;
+                          }
+                          return `Extra ${money(covered - selectedTotal)} is kept as advance.`;
+                        })()}
                       </p>
                     )}
                   </div>
@@ -724,7 +773,12 @@ function CollectFeesInner() {
                   {/* Submit Action Button */}
                   <button
                     type="submit"
-                    disabled={collecting || !studentId || Number(amount) <= 0}
+                    disabled={
+                      collecting ||
+                      !studentId ||
+                      (Number(amount) <= 0 &&
+                        (advanceCredit <= 0 || selectedInvoices.length === 0))
+                    }
                     className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs tracking-wide transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {collecting ? (
@@ -733,7 +787,9 @@ function CollectFeesInner() {
                       <>
                         <FaPrint size={13} />
                         <span>
-                          Collect {Number(amount) > 0 ? money(Number(amount)) : ""} & Print Receipt
+                          {Number(amount) > 0
+                            ? `Collect ${money(Number(amount))} & print receipt`
+                            : "Use advance & print receipt"}
                         </span>
                       </>
                     )}

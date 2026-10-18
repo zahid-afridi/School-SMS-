@@ -309,7 +309,7 @@ export default function MonthlyDuesPage() {
       <div className="max-w-7xl mx-auto space-y-6">
         <FeeNavHeader
           title="Unpaid bills"
-          subtitle="Students who still owe fees. Print a challan or record a payment."
+          subtitle="Every open bill, including later months. Defaulters only lists this month and earlier."
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">

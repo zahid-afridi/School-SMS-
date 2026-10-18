@@ -108,7 +108,7 @@ export default function DefaultersPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         <FeeNavHeader
           title="Overdue students"
-          subtitle="Fees that are past the due date. Remind a parent or collect the fee."
+          subtitle="Students who still owe a bill for this month or earlier. Later months are not listed here."
         />
 
         {data && (

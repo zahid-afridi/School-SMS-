@@ -75,7 +75,7 @@ export default function FeesOverviewPage() {
       hint: data.thisMonth.label,
     },
     {
-      label: "Still unpaid",
+      label: "Due now",
       value: money(data.totalOutstanding),
       hint: `${data.unpaidInvoiceCount ?? 0} open bill${(data.unpaidInvoiceCount ?? 0) === 1 ? "" : "s"}`,
     },
@@ -91,7 +91,7 @@ export default function FeesOverviewPage() {
       <div className="mx-auto max-w-5xl space-y-6">
         <FeeNavHeader
           title="Fees"
-          subtitle="What the school has received, and what is still unpaid."
+          subtitle="Money received, and what is due through this month. Later months stay on the bills but are not counted as overdue."
         />
 
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -6,11 +6,13 @@ export type FeeInvoiceStatus =
   | "PAID"
   | "WAIVED"
   | "CANCELLED";
+export type FeeBillingCycle = "MONTHLY" | "ONCE";
 export type FeePaymentMethod =
   | "CASH"
   | "BANK_TRANSFER"
   | "CHEQUE"
   | "ONLINE"
+  | "ADVANCE"
   | "OTHER";
 
 export interface FeeParticularItem {
@@ -19,6 +21,7 @@ export interface FeeParticularItem {
   label: string;
   sortOrder: number;
   valueType: FeeValueType;
+  billingCycle: FeeBillingCycle;
   isSystem: boolean;
   isActive: boolean;
 }
@@ -28,6 +31,7 @@ export interface FeeStructureItem {
   key: string;
   label: string;
   valueType: FeeValueType;
+  billingCycle?: FeeBillingCycle;
   sortOrder: number;
   amount: number;
   displayValue: string | number;
@@ -264,6 +268,8 @@ export interface StudentFeeLedger {
     totalBilled: number;
     totalPaid: number;
     totalBalance: number;
+    dueNowBalance?: number;
+    laterBalance?: number;
     advanceBalance?: number;
     netPayable?: number;
     unpaidMonths: number;
@@ -318,6 +324,8 @@ export interface StudentFeePreview {
     dueDate?: string | null;
   }>;
   outstandingBalance: number;
+  dueNowBalance?: number;
+  laterBalance?: number;
   advanceBalance?: number;
 }
 

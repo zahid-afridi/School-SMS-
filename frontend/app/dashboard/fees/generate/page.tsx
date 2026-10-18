@@ -126,7 +126,7 @@ export default function GenerateFeesPage() {
         {/* Navigation Bar */}
         <FeeNavHeader
           title="Make monthly bills"
-          subtitle="Creates fee bills from each class rate. A bill already made for that month is left as it is."
+          subtitle="The school year runs April to March. A month that already has a bill is skipped. A new student only gets months the school has already generated, starting from the month they joined. Admission, registration, books, and uniform are charged once."
         />
 
         {/* Main Generation Form */}

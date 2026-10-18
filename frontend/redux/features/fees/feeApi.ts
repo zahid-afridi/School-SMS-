@@ -174,6 +174,7 @@ export const feeApi = rootApi.injectEndpoints({
         key?: string;
         sortOrder?: number;
         valueType?: "EDITABLE" | "FIXED";
+        billingCycle?: "MONTHLY" | "ONCE";
       }
     >({
       query: (body) => ({
@@ -186,7 +187,13 @@ export const feeApi = rootApi.injectEndpoints({
 
     updateFeeParticular: builder.mutation<
       ApiData<FeeParticularItem>,
-      { id: string; label?: string; sortOrder?: number; isActive?: boolean }
+      {
+        id: string;
+        label?: string;
+        sortOrder?: number;
+        isActive?: boolean;
+        billingCycle?: "MONTHLY" | "ONCE";
+      }
     >({
       query: ({ id, ...body }) => ({
         url: `/fees/particulars/${id}`,

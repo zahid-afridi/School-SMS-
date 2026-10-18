@@ -335,8 +335,8 @@ function StudentFeeHistoryInner() {
                     <span className="font-bold text-emerald-700">{money(summary.totalPaid)}</span>
                   </div>
                   <div className="flex justify-end gap-2">
-                    <span className="text-slate-500">Outstanding Due:</span>
-                    <span className="font-bold text-rose-600">{money(summary.totalBalance)}</span>
+                    <span className="text-slate-500">Due now:</span>
+                    <span className="font-bold text-rose-600">{money(summary.dueNowBalance ?? summary.totalBalance)}</span>
                   </div>
                   {(summary.advanceBalance ?? 0) > 0 && (
                     <div className="flex justify-end gap-2">
@@ -427,9 +427,9 @@ function StudentFeeHistoryInner() {
                 icon={<FaReceipt size={14} />}
               />
               <MiniStat
-                label="Outstanding Due"
-                value={money(summary.totalBalance)}
-                tone={summary.totalBalance > 0 ? "rose" : "slate"}
+                label="Due now"
+                value={money(summary.dueNowBalance ?? summary.totalBalance)}
+                tone={(summary.dueNowBalance ?? summary.totalBalance) > 0 ? "rose" : "slate"}
                 icon={<FaBan size={14} />}
               />
               <MiniStat
