@@ -582,9 +582,8 @@ async function alreadyChargedOnceKeys(
 }
 
 /**
- * Automatically creates fee invoice(s) for a student upon enrollment or when initial bills are missing.
- * Generates the admission month invoice (with one-time fees like Admission Fee + Tuition)
- * plus any future months in the current period that were already generated for other students in the class/school.
+ * Copies bills the school has already generated, for months on or after this student's admission date.
+ * Does not invent a bill from the admission date. If the office has not generated any month, this creates nothing.
  */
 export async function autoGenerateInvoicesForNewStudent(params: {
   schoolId: string;
@@ -643,14 +642,9 @@ export async function autoGenerateInvoicesForNewStudent(params: {
       periodsToGenerate = [...schoolInvoices];
     }
 
-    // Only months the school already billed, on or after admission.
-    // If nothing has been generated yet, bill the admission month so the counter is not empty.
+    // Admission date does not create a bill. The office generates months itself.
     if (periodsToGenerate.length === 0) {
-      periodsToGenerate.push({
-        billingMonth: admMonth,
-        billingYear: admYear,
-        academicYear: academicYear || defaultAcademicYear(admMonth, admYear),
-      });
+      return 0;
     }
 
     // Sort periods chronologically
@@ -858,6 +852,51 @@ export const generateFeeInvoices = async (req: Request, res: Response) => {
           continue;
         }
 
+        const itemRows = lines.map((line) => ({
+          label: line.label,
+          key: line.key,
+          amount: line.amount,
+          sortOrder: line.sortOrder,
+          isDiscount: line.isDiscount,
+          feeParticularId: line.feeParticularId,
+        }));
+        const cancelled = await getPrisma().feeInvoice.findFirst({
+          where: {
+            schoolId,
+            studentId: s.id,
+            billingMonth,
+            billingYear,
+            status: "CANCELLED",
+          },
+          select: { id: true },
+        });
+        if (cancelled) {
+          await getPrisma().$transaction(async (tx) => {
+            await tx.feeInvoiceItem.deleteMany({
+              where: { invoiceId: cancelled.id },
+            });
+            await tx.feeInvoice.update({
+              where: { id: cancelled.id },
+              data: {
+                academicYear,
+                status: totalAmount <= 0 ? "PAID" : "UNPAID",
+                dueDate,
+                subtotal,
+                discountAmount,
+                fineAmount,
+                totalAmount,
+                paidAmount: 0,
+                balanceAmount: totalAmount,
+                remarks: null,
+                enrollmentId: resolved.enrollment.id,
+                items: { create: itemRows },
+              },
+            });
+          });
+          created += 1;
+          continue;
+        }
+
         const invoiceNo = await nextInvoiceNo(
           schoolId,
           billingYear,
@@ -880,16 +919,7 @@ export const generateFeeInvoices = async (req: Request, res: Response) => {
             schoolId,
             studentId: s.id,
             enrollmentId: resolved.enrollment.id,
-            items: {
-              create: lines.map((line) => ({
-                label: line.label,
-                key: line.key,
-                amount: line.amount,
-                sortOrder: line.sortOrder,
-                isDiscount: line.isDiscount,
-                feeParticularId: line.feeParticularId,
-              })),
-            },
+            items: { create: itemRows },
           },
         });
         created += 1;
@@ -1585,34 +1615,6 @@ export const collectFeePayment = async (req: Request, res: Response) => {
     orderBy: [{ billingYear: "asc" }, { billingMonth: "asc" }, { createdAt: "asc" }],
   });
 
-  // If no open invoices exist, auto-generate current month / admission bill so payment settles it directly
-  if (openInvoices.length === 0) {
-    const studentWithEnrollment = await getPrisma().student.findFirst({
-      where: { id: studentId, schoolId },
-      include: { enrollments: { where: { isCurrent: true }, take: 1 } },
-    });
-    const currentEnrollment = studentWithEnrollment?.enrollments[0];
-    if (currentEnrollment) {
-      await autoGenerateInvoicesForNewStudent({
-        schoolId,
-        studentId,
-        enrollmentId: currentEnrollment.id,
-        classId: currentEnrollment.classId,
-        admissionDate: studentWithEnrollment.admissionDate,
-        academicYear: currentEnrollment.academicYear,
-      });
-
-      openInvoices = await getPrisma().feeInvoice.findMany({
-        where: {
-          schoolId,
-          studentId,
-          status: { in: ["UNPAID", "PARTIAL"] },
-        },
-        orderBy: [{ billingYear: "asc" }, { billingMonth: "asc" }, { createdAt: "asc" }],
-      });
-    }
-  }
-
   const receiptNo = await nextReceiptNo(schoolId, paidAt);
 
   const result = await getPrisma().$transaction(async (tx) => {
@@ -2284,25 +2286,6 @@ export const previewStudentFee = async (req: Request, res: Response) => {
     resolved.lines
   );
 
-  // If student has never had any fee invoice generated, auto-create their admission bill
-  const totalInvoicesCount = await getPrisma().feeInvoice.count({
-    where: { schoolId, studentId, status: { not: "CANCELLED" } },
-  });
-  if (totalInvoicesCount === 0 && resolved.enrollment) {
-    const studentData = await getPrisma().student.findUnique({
-      where: { id: studentId },
-      select: { admissionDate: true },
-    });
-    await autoGenerateInvoicesForNewStudent({
-      schoolId,
-      studentId,
-      enrollmentId: resolved.enrollment.id,
-      classId: resolved.enrollment.classId,
-      admissionDate: studentData?.admissionDate,
-      academicYear: resolved.enrollment.academicYear,
-    });
-  }
-
   const openInvoices = await getPrisma().feeInvoice.findMany({
     where: {
       schoolId,
@@ -2348,6 +2331,131 @@ export const previewStudentFee = async (req: Request, res: Response) => {
       ),
       advanceBalance: resolved.student.advanceBalance ?? 0,
     },
+  });
+};
+
+async function removeOneInvoice(
+  tx: Parameters<Parameters<ReturnType<typeof getPrisma>["$transaction"]>[0]>[0],
+  schoolId: string,
+  invoiceId: string,
+  userId: string | null
+) {
+  const invoice = await tx.feeInvoice.findFirst({
+    where: { id: invoiceId, schoolId },
+    include: { allocations: true },
+  });
+  if (!invoice || invoice.status === "CANCELLED") return false;
+
+  for (const alloc of invoice.allocations) {
+    const payment = await tx.feePayment.findUnique({
+      where: { id: alloc.paymentId },
+    });
+    await tx.feePaymentAllocation.delete({ where: { id: alloc.id } });
+    if (!payment || payment.status === "VOIDED") continue;
+
+    if (payment.method === "ADVANCE") {
+      if (payment.studentId) {
+        await tx.student.update({
+          where: { id: payment.studentId },
+          data: { advanceBalance: { increment: alloc.amount } },
+        });
+      }
+      const nextAmount = roundMoney(Math.max(0, payment.amount - alloc.amount));
+      await tx.feePayment.update({
+        where: { id: payment.id },
+        data:
+          nextAmount <= 0
+            ? {
+                amount: 0,
+                status: "VOIDED",
+                voidedAt: new Date(),
+                voidedByUserId: userId,
+                voidReason: "Bill removed",
+              }
+            : { amount: nextAmount },
+      });
+    } else if (payment.studentId && alloc.amount > 0) {
+      await tx.student.update({
+        where: { id: payment.studentId },
+        data: { advanceBalance: { increment: alloc.amount } },
+      });
+    }
+  }
+
+  await tx.feeInvoice.update({
+    where: { id: invoice.id },
+    data: {
+      status: "CANCELLED",
+      paidAmount: 0,
+      balanceAmount: 0,
+      remarks: "Removed mistaken bill",
+    },
+  });
+  return true;
+}
+
+/** POST /fees/invoices/remove — remove bills generated by mistake */
+export const removeFeeInvoices = async (req: Request, res: Response) => {
+  const schoolId = requireSchoolId(req);
+  const body = req.body ?? {};
+  let invoiceIds: string[] = Array.isArray(body.invoiceIds)
+    ? [...new Set<string>(body.invoiceIds.map((id: unknown) => String(id)))].filter(Boolean)
+    : [];
+
+  if (typeof body.mode === "string" && body.mode.trim()) {
+    const periods = buildPeriodList(body);
+    const classId =
+      typeof body.classId === "string" && body.classId ? body.classId : null;
+    const sectionId =
+      typeof body.sectionId === "string" && body.sectionId ? body.sectionId : null;
+    const studentId =
+      typeof body.studentId === "string" && body.studentId ? body.studentId : null;
+    const found = await getPrisma().feeInvoice.findMany({
+      where: {
+        schoolId,
+        status: { not: "CANCELLED" },
+        ...(studentId ? { studentId } : {}),
+        OR: periods.map((period) => ({
+          billingMonth: period.billingMonth,
+          billingYear: period.billingYear,
+        })),
+        ...(classId || sectionId
+          ? {
+              enrollment: {
+                ...(classId ? { classId } : {}),
+                ...(sectionId ? { sectionId } : {}),
+              },
+            }
+          : {}),
+      },
+      select: { id: true },
+    });
+    invoiceIds = found.map((row) => row.id);
+  }
+
+  if (invoiceIds.length === 0) {
+    throw new AppError("No bills found for that month", HttpStatus.BAD_REQUEST);
+  }
+  if (invoiceIds.length > 8000) {
+    throw new AppError("That is too many bills to remove at once", HttpStatus.BAD_REQUEST);
+  }
+
+  let removed = 0;
+  for (let index = 0; index < invoiceIds.length; index += 100) {
+    const chunk = invoiceIds.slice(index, index + 100);
+    removed += await getPrisma().$transaction(async (tx) => {
+      let count = 0;
+      for (const id of chunk) {
+        const did = await removeOneInvoice(tx, schoolId, id, req.user?.userId ?? null);
+        if (did) count += 1;
+      }
+      return count;
+    });
+  }
+
+  return ApiResponse.success(res, {
+    message: removed === 1 ? "1 bill removed" : `${removed} bills removed`,
+    data: { removed },
   });
 };
 

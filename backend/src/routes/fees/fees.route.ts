@@ -12,6 +12,7 @@ import {
   applyBulkLateFines,
   applyInvoiceLateFine,
   cancelFeeInvoice,
+  removeFeeInvoices,
   collectFeePayment,
   generateFeeInvoices,
   getBulkInvoiceChallans,
@@ -53,6 +54,11 @@ FeesRouter.post(
   "/invoices/generate",
   auth("ADMIN"),
   asyncHandler(generateFeeInvoices)
+);
+FeesRouter.post(
+  "/invoices/remove",
+  auth("ADMIN"),
+  asyncHandler(removeFeeInvoices)
 );
 FeesRouter.post(
   "/invoices/bulk-challan",

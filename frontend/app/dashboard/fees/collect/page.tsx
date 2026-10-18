@@ -32,6 +32,7 @@ import {
   useLazyGetFeeInvoicesQuery,
   useLazyGetFeePaymentReceiptQuery,
   useLazyPreviewStudentFeeQuery,
+  useRemoveFeeInvoicesMutation,
   useSaveFeeStructureMutation,
 } from "@/redux/features/fees/feeApi";
 import type {
@@ -118,6 +119,8 @@ function CollectFeesInner() {
   const [collect, { isLoading: collecting }] = useCollectFeePaymentMutation();
   const [generateInvoice, { isLoading: generatingInvoice }] =
     useGenerateFeeInvoicesMutation();
+  const [removeInvoices, { isLoading: removing }] =
+    useRemoveFeeInvoicesMutation();
   const [searchInvoices, { isFetching: searchingInvoices }] =
     useLazyGetFeeInvoicesQuery();
 
@@ -359,6 +362,27 @@ function CollectFeesInner() {
     }
   };
 
+  const handleRemoveInvoices = async (ids: string[], label: string) => {
+    if (ids.length === 0) {
+      toast.error("Select the bills to remove");
+      return;
+    }
+    if (!window.confirm(`Remove ${label}?`)) return;
+    try {
+      const res = await removeInvoices({ invoiceIds: ids }).unwrap();
+      toast.success(res.message || "Bills removed");
+      if (studentId) {
+        const refreshed = await previewFee(studentId).unwrap();
+        applyPreview(refreshed);
+      }
+    } catch (err: unknown) {
+      toast.error(
+        (err as { data?: { message?: string } })?.data?.message ??
+          "Failed to remove bills"
+      );
+    }
+  };
+
   const handleCollect = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentId) {
@@ -377,20 +401,6 @@ function CollectFeesInner() {
     if (cash <= 0 && selectedInvoices.length === 0) {
       toast.error("Select the bills to cover with advance");
       return;
-    }
-
-    // If current month invoice is missing and no open invoices exist, auto-generate it first
-    if (!hasCurrentMonthInvoice && (!preview?.openInvoices || preview.openInvoices.length === 0)) {
-      try {
-        await generateInvoice({
-          mode: "MONTH",
-          billingMonth: currentMonth,
-          billingYear: currentYear,
-          studentId,
-        }).unwrap();
-      } catch {
-        // Continue with collection even if auto-generate fails
-      }
     }
 
     try {
@@ -863,6 +873,20 @@ function CollectFeesInner() {
                         >
                           Clear
                         </button>
+                        <span className="text-slate-300">·</span>
+                        <button
+                          type="button"
+                          disabled={removing || selectedInvoices.length === 0}
+                          onClick={() =>
+                            handleRemoveInvoices(
+                              selectedInvoices,
+                              `${selectedInvoices.length} selected bill${selectedInvoices.length === 1 ? "" : "s"}`
+                            )
+                          }
+                          className="text-rose-600 hover:text-rose-800 font-medium cursor-pointer disabled:opacity-40"
+                        >
+                          {removing ? "Removing..." : "Remove selected"}
+                        </button>
                       </div>
                     )}
                   </div>
@@ -874,10 +898,10 @@ function CollectFeesInner() {
                   ) : !preview || preview.openInvoices.length === 0 ? (
                     <div className="p-8 bg-slate-50/70 rounded-xl border border-slate-200/70 text-center space-y-2.5">
                       <div className="text-slate-900 font-semibold text-sm">
-                        All dues are cleared
+                        No bills yet
                       </div>
                       <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                        This student has zero outstanding invoices. Any payment recorded will be saved to their advance credit.
+                        The admission date does not create a bill. Generate a month when the office is ready to charge.
                       </p>
                       {!hasCurrentMonthInvoice && (
                         <button
@@ -944,6 +968,20 @@ function CollectFeesInner() {
                               <span className="text-xs sm:text-sm font-bold text-slate-900">
                                 {money(inv.balanceAmount)}
                               </span>
+                              <button
+                                type="button"
+                                disabled={removing}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleRemoveInvoices(
+                                    [inv.id],
+                                    inv.monthLabel || inv.invoiceNo
+                                  );
+                                }}
+                                className="px-2 py-1 rounded-lg text-[11px] font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-40"
+                              >
+                                Remove
+                              </button>
                               <button
                                 type="button"
                                 onClick={(e) => {

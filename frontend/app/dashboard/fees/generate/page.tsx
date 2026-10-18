@@ -14,9 +14,13 @@ import {
   FaArrowRight,
 } from "react-icons/fa";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
-import { useGenerateFeeInvoicesMutation } from "@/redux/features/fees/feeApi";
+import {
+  useGenerateFeeInvoicesMutation,
+  useRemoveFeeInvoicesMutation,
+} from "@/redux/features/fees/feeApi";
 import InvoiceChallanModal from "../components/InvoiceChallanModal";
 import FeeNavHeader from "../components/FeeNavHeader";
+import StudentFeePicker from "../components/StudentFeePicker";
 
 const MONTHS = [
   "January",
@@ -39,6 +43,7 @@ export default function GenerateFeesPage() {
   const now = new Date();
   const { data: classes = [] } = useGetAllClassesQuery();
   const [generate, { isLoading }] = useGenerateFeeInvoicesMutation();
+  const [removeBills, { isLoading: removing }] = useRemoveFeeInvoicesMutation();
 
   const [mode, setMode] = useState<GenMode>("MONTH");
   const [billingMonth, setBillingMonth] = useState(now.getMonth() + 1);
@@ -49,6 +54,7 @@ export default function GenerateFeesPage() {
   const [toYear, setToYear] = useState(now.getFullYear());
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
+  const [studentId, setStudentId] = useState("");
   const [academicYear, setAcademicYear] = useState(
     `${now.getFullYear()}-${now.getFullYear() + 1}`
   );
@@ -95,8 +101,9 @@ export default function GenerateFeesPage() {
         toYear: mode === "RANGE" ? toYear : undefined,
         academicYear: academicYear.trim() || undefined,
         dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
-        classId: classId || undefined,
-        sectionId: sectionId || undefined,
+        classId: studentId ? undefined : classId || undefined,
+        sectionId: studentId ? undefined : sectionId || undefined,
+        studentId: studentId || undefined,
       };
 
       const res = await generate(payload).unwrap();
@@ -233,6 +240,20 @@ export default function GenerateFeesPage() {
             </div>
           )}
 
+          <div className="pt-2 border-t border-slate-100 space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              One student (optional)
+            </label>
+            <p className="text-[11px] text-slate-500">
+              Leave this empty to bill the class or the whole school. Pick a student to make bills for that child only.
+            </p>
+            <StudentFeePicker
+              selectedStudentId={studentId}
+              showHistoryLink={false}
+              onSelectStudent={(student) => setStudentId(student?.id ?? "")}
+            />
+          </div>
+
           {/* Class and Section Filter */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
             <div>
@@ -305,14 +326,64 @@ export default function GenerateFeesPage() {
           </div>
 
           {/* Submit Action Button */}
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-slate-100 space-y-2">
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || removing}
               className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
             >
               <FaFileInvoiceDollar size={13} className="text-slate-400" />
               <span>{isLoading ? "Generating invoices..." : "Generate invoices"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isLoading || removing}
+              onClick={async () => {
+                const scope = studentId
+                  ? "the selected student"
+                  : classId
+                    ? "the selected class"
+                    : "every class";
+                const when =
+                  mode === "MONTH"
+                    ? `${MONTHS[billingMonth - 1]} ${billingYear}`
+                    : mode === "ACADEMIC_YEAR"
+                      ? `the ${billingYear}–${billingYear + 1} school year (April to March)`
+                      : mode === "CALENDAR_YEAR"
+                        ? `all of ${billingYear}`
+                        : "the selected month range";
+                if (
+                  !window.confirm(
+                    `Remove every ${when} bill for ${scope}? Every matching student is cleared together. Money already received stays as advance.`
+                  )
+                ) {
+                  return;
+                }
+                try {
+                  const res = await removeBills({
+                    mode,
+                    billingMonth: mode === "MONTH" ? billingMonth : undefined,
+                    billingYear,
+                    fromMonth: mode === "RANGE" ? fromMonth : undefined,
+                    fromYear: mode === "RANGE" ? fromYear : undefined,
+                    toMonth: mode === "RANGE" ? toMonth : undefined,
+                    toYear: mode === "RANGE" ? toYear : undefined,
+                    classId: studentId ? undefined : classId || undefined,
+                    sectionId: studentId ? undefined : sectionId || undefined,
+                    studentId: studentId || undefined,
+                  }).unwrap();
+                  toast.success(res.message || "Bills removed");
+                  setResult(null);
+                } catch (err: unknown) {
+                  toast.error(
+                    (err as { data?: { message?: string } })?.data?.message ??
+                      "Failed to remove bills"
+                  );
+                }
+              }}
+              className="w-full h-11 rounded-xl border border-rose-200 bg-white text-rose-700 font-medium text-xs hover:bg-rose-50 transition disabled:opacity-50 cursor-pointer"
+            >
+              {removing ? "Removing bills..." : "Remove these bills for every student"}
             </button>
           </div>
         </form>

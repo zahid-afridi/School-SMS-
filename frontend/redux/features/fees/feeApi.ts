@@ -226,6 +226,30 @@ export const feeApi = rootApi.injectEndpoints({
       providesTags: ["Fees"],
     }),
 
+    removeFeeInvoices: builder.mutation<
+      ApiData<{ removed: number }>,
+      {
+        invoiceIds?: string[];
+        mode?: "MONTH" | "ACADEMIC_YEAR" | "CALENDAR_YEAR" | "RANGE";
+        billingMonth?: number;
+        billingYear?: number;
+        fromMonth?: number;
+        fromYear?: number;
+        toMonth?: number;
+        toYear?: number;
+        classId?: string;
+        sectionId?: string;
+        studentId?: string;
+      }
+    >({
+      query: (body) => ({
+        url: "/fees/invoices/remove",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Fees"],
+    }),
+
     cancelFeeInvoice: builder.mutation<
       ApiData<FeeInvoice>,
       { id: string; remarks?: string }
@@ -368,6 +392,7 @@ export const {
   useGetFeeCollectionReportQuery,
   useLazyGetFeeCollectionReportQuery,
   useCancelFeeInvoiceMutation,
+  useRemoveFeeInvoicesMutation,
   useGetFeeInvoiceChallanQuery,
   useLazyGetFeeInvoiceChallanQuery,
   useGetBulkInvoiceChallansMutation,

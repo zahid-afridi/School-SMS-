@@ -17,7 +17,7 @@ import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
 import {
   useApplyBulkLateFinesMutation,
   useApplyInvoiceLateFineMutation,
-  useCancelFeeInvoiceMutation,
+  useRemoveFeeInvoicesMutation,
   useGetFeeInvoicesQuery,
   useGetBulkInvoiceChallansMutation,
   useLazyGetFeeInvoiceChallanQuery,
@@ -55,7 +55,7 @@ export default function MonthlyDuesPage() {
 
   const [classId, setClassId] = useState("");
   const [billingMonth, setBillingMonth] = useState(0); // 0 = all
-  const [billingYear, setBillingYear] = useState(now.getFullYear());
+  const [billingYear, setBillingYear] = useState(0);
   const [status, setStatus] = useState("UNPAID_PARTIAL");
   const [search, setSearch] = useState("");
 
@@ -66,7 +66,7 @@ export default function MonthlyDuesPage() {
   const years = useMemo(() => {
     const y = now.getFullYear();
     const list: number[] = [];
-    for (let i = y - 5; i <= y + 2; i++) list.push(i);
+    for (let i = y - 5; i <= y + 6; i++) list.push(i);
     return list;
   }, [now]);
 
@@ -88,8 +88,8 @@ export default function MonthlyDuesPage() {
 
   const { data: invoices = [], isLoading, isError, isFetching } =
     useGetFeeInvoicesQuery(query);
-  const [cancelInvoice, { isLoading: cancelling }] =
-    useCancelFeeInvoiceMutation();
+  const [removeInvoices, { isLoading: removing }] =
+    useRemoveFeeInvoicesMutation();
   const [waiveFine, { isLoading: waiving }] = useWaiveInvoiceFineMutation();
   const [applyFine, { isLoading: applyingFine }] =
     useApplyInvoiceLateFineMutation();
@@ -198,21 +198,23 @@ export default function MonthlyDuesPage() {
     }
   };
 
-  const handleCancel = async (id: string, invoiceNo: string) => {
-    if (
-      !window.confirm(
-        `Cancel invoice ${invoiceNo}? This only works for unpaid invoices with no payments.`
-      )
-    ) {
-      return;
-    }
+  const handleRemove = async (
+    ids: string[],
+    label: string,
+    paidAmount: number
+  ) => {
+    const paidNote =
+      paidAmount > 0
+        ? ` ${money(paidAmount)} already received stays as advance on the student.`
+        : "";
+    if (!window.confirm(`Remove ${label}?${paidNote}`)) return;
     try {
-      await cancelInvoice({ id }).unwrap();
-      toast.success("Invoice cancelled");
+      const res = await removeInvoices({ invoiceIds: ids }).unwrap();
+      toast.success(res.message || "Bills removed");
     } catch (err: unknown) {
       toast.error(
         (err as { data?: { message?: string } })?.data?.message ??
-          "Failed to cancel invoice"
+          "Failed to remove bills"
       );
     }
   };
@@ -336,6 +338,20 @@ export default function MonthlyDuesPage() {
             </button>
             <button
               type="button"
+              disabled={removing || rows.length === 0}
+              onClick={() =>
+                handleRemove(
+                  rows.map((inv) => inv.id),
+                  `${rows.length} listed bill${rows.length === 1 ? "" : "s"}`,
+                  rows.reduce((sum, inv) => sum + inv.paidAmount, 0)
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-white font-medium text-xs text-rose-700 hover:bg-rose-50 transition disabled:opacity-50 cursor-pointer"
+            >
+              <span>{removing ? "Removing..." : `Remove listed bills (${rows.length})`}</span>
+            </button>
+            <button
+              type="button"
               disabled={applyingBulkFines}
               onClick={handleBulkApplyFines}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-medium text-xs text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 cursor-pointer"
@@ -393,6 +409,7 @@ export default function MonthlyDuesPage() {
             onChange={(e) => setBillingYear(Number(e.target.value))}
             className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm"
           >
+            <option value={0}>All years</option>
             {years.map((y) => (
               <option key={y} value={y}>
                 {y}
@@ -554,16 +571,20 @@ export default function MonthlyDuesPage() {
                             Waive
                           </button>
                         )}
-                        {inv.status === "UNPAID" && inv.paidAmount === 0 && (
-                          <button
-                            type="button"
-                            disabled={cancelling}
-                            onClick={() => handleCancel(inv.id, inv.invoiceNo)}
-                            className="text-xs text-slate-400 hover:text-rose-600 disabled:opacity-50 cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          disabled={removing}
+                          onClick={() =>
+                            handleRemove(
+                              [inv.id],
+                              `${inv.monthLabel ?? `${MONTHS[inv.billingMonth - 1]} ${inv.billingYear}`} (${inv.invoiceNo})`,
+                              inv.paidAmount
+                            )
+                          }
+                          className="text-xs text-rose-600 hover:text-rose-800 disabled:opacity-50 cursor-pointer"
+                        >
+                          Remove
+                        </button>
                       </td>
                     </tr>
                   );
