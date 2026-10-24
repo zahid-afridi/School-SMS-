@@ -15,6 +15,318 @@ function money(n?: number) {
   return `PKR ${(n ?? 0).toLocaleString()}`;
 }
 
+function classLabel(student: FeeReceiptData["student"]) {
+  const section = student.sectionName ? `-${student.sectionName}` : "";
+  const roll = student.rollNo ? ` · Roll ${student.rollNo}` : "";
+  return `${student.className}${section}${roll}`;
+}
+
+function SchoolHeader({
+  schoolName,
+  schoolAddress,
+  schoolPhone,
+  schoolLogo,
+  compact = false,
+}: {
+  schoolName: string;
+  schoolAddress?: string | null;
+  schoolPhone?: string | null;
+  schoolLogo: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`text-center ${compact ? "pb-2" : "pb-3"}`}>
+      <img
+        src={schoolLogo}
+        alt=""
+        className={`mx-auto object-contain ${compact ? "mb-1.5 h-10 w-10" : "mb-2 h-14 w-14"}`}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).style.display = "none";
+        }}
+      />
+      <h1
+        className={`font-bold uppercase leading-tight tracking-wide text-black ${
+          compact ? "text-[12px]" : "text-[15px] sm:text-[16px]"
+        }`}
+      >
+        {schoolName}
+      </h1>
+      {(schoolAddress || schoolPhone) && (
+        <p
+          className={`mx-auto mt-1 max-w-[95%] leading-snug text-black/70 ${
+            compact ? "text-[8.5px]" : "text-[10px]"
+          }`}
+        >
+          {[schoolAddress, schoolPhone ? `Tel: ${schoolPhone}` : null]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CopyReceipt({
+  receipt,
+  schoolName,
+  schoolAddress,
+  schoolPhone,
+  schoolLogo,
+  copyTitle,
+}: {
+  receipt: FeeReceiptData;
+  schoolName: string;
+  schoolAddress?: string | null;
+  schoolPhone?: string | null;
+  schoolLogo: string;
+  copyTitle: string;
+}) {
+  const paidAt = new Date(receipt.paidAt);
+
+  return (
+    <article className="relative flex h-full flex-col overflow-hidden border-2 border-black bg-white text-black">
+      <div className="pointer-events-none absolute inset-2 border border-black/40" />
+
+      <div className="relative z-[1] flex h-full flex-col px-3 py-3">
+        <SchoolHeader
+          schoolName={schoolName}
+          schoolAddress={schoolAddress}
+          schoolPhone={schoolPhone}
+          schoolLogo={schoolLogo}
+          compact
+        />
+
+        <div className="mb-2 flex items-center justify-between border-y-2 border-black py-1.5">
+          <p className="text-[11px] font-bold tracking-[0.14em]">FEE RECEIPT</p>
+          <p className="border border-black px-1.5 py-0.5 text-[9px] font-bold uppercase">
+            {copyTitle}
+          </p>
+        </div>
+
+        <div className="mb-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] leading-snug">
+          <Info label="Receipt No." value={receipt.receiptNo} strong />
+          <Info
+            label="Date"
+            value={paidAt.toLocaleDateString(undefined, {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })}
+          />
+          <Info label="Student" value={receipt.student.name} strong />
+          <Info label="Reg. No." value={receipt.student.registrationNo} />
+          <Info label="Class" value={classLabel(receipt.student)} />
+          <Info
+            label="Payment"
+            value={receipt.method.replaceAll("_", " ")}
+          />
+          {receipt.student.fatherName && (
+            <Info label="Father" value={receipt.student.fatherName} />
+          )}
+          {receipt.reference && (
+            <Info label="Reference" value={receipt.reference} />
+          )}
+        </div>
+
+        <table className="mb-2 w-full border-collapse text-[10px]">
+          <thead>
+            <tr className="bg-black text-white">
+              <th className="px-1.5 py-1 text-left font-semibold">Particular</th>
+              <th className="px-1.5 py-1 text-right font-semibold">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {receipt.allocations.length === 0 ? (
+              <tr className="border-b border-black/20">
+                <td className="px-1.5 py-1.5" colSpan={2}>
+                  Advance kept on student account
+                </td>
+              </tr>
+            ) : (
+              receipt.allocations.map((row, index) => (
+                <tr
+                  key={`${row.invoiceNo}-${index}`}
+                  className="border-b border-black/20"
+                >
+                  <td className="px-1.5 py-1.5 align-top">
+                    <span className="font-semibold">{row.monthLabel}</span>
+                    <span className="mt-0.5 block text-[8px] text-black/55">
+                      {row.invoiceNo}
+                    </span>
+                  </td>
+                  <td className="px-1.5 py-1.5 text-right align-top font-semibold">
+                    {money(row.allocatedAmount)}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        <div className="mt-auto space-y-1 border-2 border-black p-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wide">
+              Total paid
+            </span>
+            <span className="text-[14px] font-bold">{money(receipt.amount)}</span>
+          </div>
+          <div className="flex items-center justify-between text-[10px]">
+            <span>Still due</span>
+            <span className="font-bold">{money(receipt.student.remainingDue)}</span>
+          </div>
+          {receipt.student.advanceBalance > 0 && (
+            <div className="flex items-center justify-between text-[10px]">
+              <span>Advance on account</span>
+              <span className="font-semibold">
+                {money(receipt.student.advanceBalance)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-between gap-3 text-[8.5px]">
+          <div className="w-1/2 text-center">
+            <div className="mb-1 h-6 border-b border-black" />
+            Cashier
+          </div>
+          <div className="w-1/2 text-center">
+            <div className="mb-1 h-6 border-b border-black" />
+            School stamp
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Info({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[8px] uppercase tracking-wide text-black/55">{label}</p>
+      <p className={`truncate ${strong ? "font-bold" : "font-medium"}`}>{value}</p>
+    </div>
+  );
+}
+
+function ThermalReceipt({
+  receipt,
+  schoolName,
+  schoolAddress,
+  schoolPhone,
+  schoolLogo,
+}: {
+  receipt: FeeReceiptData;
+  schoolName: string;
+  schoolAddress?: string | null;
+  schoolPhone?: string | null;
+  schoolLogo: string;
+}) {
+  const paidAt = new Date(receipt.paidAt);
+
+  return (
+    <article className="mx-auto w-[80mm] max-w-full border-2 border-black bg-white px-3 py-3 text-black">
+      <SchoolHeader
+        schoolName={schoolName}
+        schoolAddress={schoolAddress}
+        schoolPhone={schoolPhone}
+        schoolLogo={schoolLogo}
+      />
+
+      <div className="my-2 border-y-2 border-black py-1.5 text-center">
+        <p className="text-[12px] font-bold tracking-[0.2em]">FEE RECEIPT</p>
+      </div>
+
+      <div className="space-y-1 border-b border-dashed border-black pb-2 text-[10px]">
+        <Line label="Receipt" value={receipt.receiptNo} strong />
+        <Line
+          label="Date"
+          value={`${paidAt.toLocaleDateString()} ${paidAt.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}`}
+        />
+        <Line label="Student" value={receipt.student.name} strong />
+        <Line label="Reg. No." value={receipt.student.registrationNo} />
+        <Line label="Class" value={classLabel(receipt.student)} />
+        {receipt.student.fatherName && (
+          <Line label="Father" value={receipt.student.fatherName} />
+        )}
+        <Line label="Paid by" value={receipt.method.replaceAll("_", " ")} />
+      </div>
+
+      <div className="border-b border-dashed border-black py-2 text-[10px]">
+        <div className="mb-1 flex justify-between font-bold">
+          <span>Month</span>
+          <span>Amount</span>
+        </div>
+        {receipt.allocations.length === 0 ? (
+          <p>Advance kept on account</p>
+        ) : (
+          receipt.allocations.map((row, index) => (
+            <div
+              key={`${row.invoiceNo}-${index}`}
+              className="flex justify-between gap-2 py-0.5"
+            >
+              <span>{row.monthLabel}</span>
+              <span className="shrink-0 font-semibold">
+                {money(row.allocatedAmount)}
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="space-y-1 border-b border-dashed border-black py-2 text-[10px]">
+        <div className="flex justify-between text-[13px] font-bold">
+          <span>TOTAL PAID</span>
+          <span>{money(receipt.amount)}</span>
+        </div>
+        <Line label="Still due" value={money(receipt.student.remainingDue)} />
+        {receipt.student.advanceBalance > 0 && (
+          <Line
+            label="Advance"
+            value={money(receipt.student.advanceBalance)}
+          />
+        )}
+      </div>
+
+      <div className="pt-4 text-center text-[9px]">
+        <p>Thank you.</p>
+        <div className="mx-auto mt-5 w-28 border-t border-black pt-1">
+          Authorized
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Line({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
+  return (
+    <div className="flex justify-between gap-3">
+      <span className="shrink-0 text-black/60">{label}</span>
+      <span className={`text-right ${strong ? "font-bold" : "font-medium"}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
 export default function FeeReceiptModal({
   receipt,
   onClose,
@@ -27,361 +339,127 @@ export default function FeeReceiptModal({
   const schoolName = mySchool?.name || receipt.school.name || "School SMS";
   const schoolAddress = mySchool?.address || receipt.school.address;
   const schoolPhone = mySchool?.phone || receipt.school.phone;
-  const schoolLogo = resolveUploadUrl(mySchool?.logoUrl || receipt.school.logoUrl) || "/images.png";
+  const schoolLogo =
+    resolveUploadUrl(mySchool?.logoUrl || receipt.school.logoUrl) ||
+    "/images.png";
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const copies = [
-    { title: "Student Copy", badge: "bg-blue-50 text-blue-700" },
-    { title: "School Copy", badge: "bg-emerald-50 text-emerald-700" },
-    { title: "Accounts Copy", badge: "bg-amber-50 text-amber-700" },
-  ];
+  const copies = ["Student Copy", "School Copy", "Accounts Copy"];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-      {/* On screen dialog container */}
-      <div className="relative bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header (Hidden on print) */}
-        <div className="print:hidden flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+    <div className="fee-receipt-print-root fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4">
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          .fee-receipt-print-root,
+          .fee-receipt-print-root * { visibility: visible !important; }
+          .fee-receipt-print-root {
+            position: static !important;
+            inset: auto !important;
+            background: white !important;
+            padding: 0 !important;
+            backdrop-filter: none !important;
+          }
+          .fee-receipt-print-sheet {
+            max-height: none !important;
+            overflow: visible !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            width: 100% !important;
+            max-width: none !important;
+          }
+          .fee-receipt-print-toolbar { display: none !important; }
+          .fee-receipt-print-body {
+            background: white !important;
+            padding: 0 !important;
+            overflow: visible !important;
+          }
+        }
+      `}</style>
+
+      <div className="fee-receipt-print-sheet relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div className="fee-receipt-print-toolbar flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600/10 text-emerald-600 flex items-center justify-center font-bold">
-              <FaReceipt size={18} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <FaReceipt size={16} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-800">
-                Official Fee Receipt & Challan
-              </h2>
+              <h2 className="text-sm font-semibold text-slate-900">Fee receipt</h2>
               <p className="text-xs text-slate-500">
-                Receipt #{receipt.receiptNo} ·{" "}
+                {receipt.receiptNo} ·{" "}
                 {new Date(receipt.paidAt).toLocaleDateString()}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex bg-slate-200 p-1 rounded-xl text-xs font-semibold mr-2">
+            <div className="mr-1 flex rounded-xl bg-slate-200 p-1 text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setLayout("challan")}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
                   layout === "challan"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                3-Part Challan
+                3-part challan
               </button>
               <button
                 type="button"
                 onClick={() => setLayout("thermal")}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 transition ${
                   layout === "thermal"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                Thermal Slip
+                Thermal slip
               </button>
             </div>
 
             <button
               type="button"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all"
+              onClick={() => window.print()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
             >
-              <FaPrint size={14} /> Print
+              <FaPrint size={13} />
+              Print
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
+              className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
-              <FaTimes size={18} />
+              <FaTimes size={16} />
             </button>
           </div>
         </div>
 
-        {/* Modal Printable Content Area */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-slate-100/40">
+        <div className="fee-receipt-print-body flex-1 overflow-y-auto bg-[#f5f7fb] p-4 sm:p-6">
           {layout === "challan" ? (
-            /* 3-Copy Challan View (Student, School, Accounts) */
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 print:grid-cols-3 print:gap-2 print:p-0">
-              {copies.map((copy) => (
-                <div
-                  key={copy.title}
-                  className="bg-white border-2 border-dashed border-slate-300 rounded-xl p-4 flex flex-col justify-between text-xs text-slate-700 shadow-sm print:shadow-none print:border-slate-400 print:text-[10px] print:p-2.5"
-                >
-                  {/* Copy Badge & School Header */}
-                  <div>
-                    <div className="flex items-center gap-2 pb-2 border-b border-slate-200 mb-2">
-                      {schoolLogo && (
-                        <img
-                          src={schoolLogo}
-                          alt={schoolName}
-                          className="h-8 w-8 object-contain rounded-md border border-slate-100 p-0.5 shrink-0 print:h-6 print:w-6"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLImageElement).style.display = "none";
-                          }}
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-bold text-slate-900 truncate uppercase text-[11px] print:text-[9px]">
-                            {schoolName}
-                          </span>
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[9px] font-semibold shrink-0 print:text-[8px] ${copy.badge}`}
-                          >
-                            {copy.title}
-                          </span>
-                        </div>
-                        <p className="text-[9.5px] text-slate-500 truncate print:text-[8px] leading-tight">
-                          {schoolAddress}
-                          {schoolPhone && ` · ${schoolPhone}`}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Receipt & Student Details */}
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-200/60 mb-3 space-y-1">
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Receipt:</span>
-                        <span className="font-bold text-slate-800">
-                          {receipt.receiptNo}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Date:</span>
-                        <span>
-                          {new Date(receipt.paidAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Student:</span>
-                        <span className="font-semibold text-slate-900 truncate">
-                          {receipt.student.name}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Reg No:</span>
-                        <span className="font-mono">
-                          {receipt.student.registrationNo}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Class:</span>
-                        <span>
-                          {receipt.student.className}
-                          {receipt.student.sectionName
-                            ? `-${receipt.student.sectionName}`
-                            : ""}
-                          {receipt.student.rollNo
-                            ? ` (Roll ${receipt.student.rollNo})`
-                            : ""}
-                        </span>
-                      </div>
-                      {receipt.student.fatherName && (
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Father:</span>
-                          <span>{receipt.student.fatherName}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Mode:</span>
-                        <span className="font-medium">
-                          {receipt.method.replace("_", " ")}
-                        </span>
-                      </div>
-                      {receipt.reference && (
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Ref:</span>
-                          <span>{receipt.reference}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Allocated Months / Items */}
-                    <table className="w-full mb-3 text-left">
-                      <thead>
-                        <tr className="border-b border-slate-200 text-slate-400 font-medium">
-                          <th className="pb-1">Particular / Month</th>
-                          <th className="pb-1 text-right">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {receipt.allocations.length === 0 ? (
-                          <tr>
-                            <td colSpan={2} className="py-2 text-slate-400 italic">
-                              Advance Deposit (Credited to Wallet)
-                            </td>
-                          </tr>
-                        ) : (
-                          receipt.allocations.map((a, idx) => (
-                            <tr key={idx}>
-                              <td className="py-1">
-                                <span className="font-medium text-slate-800">
-                                  {a.monthLabel}
-                                </span>
-                                <span className="block text-[9px] text-slate-400">
-                                  {a.invoiceNo}
-                                </span>
-                              </td>
-                              <td className="py-1 text-right font-semibold text-slate-900">
-                                {money(a.allocatedAmount)}
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Summary & Stamp Line */}
-                  <div className="border-t border-slate-200 pt-2 space-y-1">
-                    <div className="flex justify-between text-xs font-bold text-slate-900">
-                      <span>Total Paid:</span>
-                      <span className="text-emerald-700">
-                        {money(receipt.amount)}
-                      </span>
-                    </div>
-                    {receipt.student.advanceBalance > 0 && (
-                      <div className="flex justify-between text-[10px] text-emerald-600 font-medium">
-                        <span>Advance Balance:</span>
-                        <span>{money(receipt.student.advanceBalance)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-[10px] text-slate-500">
-                      <span>Remaining Dues:</span>
-                      <span
-                        className={
-                          receipt.student.remainingDue > 0
-                            ? "text-rose-600 font-semibold"
-                            : "text-emerald-600 font-medium"
-                        }
-                      >
-                        {money(receipt.student.remainingDue)}
-                      </span>
-                    </div>
-
-                    <div className="pt-6 mt-4 flex justify-between items-end text-[9px] text-slate-400">
-                      <div className="text-center">
-                        <div className="w-16 border-b border-slate-300 mb-1" />
-                        <span>Cashier</span>
-                      </div>
-                      <div className="text-center">
-                        <div className="w-16 border-b border-slate-300 mb-1" />
-                        <span>Principal Stamp</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3 print:grid-cols-3 print:gap-2">
+              {copies.map((title) => (
+                <CopyReceipt
+                  key={title}
+                  receipt={receipt}
+                  schoolName={schoolName}
+                  schoolAddress={schoolAddress}
+                  schoolPhone={schoolPhone}
+                  schoolLogo={schoolLogo}
+                  copyTitle={title}
+                />
               ))}
             </div>
           ) : (
-            /* Thermal POS Receipt View (~80mm) */
-            <div className="max-w-xs mx-auto bg-white p-5 rounded-xl border border-slate-200 shadow-md print:shadow-none print:border-none print:p-0 text-slate-900 text-xs font-mono">
-              <div className="text-center pb-3 border-b border-dashed border-slate-300">
-                {schoolLogo && (
-                  <img
-                    src={schoolLogo}
-                    alt={schoolName}
-                    className="h-10 w-10 object-contain mx-auto mb-1.5"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                )}
-                <h3 className="font-bold text-sm uppercase">
-                  {schoolName}
-                </h3>
-                <p className="text-[10px] text-slate-500">{schoolAddress}</p>
-                {schoolPhone && (
-                  <p className="text-[10px] text-slate-500">{schoolPhone}</p>
-                )}
-                <p className="mt-2 text-[11px] font-bold uppercase tracking-wider">
-                  *** FEE RECEIPT ***
-                </p>
-              </div>
-
-              <div className="py-2.5 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
-                <div className="flex justify-between">
-                  <span>Receipt No:</span>
-                  <span className="font-bold">{receipt.receiptNo}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Date:</span>
-                  <span>{new Date(receipt.paidAt).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Student:</span>
-                  <span className="font-semibold">{receipt.student.name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Reg / Roll:</span>
-                  <span>
-                    {receipt.student.registrationNo}
-                    {receipt.student.rollNo ? ` / ${receipt.student.rollNo}` : ""}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Class:</span>
-                  <span>
-                    {receipt.student.className}
-                    {receipt.student.sectionName
-                      ? `-${receipt.student.sectionName}`
-                      : ""}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Method:</span>
-                  <span>{receipt.method.replace("_", " ")}</span>
-                </div>
-              </div>
-
-              <div className="py-2 border-b border-dashed border-slate-300 text-[11px]">
-                <div className="flex justify-between font-bold mb-1">
-                  <span>Item / Month</span>
-                  <span>Amount</span>
-                </div>
-                {receipt.allocations.length === 0 ? (
-                  <p className="text-slate-500 italic">Advance Deposit</p>
-                ) : (
-                  receipt.allocations.map((a, i) => (
-                    <div key={i} className="flex justify-between py-0.5">
-                      <span>{a.monthLabel}</span>
-                      <span>{money(a.allocatedAmount)}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="py-2 border-b border-dashed border-slate-300 space-y-1 text-[11px]">
-                <div className="flex justify-between font-bold text-sm">
-                  <span>TOTAL PAID:</span>
-                  <span>{money(receipt.amount)}</span>
-                </div>
-                {receipt.student.advanceBalance > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Advance Balance:</span>
-                    <span>{money(receipt.student.advanceBalance)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-slate-600">
-                  <span>Remaining Dues:</span>
-                  <span>{money(receipt.student.remainingDue)}</span>
-                </div>
-              </div>
-
-              <div className="text-center pt-4 text-[10px] text-slate-500">
-                <p>Thank you for paying on time!</p>
-                <p className="mt-4 border-t border-slate-300 pt-1 w-28 mx-auto">
-                  Authorized Sign
-                </p>
-              </div>
-            </div>
+            <ThermalReceipt
+              receipt={receipt}
+              schoolName={schoolName}
+              schoolAddress={schoolAddress}
+              schoolPhone={schoolPhone}
+              schoolLogo={schoolLogo}
+            />
           )}
         </div>
       </div>

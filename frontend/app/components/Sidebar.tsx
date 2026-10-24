@@ -84,6 +84,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       icon: <FaUsers size={18} />,
       children: [
         { name: "Add Employee", href: "/dashboard/employees" },
+        { name: "Add Teacher", href: "/dashboard/employees/add-teacher" },
         { name: "All Employees", href: "/dashboard/employees/all" },
         { name: "Teachers", href: "/dashboard/employees/teachers" },
       ],
@@ -229,12 +230,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       className="h-full min-h-0 w-[min(19rem,88vw)] shrink-0 overflow-y-auto overscroll-contain border-r border-slate-100 bg-white shadow-lg sm:w-72"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
-        <span className="font-semibold text-slate-800">Menu</span>
+      <div className="sticky top-0 z-10 flex items-center justify-end border-b border-slate-100 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
         <button
           type="button"
           onClick={onNavigate}
-          className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-xl text-slate-500 active:bg-slate-100 hover:bg-slate-100"
+          className="flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 active:bg-slate-100"
           aria-label="Close sidebar"
         >
           <FaTimes />

@@ -218,10 +218,14 @@ export default function EmployeesList({
             Clear filters
           </button>
           <Link
-            href="/dashboard/employees"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:w-auto"
+            href={
+              lockedDesignation === "TEACHER"
+                ? "/dashboard/employees/add-teacher"
+                : "/dashboard/employees"
+            }
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-sky-700 sm:w-auto"
           >
-            <FaPlus /> Add Employee
+            <FaPlus /> {addLabel}
           </Link>
         </div>
       </div>

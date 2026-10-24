@@ -30,10 +30,17 @@ function getCurrentAcademicYear() {
   return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
 }
 
+function todayKey() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
 const EMPTY_FORM = {
   registrationNo: "",
   name: "",
-  admissionDate: "",
+  admissionDate: todayKey(),
   dateOfBirth: "",
   gender: "",
   contactPhone: "",
@@ -69,7 +76,7 @@ const EMPTY_FORM = {
 };
 
 const inputClass =
-  "w-full border border-slate-200 bg-white rounded-xl px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition";
+  "w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition disabled:bg-slate-50 disabled:text-slate-400";
 
 export default function Page() {
   const router = useRouter();
@@ -81,7 +88,7 @@ export default function Page() {
   const [selectedParents, setSelectedParents] = useState<ParentSearchResult[]>(
     []
   );
-  const [primaryParentId, setPrimaryParentId] = useState<string>("");
+  const [primaryParentId, setPrimaryParentId] = useState("");
 
   const [addStudent, { isLoading }] = useAddStudentMutation();
   const { data: classes = [], isLoading: classesLoading } =
@@ -164,7 +171,7 @@ export default function Page() {
   };
 
   const resetAll = () => {
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, admissionDate: todayKey() });
     setPhotoPreview(null);
     setSelectedParents([]);
     setPrimaryParentId("");
@@ -269,53 +276,46 @@ export default function Page() {
   };
 
   return (
-    <div className="w-full min-w-0">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-5 sm:mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-600/10 text-blue-700 px-3 py-1 text-xs font-semibold mb-3">
-            <FaUserGraduate />
-            New Admission
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl md:text-4xl">
-            Student Registration
+    <div className="w-full min-w-0 pb-16">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Add student
           </h1>
-          <p className="text-slate-500 mt-2 max-w-2xl">
-            Create a student profile, assign class/section, and link new or
-            existing parents by CNIC, name, or mobile.
+          <p className="mt-1 text-sm text-slate-500">
+            Create a student profile, assign class and section, and link parents.
+            Fields marked with * are required.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Student + photo */}
+        <form onSubmit={handleSubmit} className="space-y-4">
           <Section
-            title="Student Information"
-            subtitle="Basic identity and contact details"
-            icon={<FaUserGraduate className="text-blue-600" />}
+            title="Student information"
+            subtitle="Identity and contact details"
+            icon={<FaUserGraduate className="text-sky-600" />}
           >
-            <div className="grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-6">
-              <div className="flex flex-col items-center">
-                <label className="relative group cursor-pointer">
-                  <div className="w-36 h-36 rounded-2xl overflow-hidden border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center">
-                    {photoPreview ? (
-                      <img
-                        src={photoPreview}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-center text-slate-400 p-3">
-                        <FaCamera className="mx-auto text-2xl mb-2" />
-                        <p className="text-xs">Upload photo</p>
-                      </div>
-                    )}
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleImage}
-                  />
-                </label>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[140px_1fr]">
+              <label className="flex cursor-pointer flex-col items-center">
+                <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+                  {photoPreview ? (
+                    <img
+                      src={photoPreview}
+                      alt="Preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="p-3 text-center text-slate-400">
+                      <FaCamera className="mx-auto mb-1.5 text-xl" />
+                      <p className="text-[11px]">Upload photo</p>
+                    </div>
+                  )}
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImage}
+                />
                 {photoPreview && (
                   <button
                     type="button"
@@ -323,37 +323,40 @@ export default function Page() {
                       setForm((p) => ({ ...p, photo: null }));
                       setPhotoPreview(null);
                     }}
-                    className="mt-2 text-xs text-red-500 hover:underline"
+                    className="mt-2 cursor-pointer text-xs text-rose-600 hover:text-rose-800"
                   >
                     Remove photo
                   </button>
                 )}
-              </div>
+              </label>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                 <Field
-                  label="Registration No *"
+                  label="Registration No"
                   name="registrationNo"
                   value={form.registrationNo}
                   onChange={handleChange}
-                  placeholder="REG-001"
+                  placeholder="e.g. 2026-0001"
+                  required
                 />
                 <Field
-                  label="Full Name *"
+                  label="Full name"
                   name="name"
                   value={form.name}
                   onChange={handleChange}
                   placeholder="Student name"
+                  required
                 />
                 <Field
-                  label="Admission Date *"
+                  label="Admission date"
                   name="admissionDate"
                   type="date"
                   value={form.admissionDate}
                   onChange={handleChange}
+                  required
                 />
                 <Field
-                  label="Date of Birth"
+                  label="Date of birth"
                   name="dateOfBirth"
                   type="date"
                   value={form.dateOfBirth}
@@ -365,21 +368,21 @@ export default function Page() {
                   value={form.gender}
                   onChange={handleChange}
                   options={[
-                    { value: "", label: "Select Gender" },
+                    { value: "", label: "Select gender" },
                     { value: "MALE", label: "Male" },
                     { value: "FEMALE", label: "Female" },
                     { value: "OTHER", label: "Other" },
                   ]}
                 />
                 <Field
-                  label="Contact Phone"
+                  label="Contact phone"
                   name="contactPhone"
                   value={form.contactPhone}
                   onChange={handleChange}
-                  placeholder="+92 300 1234567"
+                  placeholder="03XX XXXXXXX"
                 />
                 <Field
-                  label="Email (login if provided)"
+                  label="Email"
                   name="email"
                   type="email"
                   value={form.email}
@@ -387,7 +390,7 @@ export default function Page() {
                   placeholder="student@gmail.com"
                 />
                 <Select
-                  label="Blood Group"
+                  label="Blood group"
                   name="bloodGroup"
                   value={form.bloodGroup}
                   onChange={handleChange}
@@ -411,32 +414,32 @@ export default function Page() {
                   onChange={handleChange}
                 />
                 <Field
-                  label="Mother Tongue"
+                  label="Mother tongue"
                   name="motherTongue"
                   value={form.motherTongue}
                   onChange={handleChange}
                 />
                 <Field
-                  label="Family Code"
+                  label="Family code"
                   name="familyCode"
                   value={form.familyCode}
                   onChange={handleChange}
                   placeholder="Shared sibling code"
                 />
                 <Field
-                  label="B-Form / Birth ID"
+                  label="B-Form / birth ID"
                   name="birthFormId"
                   value={form.birthFormId}
                   onChange={handleChange}
                 />
                 <Field
-                  label="Emergency Phone"
+                  label="Emergency phone"
                   name="emergencyPhone"
                   value={form.emergencyPhone}
                   onChange={handleChange}
                 />
-                <div className="md:col-span-2 xl:col-span-3">
-                  <label className="block mb-2 text-sm font-medium text-slate-700">
+                <div className="sm:col-span-2 xl:col-span-3">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-500">
                     Address
                   </label>
                   <textarea
@@ -444,11 +447,16 @@ export default function Page() {
                     rows={2}
                     value={form.address}
                     onChange={handleChange}
-                    className={`${inputClass} resize-none`}
+                    className={`${inputClass} h-auto resize-none py-2.5`}
                     placeholder="Home address"
                   />
                 </div>
-                <Field label="City" name="city" value={form.city} onChange={handleChange} />
+                <Field
+                  label="City"
+                  name="city"
+                  value={form.city}
+                  onChange={handleChange}
+                />
                 <Field
                   label="Province"
                   name="province"
@@ -456,7 +464,7 @@ export default function Page() {
                   onChange={handleChange}
                 />
                 <Field
-                  label="Postal Code"
+                  label="Postal code"
                   name="postalCode"
                   value={form.postalCode}
                   onChange={handleChange}
@@ -465,24 +473,24 @@ export default function Page() {
             </div>
           </Section>
 
-          {/* Enrollment */}
           <Section
             title="Enrollment"
-            subtitle="Assign class, section and academic year"
-            icon={<FaPlus className="text-blue-600" />}
+            subtitle="Assign class, section, and academic year"
+            icon={<FaPlus className="text-sky-600" />}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               <Select
-                label="Class *"
+                label="Class"
                 name="classId"
                 value={form.classId}
                 onChange={handleChange}
                 disabled={classesLoading}
+                required
                 options={[
-                  { value: "", label: "Select Class" },
+                  { value: "", label: "Select class" },
                   ...classes.map((c) => ({
                     value: c.id,
-                    label: c.className,
+                    label: `${c.className} · PKR ${c.montlyFee.toLocaleString()}/mo`,
                   })),
                 ]}
               />
@@ -493,7 +501,7 @@ export default function Page() {
                 onChange={handleChange}
                 disabled={!selectedClass}
                 options={[
-                  { value: "", label: "Select Section" },
+                  { value: "", label: "Select section" },
                   ...(selectedClass?.sections.map((s) => ({
                     value: s.id,
                     label: s.sectionName,
@@ -501,11 +509,12 @@ export default function Page() {
                 ]}
               />
               <Field
-                label="Academic Year *"
+                label="Academic year"
                 name="academicYear"
                 value={form.academicYear}
                 onChange={handleChange}
-                placeholder="2025-2026"
+                placeholder="2026-2027"
+                required
               />
               <Field
                 label="Roll No"
@@ -514,61 +523,72 @@ export default function Page() {
                 onChange={handleChange}
               />
               <Field
-                label="Fee Discount (%)"
+                label="Fee discount (%)"
                 name="feeDiscount"
                 type="number"
                 value={form.feeDiscount}
                 onChange={handleChange}
               />
               <Field
-                label="Previous School"
+                label="Previous school"
                 name="previousSchool"
                 value={form.previousSchool}
                 onChange={handleChange}
               />
               <Field
-                label="Previous Class"
+                label="Previous class"
                 name="previousClass"
                 value={form.previousClass}
                 onChange={handleChange}
               />
               <Field
-                label="Previous Roll No"
+                label="Previous roll no"
                 name="previousRollNo"
                 value={form.previousRollNo}
                 onChange={handleChange}
               />
             </div>
+            {selectedClass && (
+              <p className="mt-3 text-xs text-slate-500">
+                Monthly tuition for {selectedClass.className} is{" "}
+                <span className="font-medium text-slate-700">
+                  PKR {selectedClass.montlyFee.toLocaleString()}
+                </span>
+                .
+              </p>
+            )}
           </Section>
 
-          {/* Parents */}
           <Section
-            title="Parent / Guardian"
-            subtitle="Create new parents or link existing ones by CNIC, name, or mobile"
-            icon={<FaUsers className="text-blue-600" />}
+            title="Parent / guardian"
+            subtitle="At least one parent is required"
+            icon={<FaUsers className="text-sky-600" />}
           >
-            <div className="flex flex-wrap gap-2 mb-5">
+            <div className="mb-4 flex flex-wrap gap-2">
               <ModeButton
                 active={parentMode === "new"}
                 onClick={() => setParentMode("new")}
-                label="Add New Parents"
+                label="Add new parents"
               />
               <ModeButton
                 active={parentMode === "existing"}
                 onClick={() => setParentMode("existing")}
-                label="Link Existing Parents"
+                label="Link existing parents"
               />
             </div>
 
             {parentMode === "new" ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                  <h3 className="font-semibold text-slate-800">Father</h3>
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Father
+                  </h3>
                   <Field
-                    label="Father Name *"
+                    label="Father name"
                     name="fatherName"
                     value={form.fatherName}
                     onChange={handleChange}
+                    required={!form.motherName.trim()}
                   />
                   <Field
                     label="Mobile"
@@ -590,13 +610,16 @@ export default function Page() {
                     onChange={handleChange}
                   />
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-                  <h3 className="font-semibold text-slate-800">Mother</h3>
+                <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Mother
+                  </h3>
                   <Field
-                    label="Mother Name"
+                    label="Mother name"
                     name="motherName"
                     value={form.motherName}
                     onChange={handleChange}
+                    required={!form.fatherName.trim()}
                   />
                   <Field
                     label="Mobile"
@@ -615,23 +638,23 @@ export default function Page() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                   <div className="relative">
-                    <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       value={parentSearch}
                       onChange={(e) => setParentSearch(e.target.value)}
-                      placeholder="Search by name or mobile..."
-                      className={`${inputClass} pl-11`}
+                      placeholder="Search by name or mobile"
+                      className={`${inputClass} pl-10`}
                     />
                   </div>
                   <div className="relative">
-                    <FaIdCard className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <FaIdCard className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       value={cnicSearch}
                       onChange={(e) => setCnicSearch(e.target.value)}
-                      placeholder="Search exact CNIC..."
-                      className={`${inputClass} pl-11`}
+                      placeholder="Search by CNIC"
+                      className={`${inputClass} pl-10`}
                     />
                   </div>
                 </div>
@@ -641,7 +664,7 @@ export default function Page() {
                     {selectedParents.map((parent) => (
                       <span
                         key={parent.id}
-                        className="inline-flex items-center gap-2 rounded-full bg-blue-600 text-white px-3 py-1.5 text-xs font-medium"
+                        className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-medium text-white"
                       >
                         {parent.name}
                         {primaryParentId === parent.id && (
@@ -652,7 +675,7 @@ export default function Page() {
                         <button
                           type="button"
                           onClick={() => toggleParent(parent)}
-                          className="hover:text-red-200"
+                          className="cursor-pointer hover:text-rose-100"
                         >
                           <FaTimes />
                         </button>
@@ -661,7 +684,7 @@ export default function Page() {
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white">
+                <div className="overflow-hidden rounded-xl border border-slate-100 bg-white">
                   {isSearching ? (
                     <p className="p-4 text-sm text-slate-500">Searching...</p>
                   ) : searchResults.length === 0 ? (
@@ -669,7 +692,7 @@ export default function Page() {
                       Type a name, mobile, or CNIC to find existing parents.
                     </p>
                   ) : (
-                    <ul className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
                       {searchResults.map((parent) => {
                         const selected = selectedParents.some(
                           (p) => p.id === parent.id
@@ -682,8 +705,8 @@ export default function Page() {
                         return (
                           <li
                             key={parent.id}
-                            className={`p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between ${
-                              selected ? "bg-blue-50/70" : "hover:bg-slate-50"
+                            className={`flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center ${
+                              selected ? "bg-sky-50/70" : "hover:bg-slate-50"
                             }`}
                           >
                             <div>
@@ -701,7 +724,7 @@ export default function Page() {
                                   <FaPhone /> {parent.mobileNo || "No mobile"}
                                 </span>
                               </div>
-                              <p className="text-xs text-slate-400 mt-1">
+                              <p className="mt-1 text-xs text-slate-400">
                                 Linked: {linkedNames}
                               </p>
                             </div>
@@ -710,24 +733,24 @@ export default function Page() {
                                 <button
                                   type="button"
                                   onClick={() => setPrimaryParentId(parent.id)}
-                                  className={`text-xs px-3 py-1.5 rounded-lg border ${
+                                  className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs ${
                                     primaryParentId === parent.id
-                                      ? "bg-emerald-600 text-white border-emerald-600"
+                                      ? "border-emerald-600 bg-emerald-600 text-white"
                                       : "border-slate-200 text-slate-600 hover:bg-white"
                                   }`}
                                 >
                                   {primaryParentId === parent.id
                                     ? "Primary"
-                                    : "Make Primary"}
+                                    : "Make primary"}
                                 </button>
                               )}
                               <button
                                 type="button"
                                 onClick={() => toggleParent(parent)}
-                                className={`inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg font-medium ${
+                                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium ${
                                   selected
-                                    ? "bg-blue-600 text-white"
-                                    : "bg-slate-900 text-white hover:bg-slate-700"
+                                    ? "bg-sky-600 text-white"
+                                    : "bg-slate-900 text-white hover:bg-slate-800"
                                 }`}
                               >
                                 {selected ? (
@@ -749,31 +772,31 @@ export default function Page() {
             )}
           </Section>
 
-          <Section title="Additional Note" subtitle="Optional remarks">
+          <Section title="Additional note" subtitle="Optional remarks">
             <textarea
               name="additionalNote"
               rows={3}
               value={form.additionalNote}
               onChange={handleChange}
-              className={`${inputClass} resize-none`}
+              className={`${inputClass} h-auto resize-none py-2.5`}
               placeholder="Any extra notes about this student..."
             />
           </Section>
 
-          <div className="sticky bottom-2 z-10 flex flex-col-reverse justify-end gap-2 rounded-2xl border border-slate-200/80 bg-white/95 p-2 shadow-xl backdrop-blur sm:bottom-4 sm:flex-row sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+          <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row sm:gap-3">
             <button
               type="button"
               onClick={resetAll}
-              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-6 py-3 text-slate-700 shadow-sm hover:bg-slate-50 sm:w-auto"
+              className="h-11 cursor-pointer rounded-xl border border-slate-200 bg-white px-5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Reset
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="min-h-11 w-full rounded-xl bg-blue-600 px-8 py-3 font-medium text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700 disabled:opacity-60 sm:w-auto"
+              className="h-11 cursor-pointer rounded-xl bg-sky-600 px-6 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
             >
-              {isLoading ? "Saving..." : "Save Student"}
+              {isLoading ? "Saving..." : "Save student"}
             </button>
           </div>
         </form>
@@ -794,16 +817,18 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur sm:rounded-3xl sm:p-6 md:p-8">
-      <div className="mb-5 flex items-start gap-3">
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-4 flex items-start gap-3">
         {icon && (
-          <div className="mt-0.5 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+          <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50">
             {icon}
           </div>
         )}
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-          {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
+          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+          {subtitle && (
+            <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
+          )}
         </div>
       </div>
       {children}
@@ -824,9 +849,9 @@ function ModeButton({
     <button
       type="button"
       onClick={onClick}
-      className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
+      className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-medium transition ${
         active
-          ? "bg-blue-600 text-white shadow-sm"
+          ? "bg-sky-600 text-white shadow-sm"
           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
       }`}
     >
@@ -842,6 +867,7 @@ function Field({
   onChange,
   type = "text",
   placeholder,
+  required,
 }: {
   label: string;
   name: string;
@@ -853,11 +879,13 @@ function Field({
   ) => void;
   type?: string;
   placeholder?: string;
+  required?: boolean;
 }) {
   return (
     <div>
-      <label className="block mb-2 text-sm font-medium text-slate-700">
+      <label className="mb-1.5 block text-xs font-medium text-slate-500">
         {label}
+        {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       <input
         type={type}
@@ -878,6 +906,7 @@ function Select({
   onChange,
   options,
   disabled,
+  required,
 }: {
   label: string;
   name: string;
@@ -889,18 +918,20 @@ function Select({
   ) => void;
   options: { value: string; label: string }[];
   disabled?: boolean;
+  required?: boolean;
 }) {
   return (
     <div>
-      <label className="block mb-2 text-sm font-medium text-slate-700">
+      <label className="mb-1.5 block text-xs font-medium text-slate-500">
         {label}
+        {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       <select
         name={name}
         value={value}
         onChange={onChange}
         disabled={disabled}
-        className={`${inputClass} disabled:bg-slate-100`}
+        className={`${inputClass} cursor-pointer`}
       >
         {options.map((opt) => (
           <option key={`${opt.value}-${opt.label}`} value={opt.value}>

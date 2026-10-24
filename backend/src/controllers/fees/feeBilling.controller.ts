@@ -1901,7 +1901,7 @@ export const getStudentFeeLedger = async (req: Request, res: Response) => {
         paidMonths: months.filter((m) => m.isPaid).length,
       },
       months,
-      payments,
+      payments: payments.filter((payment) => payment.status !== "VOIDED"),
     },
   });
 };
@@ -2585,19 +2585,13 @@ export const voidFeePayment = async (req: Request, res: Response) => {
       }
     }
 
-    await tx.feePayment.update({
-      where: { id: payment.id },
-      data: {
-        status: "VOIDED",
-        voidedAt: new Date(),
-        voidedByUserId: req.user?.userId ?? null,
-        voidReason: reason,
-      },
-    });
+    await tx.feePayment.delete({ where: { id: payment.id } });
   });
 
   return ApiResponse.success(res, {
-    message: "Payment voided and invoice balances restored successfully",
+    message: reason
+      ? "Receipt removed. Those bills are unpaid again."
+      : "Receipt removed. Those bills are unpaid again.",
   });
 };
 

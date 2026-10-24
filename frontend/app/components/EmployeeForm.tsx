@@ -19,16 +19,7 @@ import {
   type EmployeeDesignation,
 } from "@/redux/features/teachers/teacherTypes";
 
-const BLOOD_GROUPS = [
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
-];
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 const RELIGIONS = [
   "Islam",
@@ -38,6 +29,13 @@ const RELIGIONS = [
   "Buddhism",
   "Other",
 ];
+
+function todayKey() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
 
 const EMPTY_FORM = {
   fullName: "",
@@ -50,10 +48,10 @@ const EMPTY_FORM = {
   nationality: "Pakistani",
   religion: "",
   address: "",
-  designation: "TEACHER",
+  designation: "TEACHER" as EmployeeDesignation | string,
   salary: "",
   experience: "",
-  joiningDate: "",
+  joiningDate: todayKey(),
   qualification: "",
   university: "",
   passingYear: "",
@@ -62,10 +60,19 @@ const EMPTY_FORM = {
 };
 
 const inputClass =
-  "w-full border border-slate-200 bg-white rounded-xl px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition";
+  "w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition disabled:bg-slate-50 disabled:text-slate-400";
 
-export default function EmployeeForm() {
-  const [teacher, setTeacher] = useState(EMPTY_FORM);
+type EmployeeFormProps = {
+  lockedDesignation?: EmployeeDesignation;
+};
+
+export default function EmployeeForm({
+  lockedDesignation,
+}: EmployeeFormProps) {
+  const [teacher, setTeacher] = useState({
+    ...EMPTY_FORM,
+    designation: lockedDesignation ?? EMPTY_FORM.designation,
+  });
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [successStaff, setSuccessStaff] = useState<{
     name: string;
@@ -76,13 +83,19 @@ export default function EmployeeForm() {
 
   const [registerTeacher, { isLoading }] = useRegisterTeacherMutation();
 
+  const isTeacherPage = lockedDesignation === "TEACHER";
+  const pageTitle = isTeacherPage ? "Add teacher" : "Add employee";
+  const pageSubtitle = isTeacherPage
+    ? "Create a teacher profile with personal, employment, and education details. Fields marked with * are required."
+    : "Add teachers, accountants, librarians, and other staff. Choose a designation below. Fields marked with * are required.";
+  const saveLabel = isTeacherPage ? "Save teacher" : "Save employee";
+
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >
   ) => {
     const { name, value } = e.target;
-
     setTeacher((prev) => ({
       ...prev,
       [name]: value,
@@ -91,66 +104,41 @@ export default function EmployeeForm() {
 
   const handleImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
-
     if (!file) {
-      setTeacher((prev) => ({
-        ...prev,
-        photo: null,
-      }));
-
+      setTeacher((prev) => ({ ...prev, photo: null }));
       setPhotoPreview(null);
       return;
     }
-
-    setTeacher((prev) => ({
-      ...prev,
-      photo: file,
-    }));
-
+    setTeacher((prev) => ({ ...prev, photo: file }));
     setPhotoPreview(URL.createObjectURL(file));
   };
 
   const clearPhoto = () => {
-    setTeacher((prev) => ({
-      ...prev,
-      photo: null,
-    }));
+    setTeacher((prev) => ({ ...prev, photo: null }));
+    setPhotoPreview(null);
+  };
 
+  const resetForm = () => {
+    setTeacher({
+      ...EMPTY_FORM,
+      designation: lockedDesignation ?? EMPTY_FORM.designation,
+    });
     setPhotoPreview(null);
   };
 
   const validateForm = (): string | null => {
-    if (!teacher.fullName.trim()) {
-      return "Full name is required";
-    }
-
-    if (!teacher.cnic.trim()) {
-      return "CNIC / National ID is required";
-    }
-
-    if (!teacher.designation) {
-      return "Designation is required";
-    }
-
-    if (!teacher.salary) {
-      return "Salary is required";
-    }
-
-    if (Number(teacher.salary) < 0) {
-      return "Salary cannot be negative";
-    }
-
-    if (!teacher.joiningDate) {
-      return "Joining date is required";
-    }
-
+    if (!teacher.fullName.trim()) return "Full name is required";
+    if (!teacher.cnic.trim()) return "CNIC / National ID is required";
+    if (!teacher.designation) return "Designation is required";
+    if (!teacher.salary) return "Salary is required";
+    if (Number(teacher.salary) < 0) return "Salary cannot be negative";
+    if (!teacher.joiningDate) return "Joining date is required";
     if (
       teacher.gender &&
       !["MALE", "FEMALE", "OTHER"].includes(teacher.gender)
     ) {
       return "Invalid gender";
     }
-
     return null;
   };
 
@@ -160,20 +148,18 @@ export default function EmployeeForm() {
     e.preventDefault();
 
     const error = validateForm();
-
     if (error) {
       toast.error(error);
       return;
     }
 
     const formData = new FormData();
-
     formData.append("name", teacher.fullName.trim());
+    formData.append("fatherOrHusbandName", teacher.fatherName.trim());
     formData.append(
-      "fatherOrHusbandName",
-      teacher.fatherName.trim()
+      "designation",
+      lockedDesignation ?? teacher.designation
     );
-    formData.append("designation", teacher.designation);
     formData.append("joiningDate", teacher.joiningDate);
     formData.append("salary", teacher.salary);
     formData.append("phone", teacher.phone.trim());
@@ -199,14 +185,15 @@ export default function EmployeeForm() {
     }
 
     const roleLabel =
-      teacher.designation === "TEACHER"
+      (lockedDesignation ?? teacher.designation) === "TEACHER"
         ? "Teacher"
-        : (DESIGNATION_LABELS[teacher.designation as EmployeeDesignation] || "Employee");
+        : DESIGNATION_LABELS[
+            (lockedDesignation ?? teacher.designation) as EmployeeDesignation
+          ] || "Employee";
     const submittedName = teacher.fullName.trim();
 
     try {
       const res = await registerTeacher(formData).unwrap();
-
       const credentials = res.data?.credentials;
 
       if (credentials?.username && credentials?.password) {
@@ -214,7 +201,6 @@ export default function EmployeeForm() {
           `${roleLabel} added successfully! Login: ${credentials.username} / ${credentials.password}`,
           { duration: 8000 }
         );
-
         setSuccessStaff({
           name: submittedName,
           role: roleLabel,
@@ -225,17 +211,12 @@ export default function EmployeeForm() {
         toast.success(`${roleLabel} added successfully!`, { duration: 5000 });
       }
 
-      setTeacher(EMPTY_FORM);
-      setPhotoPreview(null);
+      resetForm();
     } catch (err: unknown) {
       const errData = err as {
-        data?: {
-          message?: string;
-          errors?: string[];
-        };
+        data?: { message?: string; errors?: string[] };
         message?: string;
       };
-
       const errorMessage =
         errData?.data?.message ||
         (Array.isArray(errData?.data?.errors)
@@ -243,54 +224,52 @@ export default function EmployeeForm() {
           : null) ||
         errData?.message ||
         "Failed to register employee";
-
       toast.error(errorMessage);
     }
   };
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50/40 p-0 sm:p-4 md:p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-5 sm:mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-600/10 text-blue-700 px-3 py-1 text-xs font-semibold mb-3">
-            <FaUserTie />
-            Staff Onboarding
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl md:text-4xl">
-            Employee Registration
+    <div className="w-full min-w-0 pb-16">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {pageTitle}
           </h1>
-
-          <p className="text-slate-500 mt-2 max-w-2xl">
-            Add teachers, accountants, librarians, and other staff.
-            Choose a designation below — school owner/principal is
-            already set at signup.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">{pageSubtitle}</p>
         </div>
 
-        {/* Success Banner with Credentials */}
         {successStaff && (
-          <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 sm:p-5 shadow-sm text-emerald-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-950 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0 text-lg">
-                <FaCheckCircle className="text-xl text-emerald-600" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                <FaCheckCircle className="text-xl" />
               </div>
               <div>
-                <h3 className="font-bold text-base text-emerald-900">
-                  {successStaff.role} Added Successfully!
+                <h3 className="text-base font-semibold text-emerald-900">
+                  {successStaff.role} added successfully
                 </h3>
-                <p className="text-xs sm:text-sm text-emerald-700 mt-0.5">
-                  <span className="font-semibold">{successStaff.name}</span> has been registered. Share their login details:
+                <p className="mt-0.5 text-sm text-emerald-700">
+                  <span className="font-medium">{successStaff.name}</span> has
+                  been registered. Share their login details:
                 </p>
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs font-mono bg-white/90 border border-emerald-200 px-3 py-1.5 rounded-lg text-slate-800">
-                  <span>Username: <strong className="text-blue-700 font-semibold">{successStaff.username}</strong></span>
+                <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-emerald-200 bg-white/90 px-3 py-1.5 font-mono text-xs text-slate-800">
+                  <span>
+                    Username:{" "}
+                    <strong className="font-semibold text-sky-700">
+                      {successStaff.username}
+                    </strong>
+                  </span>
                   <span className="text-slate-300">|</span>
-                  <span>Password: <strong className="text-blue-700 font-semibold">{successStaff.password}</strong></span>
+                  <span>
+                    Password:{" "}
+                    <strong className="font-semibold text-sky-700">
+                      {successStaff.password}
+                    </strong>
+                  </span>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+            <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
               <button
                 type="button"
                 onClick={() => {
@@ -299,14 +278,14 @@ export default function EmployeeForm() {
                   );
                   toast.success("Credentials copied to clipboard!");
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
               >
-                <FaCopy className="text-xs" /> Copy Login Info
+                <FaCopy className="text-xs" /> Copy login info
               </button>
               <button
                 type="button"
                 onClick={() => setSuccessStaff(null)}
-                className="p-1.5 text-xs font-medium rounded-lg text-emerald-700 hover:bg-emerald-100 transition"
+                className="cursor-pointer rounded-lg p-1.5 text-emerald-700 transition hover:bg-emerald-100"
                 title="Dismiss"
                 aria-label="Dismiss"
               >
@@ -316,133 +295,101 @@ export default function EmployeeForm() {
           </div>
         )}
 
-        <form
-          className="space-y-6"
-          onSubmit={handleSubmitTeacher}
-        >
-          {/* Personal Information */}
+        <form onSubmit={handleSubmitTeacher} className="space-y-4">
           <Section
-            title="Personal Information"
+            title="Personal information"
             subtitle="Identity, contact, and basic profile details"
-            icon={<FaUserTie className="text-blue-600" />}
+            icon={<FaUserTie className="text-sky-600" />}
           >
-            <div className="grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-6">
-              {/* Photo */}
-              <div className="flex flex-col items-center">
-                <label className="relative group cursor-pointer">
-                  <div className="w-36 h-36 rounded-2xl overflow-hidden border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center">
-                    {photoPreview ? (
-                      <img
-                        src={photoPreview}
-                        alt="Preview"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="text-center text-slate-400 p-3">
-                        <FaCamera className="mx-auto text-2xl mb-2" />
-                        <p className="text-xs">
-                          Upload photo
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleImage}
-                  />
-                </label>
-
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[140px_1fr]">
+              <label className="flex cursor-pointer flex-col items-center">
+                <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+                  {photoPreview ? (
+                    <img
+                      src={photoPreview}
+                      alt="Preview"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="p-3 text-center text-slate-400">
+                      <FaCamera className="mx-auto mb-1.5 text-xl" />
+                      <p className="text-[11px]">Upload photo</p>
+                    </div>
+                  )}
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImage}
+                />
                 {photoPreview && (
                   <button
                     type="button"
                     onClick={clearPhoto}
-                    className="mt-2 text-xs text-red-500 hover:underline"
+                    className="mt-2 cursor-pointer text-xs text-rose-600 hover:text-rose-800"
                   >
                     Remove photo
                   </button>
                 )}
-              </div>
+              </label>
 
-              {/* Personal Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                 <Field
-                  label="Full Name *"
+                  label="Full name"
                   name="fullName"
                   value={teacher.fullName}
                   onChange={handleChange}
                   placeholder="Employee full name"
+                  required
                 />
-
                 <Field
-                  label="Father / Husband Name"
+                  label="Father / Husband name"
                   name="fatherName"
                   value={teacher.fatherName}
                   onChange={handleChange}
                   placeholder="Father or husband name"
                 />
-
                 <Select
                   label="Gender"
                   name="gender"
                   value={teacher.gender}
                   onChange={handleChange}
                   options={[
-                    {
-                      value: "",
-                      label: "Select Gender",
-                    },
-                    {
-                      value: "MALE",
-                      label: "Male",
-                    },
-                    {
-                      value: "FEMALE",
-                      label: "Female",
-                    },
-                    {
-                      value: "OTHER",
-                      label: "Other",
-                    },
+                    { value: "", label: "Select gender" },
+                    { value: "MALE", label: "Male" },
+                    { value: "FEMALE", label: "Female" },
+                    { value: "OTHER", label: "Other" },
                   ]}
                 />
-
                 <Field
-                  label="Date of Birth"
+                  label="Date of birth"
                   name="dob"
                   type="date"
                   value={teacher.dob}
                   onChange={handleChange}
                 />
-
                 <Select
-                  label="Blood Group"
+                  label="Blood group"
                   name="bloodGroup"
                   value={teacher.bloodGroup}
                   onChange={handleChange}
                   options={[
-                    {
-                      value: "",
-                      label: "Select Blood Group",
-                    },
+                    { value: "", label: "Select blood group" },
                     ...BLOOD_GROUPS.map((group) => ({
                       value: group,
                       label: group,
                     })),
                   ]}
                 />
-
                 <Field
-                  label="CNIC / National ID *"
+                  label="CNIC / National ID"
                   name="cnic"
                   value={teacher.cnic}
                   onChange={handleChange}
                   placeholder="xxxxx-xxxxxxx-x"
                   required
                 />
-
                 <Field
                   label="Phone"
                   name="phone"
@@ -450,7 +397,6 @@ export default function EmployeeForm() {
                   onChange={handleChange}
                   placeholder="+92 300 1234567"
                 />
-
                 <Field
                   label="Nationality"
                   name="nationality"
@@ -458,35 +404,29 @@ export default function EmployeeForm() {
                   onChange={handleChange}
                   placeholder="Pakistani"
                 />
-
                 <Select
                   label="Religion"
                   name="religion"
                   value={teacher.religion}
                   onChange={handleChange}
                   options={[
-                    {
-                      value: "",
-                      label: "Select Religion",
-                    },
+                    { value: "", label: "Select religion" },
                     ...RELIGIONS.map((religion) => ({
                       value: religion,
                       label: religion,
                     })),
                   ]}
                 />
-
-                <div className="md:col-span-2 xl:col-span-3">
-                  <label className="block mb-2 text-sm font-medium text-slate-700">
+                <div className="sm:col-span-2 xl:col-span-3">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-500">
                     Address
                   </label>
-
                   <textarea
                     name="address"
                     rows={2}
                     value={teacher.address}
                     onChange={handleChange}
-                    className={`${inputClass} resize-none`}
+                    className={`${inputClass} h-auto resize-none py-2.5`}
                     placeholder="Home address"
                   />
                 </div>
@@ -494,33 +434,42 @@ export default function EmployeeForm() {
             </div>
           </Section>
 
-          {/* Employment Details */}
           <Section
-            title="Employment Details"
+            title="Employment details"
             subtitle="Role, salary, and joining information"
-            icon={<FaBriefcase className="text-blue-600" />}
+            icon={<FaBriefcase className="text-sky-600" />}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               <Select
-                label="Designation *"
+                label="Designation"
                 name="designation"
-                value={teacher.designation}
+                value={lockedDesignation ?? teacher.designation}
                 onChange={handleChange}
-                options={CREATABLE_DESIGNATIONS.map((designation) => ({
-                  value: designation,
-                  label: DESIGNATION_LABELS[designation],
-                }))}
+                disabled={Boolean(lockedDesignation)}
+                required
+                options={
+                  lockedDesignation
+                    ? [
+                        {
+                          value: lockedDesignation,
+                          label: DESIGNATION_LABELS[lockedDesignation],
+                        },
+                      ]
+                    : CREATABLE_DESIGNATIONS.map((designation) => ({
+                        value: designation,
+                        label: DESIGNATION_LABELS[designation],
+                      }))
+                }
               />
-
               <Field
-                label="Salary (PKR) *"
+                label="Salary (PKR)"
                 name="salary"
                 type="number"
                 value={teacher.salary}
                 onChange={handleChange}
                 placeholder="e.g. 45000"
+                required
               />
-
               <Field
                 label="Experience (years)"
                 name="experience"
@@ -529,26 +478,23 @@ export default function EmployeeForm() {
                 onChange={handleChange}
                 placeholder="e.g. 5"
               />
-
               <Field
-                label="Joining Date *"
+                label="Joining date"
                 name="joiningDate"
                 type="date"
                 value={teacher.joiningDate}
                 onChange={handleChange}
+                required
               />
             </div>
           </Section>
 
-          {/* Education */}
           <Section
             title="Education"
             subtitle="Qualification and academic background"
-            icon={
-              <FaGraduationCap className="text-blue-600" />
-            }
+            icon={<FaGraduationCap className="text-sky-600" />}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               <Field
                 label="Qualification"
                 name="qualification"
@@ -556,7 +502,6 @@ export default function EmployeeForm() {
                 onChange={handleChange}
                 placeholder="e.g. B.Ed, M.A"
               />
-
               <Field
                 label="University"
                 name="university"
@@ -564,16 +509,14 @@ export default function EmployeeForm() {
                 onChange={handleChange}
                 placeholder="University name"
               />
-
               <Field
-                label="Passing Year"
+                label="Passing year"
                 name="passingYear"
                 type="number"
                 value={teacher.passingYear}
                 onChange={handleChange}
                 placeholder="e.g. 2020"
               />
-
               <Field
                 label="Certifications"
                 name="certifications"
@@ -584,25 +527,20 @@ export default function EmployeeForm() {
             </div>
           </Section>
 
-          {/* Buttons */}
-          <div className="flex flex-col-reverse justify-end gap-2 pt-2 sm:flex-row sm:gap-3">
+          <div className="flex flex-col-reverse justify-end gap-2 pt-1 sm:flex-row sm:gap-3">
             <button
               type="button"
-              onClick={() => {
-                setTeacher(EMPTY_FORM);
-                setPhotoPreview(null);
-              }}
-              className="px-6 py-3 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-white transition"
+              onClick={resetForm}
+              className="h-11 cursor-pointer rounded-xl border border-slate-200 px-6 text-sm font-medium text-slate-700 transition hover:bg-white"
             >
               Reset
             </button>
-
             <button
               type="submit"
               disabled={isLoading}
-              className="min-h-11 w-full rounded-xl bg-blue-600 px-8 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              className="h-11 cursor-pointer rounded-xl bg-sky-600 px-6 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
             >
-              {isLoading ? "Saving..." : "Save Employee"}
+              {isLoading ? "Saving..." : saveLabel}
             </button>
           </div>
         </form>
@@ -623,27 +561,20 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur sm:rounded-3xl sm:p-6 md:p-8">
-      <div className="mb-5 flex items-start gap-3">
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-4 flex items-start gap-3">
         {icon && (
-          <div className="mt-0.5 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+          <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50">
             {icon}
           </div>
         )}
-
         <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            {title}
-          </h2>
-
+          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
           {subtitle && (
-            <p className="text-sm text-slate-500 mt-0.5">
-              {subtitle}
-            </p>
+            <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
           )}
         </div>
       </div>
-
       {children}
     </section>
   );
@@ -656,7 +587,7 @@ function Field({
   onChange,
   type = "text",
   placeholder,
-  required = false,
+  required,
 }: {
   label: string;
   name: string;
@@ -672,17 +603,16 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block mb-2 text-sm font-medium text-slate-700">
+      <label className="mb-1.5 block text-xs font-medium text-slate-500">
         {label}
+        {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
-
       <input
         type={type}
         name={name}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        required={required}
         className={inputClass}
       />
     </div>
@@ -695,6 +625,8 @@ function Select({
   value,
   onChange,
   options,
+  disabled,
+  required,
 }: {
   label: string;
   name: string;
@@ -704,28 +636,25 @@ function Select({
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >
   ) => void;
-  options: {
-    value: string;
-    label: string;
-  }[];
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  required?: boolean;
 }) {
   return (
     <div>
-      <label className="block mb-2 text-sm font-medium text-slate-700">
+      <label className="mb-1.5 block text-xs font-medium text-slate-500">
         {label}
+        {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
-
       <select
         name={name}
         value={value}
         onChange={onChange}
-        className={inputClass}
+        disabled={disabled}
+        className={`${inputClass} cursor-pointer`}
       >
         {options.map((option) => (
-          <option
-            key={`${option.value}-${option.label}`}
-            value={option.value}
-          >
+          <option key={`${option.value}-${option.label}`} value={option.value}>
             {option.label}
           </option>
         ))}
