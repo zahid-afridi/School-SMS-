@@ -384,7 +384,7 @@ export const getStudentAttendanceReport = async (req: Request, res: Response) =>
       status: true,
       studentId: true,
       student: {
-        select: { id: true, name: true, registrationNo: true },
+        select: { id: true, name: true, registrationNo: true, photoUrl: true },
       },
       sheet: {
         select: {
@@ -396,7 +396,7 @@ export const getStudentAttendanceReport = async (req: Request, res: Response) =>
   });
 
   type Agg = {
-    student: { id: string; name: string; registrationNo: string };
+    student: { id: string; name: string; registrationNo: string; photoUrl?: string | null };
     present: number;
     leave: number;
     absent: number;
