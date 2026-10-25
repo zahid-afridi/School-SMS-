@@ -102,6 +102,7 @@ type Props = {
   onCardDataChange?: (data: IdCardData) => void;
   showBack?: boolean;
   onPrintOne?: () => void;
+  onBack?: () => void;
 };
 
 export default function StudentIdCard({
@@ -110,6 +111,7 @@ export default function StudentIdCard({
   onCardDataChange,
   showBack = true,
   onPrintOne,
+  onBack,
 }: Props) {
   const { data: school } = useGetMySchoolQuery();
   const schoolLogo = resolvePhoto(school?.logoUrl);
@@ -271,29 +273,40 @@ export default function StudentIdCard({
       <div className="lg:col-span-7">
         <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-5 sm:p-8">
           <div className="mb-4 flex items-center justify-between print:hidden">
-            <div className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
-              <button
-                type="button"
-                onClick={() => setSide("front")}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  side === "front"
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Front
-              </button>
-              <button
-                type="button"
-                onClick={() => setSide("back")}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                  side === "back"
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Back
-              </button>
+            <div className="flex items-center gap-2">
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 transition"
+                >
+                  ← Back
+                </button>
+              )}
+              <div className="flex gap-1 rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setSide("front")}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    side === "front"
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  Front
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSide("back")}
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    side === "back"
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  Back
+                </button>
+              </div>
             </div>
             <button
               type="button"
