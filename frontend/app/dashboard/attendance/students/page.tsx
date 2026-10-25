@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaCalendarAlt, FaCheck, FaEdit, FaBarcode } from "react-icons/fa";
+import { FaCalendarAlt, FaCheck } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
 
@@ -20,7 +20,6 @@ export default function StudentsAttendanceSelectPage() {
   const [date, setDate] = useState(todayKey());
   const [classId, setClassId] = useState("");
   const [sectionId, setSectionId] = useState("");
-  const [tab, setTab] = useState<"manual" | "card">("manual");
 
   const selectedClass = useMemo(
     () => classes.find((c) => c.id === classId) ?? null,
@@ -53,35 +52,7 @@ export default function StudentsAttendanceSelectPage() {
         </div>
 
         <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="flex border-b border-slate-100">
-            <button
-              type="button"
-              onClick={() => setTab("manual")}
-              className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold transition ${
-                tab === "manual"
-                  ? "text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/40"
-                  : "text-slate-400 hover:text-slate-600"
-              }`}
-            >
-              <FaEdit /> Manual Attendance
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                toast("Card scanning will be available soon", { icon: "ℹ️" })
-              }
-              className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold transition ${
-                tab === "card"
-                  ? "text-indigo-600 border-b-2 border-indigo-600"
-                  : "text-slate-400 hover:text-slate-600"
-              }`}
-            >
-              <FaBarcode /> Card Scanning
-            </button>
-          </div>
-
-          {tab === "manual" && (
-            <form onSubmit={handleSubmit} className="p-6 md:p-10">
+          <form onSubmit={handleSubmit} className="p-6 md:p-10">
               <div className="flex items-center gap-3 mb-6">
                 <span className="w-7 h-7 rounded-full bg-indigo-700 text-white text-sm font-bold flex items-center justify-center">
                   1
@@ -158,7 +129,6 @@ export default function StudentsAttendanceSelectPage() {
                 </button>
               </div>
             </form>
-          )}
         </div>
       </div>
     </div>

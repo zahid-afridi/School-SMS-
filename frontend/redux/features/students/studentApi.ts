@@ -49,6 +49,13 @@ export const studentApi = rootApi.injectEndpoints({
       providesTags: ["Students"],
     }),
 
+    getNextRegistrationNo: builder.query<{ nextRegistrationNo: string }, void>({
+      query: () => "/student/next-registration-no",
+      transformResponse: (res: { data: { nextRegistrationNo: string } }) =>
+        res.data,
+      providesTags: ["Students"],
+    }),
+
     getStudentById: builder.query<Student, string>({
       query: (id) => `/student/get/${id}`,
       transformResponse: (res: StudentResponse) => res.data,
@@ -125,6 +132,7 @@ export const studentApi = rootApi.injectEndpoints({
 
 export const {
   useGetAllStudentsQuery,
+  useGetNextRegistrationNoQuery,
   useGetStudentByIdQuery,
   useSearchParentsQuery,
   useLazySearchParentsQuery,

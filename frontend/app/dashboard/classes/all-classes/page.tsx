@@ -280,9 +280,12 @@ export default function AllClassesPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Monthly Fee (PKR)
+                <label className="block text-sm font-semibold text-gray-700 mb-0.5">
+                  Monthly Base Tuition (PKR)
                 </label>
+                <p className="text-[11px] text-gray-500 mb-1.5">
+                  Base tuition used for fee invoice generation.
+                </p>
                 <input
                   type="number"
                   value={editForm.montlyFee}

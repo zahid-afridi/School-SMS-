@@ -14,7 +14,7 @@ import {
   CursiveSignatureSvg,
   PunchHoleNotch,
 } from "./IdCardSvgAssets";
-import { FaCamera, FaUpload, FaTint } from "react-icons/fa";
+import { FaCamera, FaUpload } from "react-icons/fa";
 
 interface Props {
   data: IdCardData;
@@ -76,7 +76,25 @@ export default function IdCardFrontFace({
     );
   }
 
-  // Fallback / Executive Modern Front
+  if (
+    data.template === "midnight" ||
+    data.template === "emerald" ||
+    data.template === "crimson" ||
+    data.template === "clean"
+  ) {
+    return (
+      <PremiumBandFront
+        data={data}
+        onChangeField={onChangeField}
+        isEditing={isEditing}
+        photoInputRef={photoInputRef}
+        logoInputRef={logoInputRef}
+        handlePhotoSelect={handlePhotoSelect}
+        handleLogoSelect={handleLogoSelect}
+      />
+    );
+  }
+
   return (
     <ExecutiveModernFront
       data={data}
@@ -115,7 +133,11 @@ function BlueWavesFront({
   return (
     <article
       className="student-id-card-face relative aspect-[85.6/54] w-full max-w-[420px] select-none overflow-hidden rounded-[16px] border border-slate-200/90 bg-white shadow-[0_16px_36px_-12px_rgba(14,37,77,0.38)] transition-all print:max-w-[85.6mm] print:rounded-[3mm] print:border print:border-slate-300 print:shadow-none"
-      style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
+      style={{
+        fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
+      }}
       aria-label="Student ID Card Front (Blue Waves)"
     >
       {/* Hidden file inputs for quick on-card click to upload */}
@@ -171,10 +193,10 @@ function BlueWavesFront({
 
           <div className="mt-0.5 flex flex-col items-center leading-tight">
             <h2 className="text-[12px] font-black uppercase tracking-[0.2em] text-[#0c2247] sm:text-[13.5px]">
-              {data.schoolName || "GINYARD"}
+              {data.schoolName || "School Name"}
             </h2>
             <p className="text-[8px] font-bold uppercase tracking-[0.22em] text-[#0c2247]/90 sm:text-[8.5px]">
-              {data.schoolSubtitle || "INTERNATIONAL CO."}
+              {data.schoolSubtitle || "Student Identity Pass"}
             </p>
           </div>
         </div>
@@ -290,19 +312,12 @@ function BlueWavesFront({
               )}
 
               {/* Hover upload overlay */}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100 print:hidden">
                 <span className="flex items-center gap-1 text-[9px] font-bold text-white">
                   <FaUpload size={10} /> Change
                 </span>
               </div>
             </div>
-
-            {/* Blood group chip if available */}
-            {data.bloodGroup && (
-              <span className="absolute -bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[7.5px] font-black uppercase text-white shadow">
-                <FaTint size={6} /> {data.bloodGroup}
-              </span>
-            )}
           </div>
         </div>
       </div>
@@ -543,6 +558,368 @@ function GoldGeometricFront({
         </div>
       </div>
     </article>
+  );
+}
+
+type PremiumPalette = {
+  bar: string;
+  ink: string;
+  muted: string;
+  photoBorder: string;
+  badgeBg: string;
+  badgeText: string;
+  sidePanel?: string;
+};
+
+function paletteFor(template: IdCardData["template"]): PremiumPalette {
+  switch (template) {
+    case "midnight":
+      return {
+        bar: "linear-gradient(135deg,#0f172a 0%,#312e81 55%,#6366f1 100%)",
+        ink: "#0f172a",
+        muted: "#64748b",
+        photoBorder: "#6366f1",
+        badgeBg: "#e0e7ff",
+        badgeText: "#3730a3",
+        sidePanel: "#0f172a",
+      };
+    case "emerald":
+      return {
+        bar: "linear-gradient(135deg,#064e3b 0%,#059669 60%,#34d399 100%)",
+        ink: "#064e3b",
+        muted: "#64748b",
+        photoBorder: "#059669",
+        badgeBg: "#d1fae5",
+        badgeText: "#065f46",
+        sidePanel: "#064e3b",
+      };
+    case "crimson":
+      return {
+        bar: "linear-gradient(135deg,#7f1d1d 0%,#b91c1c 55%,#f87171 100%)",
+        ink: "#7f1d1d",
+        muted: "#78716c",
+        photoBorder: "#b91c1c",
+        badgeBg: "#fee2e2",
+        badgeText: "#991b1b",
+        sidePanel: "#7f1d1d",
+      };
+    default:
+      return {
+        bar: "linear-gradient(90deg,#1e293b,#64748b)",
+        ink: "#1e293b",
+        muted: "#64748b",
+        photoBorder: "#334155",
+        badgeBg: "#f1f5f9",
+        badgeText: "#334155",
+      };
+  }
+}
+
+/** Premium band layouts: Midnight / Emerald / Crimson / Modern */
+function PremiumBandFront({
+  data,
+  onChangeField,
+  isEditing,
+  photoInputRef,
+  logoInputRef,
+  handlePhotoSelect,
+  handleLogoSelect,
+}: {
+  data: IdCardData;
+  onChangeField?: <K extends keyof IdCardData>(
+    field: K,
+    value: IdCardData[K]
+  ) => void;
+  isEditing: boolean;
+  photoInputRef: React.RefObject<HTMLInputElement | null>;
+  logoInputRef: React.RefObject<HTMLInputElement | null>;
+  handlePhotoSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleLogoSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const p = paletteFor(data.template);
+  const isLeft = data.photoPosition === "left";
+  const isDarkSide =
+    data.template === "midnight" ||
+    data.template === "emerald" ||
+    data.template === "crimson";
+
+  return (
+    <article
+      className="student-id-card-face relative aspect-[85.6/54] w-full max-w-[420px] select-none overflow-hidden rounded-[14px] border border-slate-200 bg-white text-slate-900 shadow-xl transition-all print:max-w-[85.6mm] print:rounded-[3mm] print:border print:border-slate-300 print:shadow-none"
+      style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
+    >
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handlePhotoSelect}
+      />
+      <input
+        ref={logoInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleLogoSelect}
+      />
+
+      <div className="flex h-full">
+        {isDarkSide && (
+          <div
+            className={`relative w-[28%] shrink-0 ${isLeft ? "order-2" : "order-1"}`}
+            style={{ background: p.sidePanel }}
+          >
+            <div
+              className="absolute inset-0 opacity-30"
+              style={{
+                background:
+                  "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.35), transparent 55%)",
+              }}
+            />
+            <div className="relative flex h-full flex-col items-center justify-between px-2 py-3">
+              <div
+                className="cursor-pointer"
+                onClick={() => logoInputRef.current?.click()}
+              >
+                {data.schoolLogoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={data.schoolLogoUrl}
+                    alt=""
+                    className="h-8 w-8 rounded-lg object-contain ring-1 ring-white/40"
+                  />
+                ) : (
+                  <WingLogoSvg className="h-7 w-7 text-white" />
+                )}
+              </div>
+              <div
+                className="cursor-pointer overflow-hidden rounded-xl shadow-lg ring-2 ring-white/80"
+                style={{ width: "78%", aspectRatio: "3/4" }}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                {data.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={data.photoUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-white/10 text-[8px] font-semibold text-white/80">
+                    Photo
+                  </div>
+                )}
+              </div>
+              <p className="text-center text-[7px] font-semibold uppercase tracking-widest text-white/70">
+                {data.academicSession || "Session"}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div
+          className={`flex min-w-0 flex-1 flex-col ${
+            isDarkSide ? (isLeft ? "order-1" : "order-2") : ""
+          }`}
+        >
+          <div className="h-2 w-full" style={{ background: p.bar }} />
+          <div className="flex flex-1 flex-col p-[4%] print:p-[3mm]">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5">
+              {!isDarkSide ? (
+                <div
+                  className="flex cursor-pointer items-center gap-2"
+                  onClick={() => logoInputRef.current?.click()}
+                >
+                  {data.schoolLogoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={data.schoolLogoUrl}
+                      alt=""
+                      className="h-8 w-8 object-contain"
+                    />
+                  ) : (
+                    <WingLogoSvg className="h-7 w-7 text-slate-800" />
+                  )}
+                  <div>
+                    <h2
+                      className="text-[10px] font-bold uppercase tracking-tight"
+                      style={{ color: p.ink }}
+                    >
+                      {data.schoolName}
+                    </h2>
+                    <p className="text-[8px]" style={{ color: p.muted }}>
+                      {data.schoolSubtitle}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <h2
+                    className="text-[10px] font-bold uppercase tracking-tight"
+                    style={{ color: p.ink }}
+                  >
+                    {data.schoolName}
+                  </h2>
+                  <p className="text-[8px]" style={{ color: p.muted }}>
+                    {data.schoolSubtitle}
+                  </p>
+                </div>
+              )}
+              <span
+                className="rounded px-1.5 py-0.5 text-[7.5px] font-bold uppercase"
+                style={{ background: p.badgeBg, color: p.badgeText }}
+              >
+                ID Card
+              </span>
+            </div>
+
+            <div
+              className={`mt-2 flex flex-1 items-center gap-3 ${
+                !isDarkSide && isLeft ? "flex-row-reverse" : "flex-row"
+              }`}
+            >
+              <div className="min-w-0 flex-1 space-y-1 text-[9.5px]">
+                <PremiumRow
+                  label="Name"
+                  value={data.studentName}
+                  ink={p.ink}
+                  isEditing={isEditing}
+                  onChange={
+                    onChangeField
+                      ? (v) => onChangeField("studentName", v)
+                      : undefined
+                  }
+                />
+                <PremiumRow
+                  label="ID"
+                  value={data.studentId}
+                  ink={p.ink}
+                  isEditing={isEditing}
+                  onChange={
+                    onChangeField
+                      ? (v) => onChangeField("studentId", v)
+                      : undefined
+                  }
+                />
+                <PremiumRow
+                  label="Class"
+                  value={data.className}
+                  ink={p.ink}
+                  isEditing={isEditing}
+                  onChange={
+                    onChangeField
+                      ? (v) => onChangeField("className", v)
+                      : undefined
+                  }
+                />
+                <PremiumRow
+                  label="DOB"
+                  value={data.dateOfBirth}
+                  ink={p.ink}
+                  isEditing={isEditing}
+                  onChange={
+                    onChangeField
+                      ? (v) => onChangeField("dateOfBirth", v)
+                      : undefined
+                  }
+                />
+              </div>
+
+              {!isDarkSide && (
+                <div
+                  className="h-[4.6rem] w-14 cursor-pointer overflow-hidden rounded-lg bg-slate-100 shadow"
+                  style={{ border: `2px solid ${p.photoBorder}` }}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  {data.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={data.photoUrl}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-[8px] text-slate-400">
+                      Photo
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-auto flex items-end justify-between border-t border-slate-100 pt-1">
+              {data.showBarcode !== false ? (
+                <BarcodeSvg seed={data.studentId} className="h-3.5 w-28" />
+              ) : (
+                <span />
+              )}
+              {data.showSignature !== false && (
+                <div className="text-right">
+                  {data.principalSignatureUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={data.principalSignatureUrl}
+                      alt=""
+                      className="ml-auto h-3 w-auto max-w-[64px] object-contain"
+                    />
+                  ) : (
+                    <CursiveSignatureSvg className="ml-auto h-3 w-12 text-slate-700" />
+                  )}
+                  <p
+                    className="text-[6.5px] font-bold"
+                    style={{ color: p.ink }}
+                  >
+                    {data.principalName || "Principal"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {data.showPunchHole && <PunchHoleNotch position="corner" />}
+    </article>
+  );
+}
+
+function PremiumRow({
+  label,
+  value,
+  ink,
+  isEditing,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  ink: string;
+  isEditing?: boolean;
+  onChange?: (v: string) => void;
+}) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <span
+        className="w-[52px] shrink-0 text-[8px] font-extrabold uppercase tracking-wide"
+        style={{ color: ink }}
+      >
+        {label}
+      </span>
+      <span className="font-bold" style={{ color: ink }}>
+        :
+      </span>
+      {isEditing && onChange ? (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="min-w-0 flex-1 rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[9px] font-semibold outline-none"
+        />
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-[9.5px] font-semibold text-slate-800">
+          {value || "—"}
+        </span>
+      )}
+    </div>
   );
 }
 

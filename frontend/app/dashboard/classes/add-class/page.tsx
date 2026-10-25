@@ -118,9 +118,12 @@ export default function AddClassPage() {
 
           {/* Monthly Fee */}
           <div>
-            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-700 mb-2">
-              Monthly Fee (PKR) *
+            <label className="block text-sm font-semibold uppercase tracking-wide text-gray-700 mb-1">
+              Monthly Base Tuition (PKR) *
             </label>
+            <p className="text-xs text-gray-500 mb-2">
+              Base tuition charged per student on monthly fee bills.
+            </p>
             <input
               type="number"
               value={montlyFee}

@@ -1,0 +1,100 @@
+# Antigravity — keep agent context small & fast
+# (Same idea as .gitignore: do not index / scan these paths)
+
+# ── Dependencies (huge) ──────────────────────────────────────
+**/node_modules/
+node_modules/
+
+# ── Build / generated output ─────────────────────────────────
+**/.next/
+**/dist/
+**/build/
+**/out/
+**/coverage/
+**/.turbo/
+**/.cache/
+**/*.tsbuildinfo
+frontend/.next/
+frontend/tsconfig.tsbuildinfo
+backend/dist/
+desktop/dist/
+desktop/release/
+desktop/.bundle-stage/
+OpenWA/dist/
+OpenWA/dashboard/dist/
+
+# ── Desktop packaging binaries / zips ────────────────────────
+desktop/resources/app-payload.zip
+desktop/resources/node-runtime.zip
+desktop/resources/vc_redist.x64.exe
+desktop/resources/bundle-manifest.json
+desktop/resources/**/*.zip
+desktop/resources/**/*.exe
+
+# ── Local runtime data / DBs / uploads (not source) ──────────
+backend/data/
+desktop-data/
+OpenWA/data/
+OpenWA/logs/
+**/uploads/
+**/*.db
+**/*.db-journal
+**/*.sqlite
+**/*.sqlite3
+
+# ── Secrets / env ────────────────────────────────────────────
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env*.example
+OpenWA/.env
+backend/.env
+frontend/.env
+
+# ── Logs & OS junk ───────────────────────────────────────────
+**/*.log
+**/npm-debug.log*
+**/yarn-error.log*
+.DS_Store
+Thumbs.db
+**/desktop.ini
+
+# ── Git / IDE / agent stores (noise) ─────────────────────────
+.git/
+**/.git/
+.vscode/
+.idea/
+.agents/
+.cursor/
+**/agent-transcripts/
+**/terminals/
+
+# ── Lockfiles (huge diffs; source package.json is enough) ────
+**/package-lock.json
+**/yarn.lock
+**/pnpm-lock.yaml
+
+# ── Prisma generated clients (regenerated; prefer schema) ────
+backend/src/generated/
+backend/generated/
+
+# ── Docs / vendor noise inside OpenWA (optional skip) ────────
+OpenWA/node_modules/
+OpenWA/charts/
+OpenWA/docs/
+# Keep OpenWA/src if you edit WhatsApp gateway; skip bulky markdown
+OpenWA/CHANGELOG.md
+OpenWA/CODE_OF_CONDUCT.md
+OpenWA/CONTRIBUTING.md
+OpenWA/LICENSE
+OpenWA/SECURITY.md
+OpenWA/openapi.json
+
+# ── Misc large / irrelevant ──────────────────────────────────
+**/*.map
+**/*.min.js
+**/*.min.css
+**/public/**/*.mp4
+**/public/**/*.webm
+QA/**/*.png
+**/assets/image-*.png

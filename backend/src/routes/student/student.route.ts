@@ -4,6 +4,7 @@ import {
   bulkPromoteStudents,
   deleteStudent,
   getAllStudents,
+  getNextRegistrationNo,
   getPromotions,
   getStudentById,
   getStudentsByFamily,
@@ -32,6 +33,11 @@ StudentRouter.post(
 );
 
 StudentRouter.get("/get-all", auth("ADMIN"), asyncHandler(getAllStudents));
+StudentRouter.get(
+  "/next-registration-no",
+  auth("ADMIN"),
+  asyncHandler(getNextRegistrationNo)
+);
 StudentRouter.get("/promotions", auth("ADMIN"), asyncHandler(getPromotions));
 StudentRouter.get("/get/:id", auth("ADMIN"), asyncHandler(getStudentById));
 StudentRouter.get(

@@ -1142,7 +1142,9 @@ function AdjustParticularsModal({
         items,
       }).unwrap();
 
-      toast.success("Student fee particulars updated successfully");
+      toast.success(
+        "Saved rates for future bills. Open invoices remain unchanged."
+      );
       onSaved();
     } catch (err: unknown) {
       toast.error(
@@ -1158,10 +1160,10 @@ function AdjustParticularsModal({
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
           <div>
             <h3 className="font-bold text-base text-slate-900">
-              Adjust Fee Heads for {studentName}
+              Adjust Future Fee Heads
             </h3>
             <p className="text-xs text-slate-500">
-              Update custom monthly or one-time amounts for this specific student
+              For {studentName} · Updates future invoice rates. Existing invoices remain unchanged.
             </p>
           </div>
           <button
@@ -1175,6 +1177,13 @@ function AdjustParticularsModal({
 
         <form onSubmit={handleSave} className="flex flex-col flex-1 overflow-hidden">
           <div className="p-6 overflow-y-auto space-y-4 flex-1">
+            <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/70 text-xs text-amber-900 flex items-start gap-2">
+              <FaInfoCircle className="text-amber-600 shrink-0 mt-0.5 text-xs" />
+              <p>
+                <strong>Important:</strong> Changes made here update future invoice generation for this student. Already generated or open invoices retain their original amounts.
+              </p>
+            </div>
+
             {isLoading ? (
               <div className="py-12 flex justify-center">
                 <PageLoader compact label="Loading particulars..." />

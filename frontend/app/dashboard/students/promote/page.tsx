@@ -295,12 +295,13 @@ export default function Page() {
 
             <div>
               <label className="text-xs font-semibold text-slate-500">
-                FEE DISCOUNT (%)
+                TUITION CONCESSION (% OFF BASE TUITION)
               </label>
               <input
                 type="number"
                 value={feeDiscount}
                 onChange={(e) => setFeeDiscount(e.target.value)}
+                placeholder="e.g. 10"
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
               />
             </div>

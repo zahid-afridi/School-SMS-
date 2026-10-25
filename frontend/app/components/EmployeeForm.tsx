@@ -45,7 +45,6 @@ const EMPTY_FORM = {
   bloodGroup: "",
   cnic: "",
   phone: "",
-  nationality: "Pakistani",
   religion: "",
   address: "",
   designation: "TEACHER" as EmployeeDesignation | string,
@@ -53,9 +52,6 @@ const EMPTY_FORM = {
   experience: "",
   joiningDate: todayKey(),
   qualification: "",
-  university: "",
-  passingYear: "",
-  certifications: "",
   photo: null as File | null,
 };
 
@@ -397,13 +393,6 @@ export default function EmployeeForm({
                   onChange={handleChange}
                   placeholder="+92 300 1234567"
                 />
-                <Field
-                  label="Nationality"
-                  name="nationality"
-                  value={teacher.nationality}
-                  onChange={handleChange}
-                  placeholder="Pakistani"
-                />
                 <Select
                   label="Religion"
                   name="religion"
@@ -494,35 +483,13 @@ export default function EmployeeForm({
             subtitle="Qualification and academic background"
             icon={<FaGraduationCap className="text-sky-600" />}
           >
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Field
-                label="Qualification"
+                label="Qualification / Degree"
                 name="qualification"
                 value={teacher.qualification}
                 onChange={handleChange}
-                placeholder="e.g. B.Ed, M.A"
-              />
-              <Field
-                label="University"
-                name="university"
-                value={teacher.university}
-                onChange={handleChange}
-                placeholder="University name"
-              />
-              <Field
-                label="Passing year"
-                name="passingYear"
-                type="number"
-                value={teacher.passingYear}
-                onChange={handleChange}
-                placeholder="e.g. 2020"
-              />
-              <Field
-                label="Certifications"
-                name="certifications"
-                value={teacher.certifications}
-                onChange={handleChange}
-                placeholder="Any extra certifications"
+                placeholder="e.g. B.Ed, M.A, M.Sc, Matric"
               />
             </div>
           </Section>

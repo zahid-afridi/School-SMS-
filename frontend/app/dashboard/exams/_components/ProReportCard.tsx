@@ -514,7 +514,7 @@ export default function ProReportCard({
       quarterly: ["A", "A", "A", "A+"],
       average: ["89%", "91%", "89%", "93%"],
     });
-    toast.success("Pre-filled realistic 4-term marks!");
+    toast.success("Loaded demo marks for design preview (not saved)");
   };
 
   const handleAddSubject = () => {

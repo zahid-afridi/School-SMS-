@@ -41,10 +41,6 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
           href: "/dashboard/settings/institute-profile",
         },
         {
-          name: "Fees Structure",
-          href: "/dashboard/settings/fees-structure",
-        },
-        {
           name: "Document Design",
           href: "/dashboard/settings/document-design",
         },

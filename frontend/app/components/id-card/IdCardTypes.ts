@@ -2,6 +2,8 @@ export type IdCardTemplate =
   | "blue-waves"
   | "gold-geometric"
   | "midnight"
+  | "emerald"
+  | "crimson"
   | "clean";
 
 export type PhotoPosition = "left" | "right";
@@ -56,102 +58,68 @@ export interface IdCardData {
   qrCodeText: string;
 }
 
-/** Sample 1: Matches Donna Stroupe - Ginyard International Co. (Image 1) */
-export const DONNA_STROUPE_SAMPLE: IdCardData = {
-  template: "blue-waves",
-  photoPosition: "right",
-  photoShape: "squircle",
-  showPunchHole: true,
-  showBarcode: true,
-  showSignature: false,
-  showWatermark: false,
+export function createDefaultIdCardData(school?: {
+  name?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  logoUrl?: string | null;
+} | null): IdCardData {
+  const schoolName = school?.name?.trim() || "School Name";
+  const campus = school?.address ? school.address.split(",")[0]?.trim() : "Main Campus";
 
-  schoolName: "GINYARD",
-  schoolSubtitle: "INTERNATIONAL CO.",
-  schoolLogoUrl: null,
-  cardTitle: "STUDENT CARD",
+  return {
+    template: "blue-waves",
+    photoPosition: "right",
+    photoShape: "squircle",
+    showPunchHole: true,
+    showBarcode: true,
+    showSignature: true,
+    showWatermark: true,
 
-  studentName: "DONNA STROUPE",
-  studentId: "123-456-7890",
-  dateOfBirth: "2000/11/12",
-  homeAddress: "123 Anywhere St., Any City",
-  className: "Grade 10",
-  rollNo: "18",
-  bloodGroup: "O+",
-  phone: "+1 234 567 890",
-  academicSession: "2024-2025",
-  photoUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=80",
+    schoolName,
+    schoolSubtitle: campus || "Excellence in Education",
+    schoolLogoUrl: school?.logoUrl || null,
+    cardTitle: "STUDENT IDENTITY CARD",
 
-  principalName: "Donna Reynolds",
-  principalSignatureText: "Principal",
-  principalSignatureUrl: null,
+    studentName: "Student Full Name",
+    studentId: "REG-2026-001",
+    dateOfBirth: "15/03/2012",
+    homeAddress: school?.address || "City Campus, Pakistan",
+    className: "Class 6 - Rose",
+    rollNo: "12",
+    bloodGroup: "B+",
+    phone: school?.phone || "+92 300 1234567",
+    academicSession: "2025-2026",
+    photoUrl: null,
 
-  backTitle: "CARD HOLDER INSTRUCTIONS",
-  backSubtitle: "Official Student Identity Pass",
-  rules: [
-    "This card remains the property of the institution and is non-transferable.",
-    "Must be presented at all times upon entering school campus and exam halls.",
-    "Report loss or theft immediately to the student affairs office.",
-    "If found, please drop in the nearest mailbox or return to the address below.",
-  ],
-  emergencyContactName: "Guardian / Father",
-  emergencyPhone: "+1 234 567 890",
-  issueDate: "12/09/2024",
-  expiryDate: "30/06/2026",
-  schoolAddress: "123 Education Boulevard, Capital City",
-  schoolPhone: "+1 800 555 0199",
-  schoolEmail: "info@ginyard.edu",
-  schoolWebsite: "www.ginyard.edu",
-  showQrCode: true,
-  qrCodeText: "ID:123-456-7890|DONNA STROUPE|GINYARD",
-};
+    principalName: "Principal",
+    principalSignatureText: "Authorized Signature",
+    principalSignatureUrl: null,
 
-/** Sample 2: Matches Morgan Maxwell - Highlands State School (Image 2) */
+    backTitle: "EMERGENCY & RETURN",
+    backSubtitle: "Official student identity card",
+    rules: [
+      "Property of the school · Non-transferable · Carry on campus at all times.",
+      "If found, please return to the school office at the address below.",
+    ],
+    emergencyContactName: "Parent / Guardian",
+    emergencyPhone: school?.phone || "+92 300 1234567",
+    issueDate: "01/09/2025",
+    expiryDate: "30/06/2026",
+    schoolAddress: school?.address || "Main Campus, Pakistan",
+    schoolPhone: school?.phone || "+92 300 1234567",
+    schoolEmail: school?.email || "info@school.edu.pk",
+    schoolWebsite: "",
+    showQrCode: true,
+    qrCodeText: `ID:REG-2026-001|STUDENT|${schoolName}`,
+  };
+}
+
+/** Legacy alias for backwards compatibility */
+export const DONNA_STROUPE_SAMPLE: IdCardData = createDefaultIdCardData();
 export const MORGAN_MAXWELL_SAMPLE: IdCardData = {
+  ...createDefaultIdCardData(),
   template: "gold-geometric",
-  photoPosition: "right",
   photoShape: "circle",
-  showPunchHole: false,
-  showBarcode: true,
-  showSignature: true,
-  showWatermark: true,
-
-  schoolName: "HIGHLANDS STATE",
-  schoolSubtitle: "SCHOOL",
-  schoolLogoUrl: null,
-  cardTitle: "STUDENT CARD",
-
-  studentName: "Morgan Maxwell",
-  studentId: "123-456-0987",
-  dateOfBirth: "10/12/2003",
-  homeAddress: "123 Anywhere St, . Any City",
-  className: "Grade 12-A",
-  rollNo: "24",
-  bloodGroup: "B+",
-  phone: "+1 345 678 901",
-  academicSession: "2024-2025",
-  photoUrl: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=500&auto=format&fit=crop&q=80",
-
-  principalName: "Principal Name",
-  principalSignatureText: "Signature",
-  principalSignatureUrl: null,
-
-  backTitle: "TERMS & CONDITIONS",
-  backSubtitle: "Highlands State School Cardholder Pass",
-  rules: [
-    "This card certifies that the named holder is a bonafide student of this school.",
-    "The card must be worn visibly while on campus and during official events.",
-    "Misuse or unauthorized duplication of this credential is strictly prohibited.",
-    "If found, please return to Highlands State School administrative desk.",
-  ],
-  emergencyContactName: "Parent / Guardian",
-  emergencyPhone: "+1 345 678 901",
-  issueDate: "01/09/2024",
-  expiryDate: "30/06/2025",
-  schoolAddress: "456 Academy Parkway, Highlands District",
-  schoolPhone: "+1 888 234 5678",
-  schoolEmail: "office@highlands-state.edu",
-  schoolWebsite: "www.highlands-state.edu",
-  showQrCode: true,
-  qrCodeText: "ID:123-456-0987|Morgan Maxwell|HIGHLANDS",
 };

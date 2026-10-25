@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import PageLoader from "@/app/components/PageLoader";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
@@ -453,12 +454,36 @@ export default function FeesStructureSettingsPage() {
               ) : (
                 <div className="space-y-4">
                   {/* Scope Info Callout */}
+                  {scope === "ALL_STUDENTS" && (
+                    <div className="p-3.5 rounded-xl bg-sky-50/80 border border-sky-100 text-xs text-sky-900 flex items-start gap-2.5">
+                      <FaInfoCircle className="text-sky-600 shrink-0 mt-0.5 text-sm" />
+                      <div>
+                        <p className="font-semibold text-sky-950">
+                          School-wide Extra Particulars
+                        </p>
+                        <p className="text-sky-800 text-[11px] mt-0.5 leading-relaxed">
+                          Base monthly tuition is configured per class in <strong>Class Settings</strong>. The fee particulars below (Exam, Computer, Sports, Lab, etc.) apply school-wide unless overridden for a specific class or student.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {data.class && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600">
-                      <p>
-                        Base tuition for {data.class.className} is <strong>PKR {data.class.montlyFee.toLocaleString()}</strong> (from class settings).
-                        Particulars below are billed in addition to tuition.
-                      </p>
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div>
+                        <p className="font-semibold text-slate-900">
+                          Base Tuition: PKR {data.class.montlyFee.toLocaleString()} / month
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Base tuition for {data.class.className} is managed in Class settings. Particulars below are billed in addition to tuition.
+                        </p>
+                      </div>
+                      <Link
+                        href="/dashboard/classes/all-classes"
+                        className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-sky-700 border border-slate-200 shadow-2xs hover:bg-slate-50 hover:text-sky-800 transition"
+                      >
+                        Edit Class Tuition →
+                      </Link>
                     </div>
                   )}
 
@@ -482,6 +507,11 @@ export default function FeesStructureSettingsPage() {
                               {item.key}
                               {item.billingCycle === "ONCE" ? " · Once" : " · Every month"}
                             </span>
+                            {item.key === "FINE" && (
+                              <span className="mt-1 block text-[10px] text-amber-700 bg-amber-50 rounded px-1.5 py-0.5 border border-amber-200/60 font-sans">
+                                Late fee applied on overdue bills via Dues, not monthly billing
+                              </span>
+                            )}
                           </div>
 
                           {!item.isEditable ? (

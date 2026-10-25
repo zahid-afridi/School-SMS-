@@ -16,6 +16,7 @@ import {
 } from "react-icons/fa";
 import {
   useAddStudentMutation,
+  useGetNextRegistrationNoQuery,
   useLazySearchParentsQuery,
 } from "@/redux/features/students/studentApi";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
@@ -95,6 +96,17 @@ export default function Page() {
     useGetAllClassesQuery();
   const [searchParents, { data: searchResults = [], isFetching: isSearching }] =
     useLazySearchParentsQuery();
+  const { data: nextRegData, isFetching: loadingNextReg, refetch: refetchNextReg } =
+    useGetNextRegistrationNoQuery();
+
+  useEffect(() => {
+    if (nextRegData?.nextRegistrationNo) {
+      setForm((prev) => ({
+        ...prev,
+        registrationNo: nextRegData.nextRegistrationNo,
+      }));
+    }
+  }, [nextRegData?.nextRegistrationNo]);
 
   const selectedClass = useMemo(
     () => classes.find((c) => c.id === form.classId) ?? null,
@@ -153,7 +165,8 @@ export default function Page() {
   };
 
   const validate = (): string | null => {
-    if (!form.registrationNo.trim()) return "Registration number is required";
+    const regNo = (form.registrationNo || nextRegData?.nextRegistrationNo || "1").trim();
+    if (!regNo) return "Registration number is required";
     if (!form.name.trim()) return "Student name is required";
     if (!form.admissionDate) return "Admission date is required";
     if (!form.classId) return "Class is required";
@@ -171,13 +184,18 @@ export default function Page() {
   };
 
   const resetAll = () => {
-    setForm({ ...EMPTY_FORM, admissionDate: todayKey() });
+    setForm({
+      ...EMPTY_FORM,
+      admissionDate: todayKey(),
+      registrationNo: nextRegData?.nextRegistrationNo || "1",
+    });
     setPhotoPreview(null);
     setSelectedParents([]);
     setPrimaryParentId("");
     setParentSearch("");
     setCnicSearch("");
     setParentMode("new");
+    refetchNextReg();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -188,8 +206,14 @@ export default function Page() {
       return;
     }
 
+    const finalRegNo = (
+      form.registrationNo ||
+      nextRegData?.nextRegistrationNo ||
+      "1"
+    ).trim();
+
     const formData = new FormData();
-    formData.append("registrationNo", form.registrationNo.trim());
+    formData.append("registrationNo", finalRegNo);
     formData.append("name", form.name.trim());
     formData.append("admissionDate", form.admissionDate);
     formData.append("classId", form.classId);
@@ -331,14 +355,30 @@ export default function Page() {
               </label>
 
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-                <Field
-                  label="Registration No"
-                  name="registrationNo"
-                  value={form.registrationNo}
-                  onChange={handleChange}
-                  placeholder="e.g. 2026-0001"
-                  required
-                />
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-medium text-slate-500">
+                      Registration No <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="inline-flex items-center rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200/60">
+                      Auto-generated
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    name="registrationNo"
+                    value={
+                      loadingNextReg
+                        ? "Loading..."
+                        : form.registrationNo || nextRegData?.nextRegistrationNo || "1"
+                    }
+                    readOnly
+                    disabled
+                    aria-readonly="true"
+                    title="Auto-assigned sequentially by the database. Not editable."
+                    className={`${inputClass} bg-slate-100/80 text-slate-700 font-mono font-semibold cursor-not-allowed select-none border-slate-200`}
+                  />
+                </div>
                 <Field
                   label="Full name"
                   name="name"
@@ -523,11 +563,12 @@ export default function Page() {
                 onChange={handleChange}
               />
               <Field
-                label="Fee discount (%)"
+                label="Tuition discount (% off base tuition)"
                 name="feeDiscount"
                 type="number"
                 value={form.feeDiscount}
                 onChange={handleChange}
+                placeholder="e.g. 10"
               />
               <Field
                 label="Previous school"

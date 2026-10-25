@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { FaFileAlt, FaUsers, FaUser } from "react-icons/fa";
+import { FaFileAlt, FaUsers, FaUser, FaEye, FaEyeSlash } from "react-icons/fa";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
 import { useGetAllStudentsQuery } from "@/redux/features/students/studentApi";
 import {
@@ -68,6 +68,7 @@ export default function ResultCardPage() {
   const [card, setCard] = useState<ResultCardData | null>(null);
   const [sheet, setSheet] = useState<ResultSheetData | null>(null);
   const [classCards, setClassCards] = useState<ResultCardData[]>([]);
+  const [showSamplePreview, setShowSamplePreview] = useState(false);
 
   const { data: studentsData } = useGetAllStudentsQuery(
     { search: studentSearch || undefined, status: "ACTIVE", limit: 20 },
@@ -410,66 +411,106 @@ export default function ResultCardPage() {
 
           {!card && classCards.length === 0 && (
             <div className="space-y-4">
-              <div className="print:hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200/60 p-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white font-extrabold shadow-sm">
-                    ★
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Result Card Live Preview & Interactive Editor
-                    </h4>
-                    <p className="text-xs text-slate-600">
-                      Edit any student details, marks, and teacher remarks directly on the card below. When ready, generate for an exam student above.
-                    </p>
+              {!showSamplePreview ? (
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-12 text-center shadow-sm">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 mb-4 shadow-inner">
+                    <FaFileAlt className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-slate-800">
+                    No Result Card Generated Yet
+                  </h3>
+                  <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
+                    Select an exam and choose a student or class from the controls above, then click{" "}
+                    <strong className="text-slate-700">Generate</strong> to load official report cards.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowSamplePreview(true)}
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                  >
+                    <FaEye className="text-slate-500" />
+                    Preview Sample Design Template
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="print:hidden flex items-center justify-between rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-sky-50 border border-amber-200/70 p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white font-extrabold shadow-sm text-sm">
+                        ★
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-bold text-slate-900">
+                            Interactive Sample Template Preview
+                          </h4>
+                          <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            DEMO MODE — NOT OFFICIAL
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          This preview uses dummy marks for testing design layouts. Printing is disabled for sample cards to protect official records.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSamplePreview(false)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                    >
+                      <FaEyeSlash className="text-slate-500" />
+                      Close Sample Preview
+                    </button>
+                  </div>
+
+                  <div className="print:hidden">
+                    <ProReportCard
+                      sampleMode={true}
+                      card={{
+                        issuedAt: new Date().toISOString(),
+                        school: school
+                          ? {
+                              id: school.id,
+                              name: school.name || "School Name Goes Here",
+                              address: school.address,
+                              phone: school.phone,
+                              email: school.email,
+                              logoUrl: school.logoUrl,
+                            }
+                          : null,
+                        exam: {
+                          id: "",
+                          name: "Annual Examination",
+                          startDate: new Date().toISOString(),
+                          academicYear: "2025 - 2026",
+                        },
+                        student: {
+                          id: "sample-student",
+                          name: "Alexander James Bennett",
+                          registrationNo: "REG-2026-0842",
+                          className: "Grade 6",
+                          sectionName: "Rose",
+                          rollNo: "12",
+                          academicYear: "2025 - 2026",
+                        },
+                        lines: [],
+                        summary: {
+                          totalMax: 1100,
+                          totalObtained: 998,
+                          overallPercent: 90.7,
+                          grade: "A+",
+                          passedSubjects: 11,
+                          failedSubjects: 0,
+                          absentSubjects: 0,
+                          subjectCount: 11,
+                          overallStatus: "PASS",
+                        },
+                      }}
+                      onPrint={() => toast.error("Sample cards cannot be printed. Please generate for a real student.")}
+                    />
                   </div>
                 </div>
-              </div>
-
-              <ProReportCard
-                sampleMode={true}
-                card={{
-                  issuedAt: new Date().toISOString(),
-                  school: school
-                    ? {
-                        id: school.id,
-                        name: school.name || "School Name Goes Here",
-                        address: school.address,
-                        phone: school.phone,
-                        email: school.email,
-                        logoUrl: school.logoUrl,
-                      }
-                    : null,
-                  exam: {
-                    id: "",
-                    name: "Annual Examination",
-                    startDate: new Date().toISOString(),
-                    academicYear: "2025 - 2026",
-                  },
-                  student: {
-                    id: "sample-student",
-                    name: "Alexander James Bennett",
-                    registrationNo: "REG-2026-0842",
-                    className: "Grade 6",
-                    sectionName: "Rose",
-                    rollNo: "12",
-                    academicYear: "2025 - 2026",
-                  },
-                  lines: [],
-                  summary: {
-                    totalMax: 1100,
-                    totalObtained: 998,
-                    overallPercent: 90.7,
-                    grade: "A+",
-                    passedSubjects: 11,
-                    failedSubjects: 0,
-                    absentSubjects: 0,
-                    subjectCount: 11,
-                    overallStatus: "PASS",
-                  },
-                }}
-                onPrint={() => window.print()}
-              />
+              )}
             </div>
           )}
         </div>

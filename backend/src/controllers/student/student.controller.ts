@@ -292,6 +292,39 @@ function studentProfileData(body: Record<string, unknown>) {
   };
 }
 
+export async function computeNextRegistrationNo(schoolId: string): Promise<string> {
+  const students = await getPrisma().student.findMany({
+    where: { schoolId },
+    select: { registrationNo: true },
+  });
+
+  let maxNum = 0;
+  for (const s of students) {
+    const raw = String(s.registrationNo || "").trim();
+    if (/^\d+$/.test(raw)) {
+      const n = parseInt(raw, 10);
+      if (n > maxNum) maxNum = n;
+    } else {
+      const match = raw.match(/(\d+)$/);
+      if (match) {
+        const n = parseInt(match[1], 10);
+        if (n > maxNum && n < 1000000) maxNum = n;
+      }
+    }
+  }
+
+  return String(maxNum + 1);
+}
+
+export const getNextRegistrationNo = async (req: Request, res: Response) => {
+  const schoolId = requireSchoolId(req);
+  const nextRegistrationNo = await computeNextRegistrationNo(schoolId);
+  return res.status(HttpStatus.OK).json({
+    success: true,
+    data: { nextRegistrationNo },
+  });
+};
+
 export const AddStudent = async (req: Request, res: Response) => {
   const schoolId = requireSchoolId(req);
 
@@ -309,7 +342,6 @@ export const AddStudent = async (req: Request, res: Response) => {
   } = req.body;
 
   validateRequired(req.body, [
-    "registrationNo",
     "name",
     "admissionDate",
     "classId",
@@ -317,6 +349,11 @@ export const AddStudent = async (req: Request, res: Response) => {
   ]);
 
   const profile = studentProfileData(req.body);
+  if (!profile.registrationNo || !profile.registrationNo.trim()) {
+    profile.registrationNo = await computeNextRegistrationNo(schoolId);
+  } else {
+    profile.registrationNo = profile.registrationNo.trim();
+  }
   const parsedFeeDiscount = parseFeeDiscount(feeDiscount);
 
   const useExistingParents = parseBoolean(req.body.existing);
