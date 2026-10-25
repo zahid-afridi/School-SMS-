@@ -194,7 +194,7 @@ export default function StudentsAttendanceReportPage() {
                           {row.absent}
                         </td>
                         <td className="px-4 py-3 text-center font-medium text-slate-700">
-                          {row.totalDays}
+                          {row.total}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <span className={`inline-block rounded-lg border px-2.5 py-1 font-bold ${pctColor}`}>

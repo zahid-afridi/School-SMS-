@@ -56,7 +56,14 @@ export const attendanceApi = rootApi.injectEndpoints({
         to: string;
         studentCount: number;
         students: Array<{
-          student: { id: string; name: string; registrationNo: string };
+          student: {
+            id: string;
+            name: string;
+            registrationNo: string;
+            photoUrl?: string | null;
+            className?: string | null;
+            rollNo?: string | null;
+          };
           present: number;
           leave: number;
           absent: number;
@@ -73,7 +80,14 @@ export const attendanceApi = rootApi.injectEndpoints({
         to: string;
         studentCount: number;
         students: Array<{
-          student: { id: string; name: string; registrationNo: string };
+          student: {
+            id: string;
+            name: string;
+            registrationNo: string;
+            photoUrl?: string | null;
+            className?: string | null;
+            rollNo?: string | null;
+          };
           present: number;
           leave: number;
           absent: number;

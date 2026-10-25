@@ -147,17 +147,17 @@ export default function AttendanceRecordsPage() {
 
                 return (
                   <div
-                    key={`${rec.classId}-${rec.sectionId ?? "none"}-${rec.date}`}
+                    key={`${rec.class.id}-${rec.section?.id ?? "none"}-${rec.dateKey}`}
                     className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between transition hover:bg-slate-50/80"
                   >
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900 text-sm">
-                          {rec.className}
-                          {rec.sectionName ? ` - ${rec.sectionName}` : ""}
+                          {rec.class.className}
+                          {rec.section?.sectionName ? ` - ${rec.section.sectionName}` : ""}
                         </span>
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                          {formatDate(rec.date)}
+                          {formatDate(rec.dateKey)}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-500">
@@ -180,8 +180,8 @@ export default function AttendanceRecordsPage() {
                       </span>
 
                       <Link
-                        href={`/dashboard/attendance/students/mark?date=${rec.date}&classId=${rec.classId}${
-                          rec.sectionId ? `&sectionId=${rec.sectionId}` : ""
+                        href={`/dashboard/attendance/students/mark?date=${rec.dateKey}&classId=${rec.class.id}${
+                          rec.section?.id ? `&sectionId=${rec.section.id}` : ""
                         }`}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-sky-500 hover:text-sky-700 hover:bg-white"
                       >
