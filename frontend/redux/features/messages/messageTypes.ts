@@ -101,6 +101,17 @@ export type SendFeesPayload = {
   phone?: string;
   amount: string | number;
   dueDate: string;
+  studentName?: string;
+  remainingBalance?: string | number;
+};
+
+export type SendFeeReceiptPayload = {
+  studentId?: string;
+  phone?: string;
+  amount: string | number;
+  receiptNo: string;
+  studentName?: string;
+  remainingBalance?: string | number;
 };
 
 export type SendResultPayload = {

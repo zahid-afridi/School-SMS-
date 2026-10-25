@@ -17,6 +17,8 @@ const VARS = [
   "employeeName",
   "amount",
   "dueDate",
+  "receiptNo",
+  "remainingBalance",
   "announcement",
   "message",
 ];

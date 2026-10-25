@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   FaUserGraduate,
   FaUsers,
@@ -14,13 +14,18 @@ import {
   FaPhone,
   FaPlus,
 } from "react-icons/fa";
+import { IoLogoWhatsapp } from "react-icons/io";
 import {
   useAddStudentMutation,
+  useUpdateStudentMutation,
+  useGetStudentByIdQuery,
   useGetNextRegistrationNoQuery,
   useLazySearchParentsQuery,
 } from "@/redux/features/students/studentApi";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
 import type { ParentSearchResult } from "@/redux/features/students/studentTypes";
+import { resolveUploadUrl } from "@/lib/apiBase";
+import PageLoader from "@/app/components/PageLoader";
 
 type ParentMode = "new" | "existing";
 
@@ -80,7 +85,19 @@ const inputClass =
   "w-full h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition disabled:bg-slate-50 disabled:text-slate-400";
 
 export default function Page() {
+  return (
+    <Suspense fallback={<PageLoader label="Loading student form..." />}>
+      <StudentFormInner />
+    </Suspense>
+  );
+}
+
+function StudentFormInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("editId");
+  const isEditMode = Boolean(editId);
+
   const [form, setForm] = useState(EMPTY_FORM);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [parentMode, setParentMode] = useState<ParentMode>("new");
@@ -91,22 +108,103 @@ export default function Page() {
   );
   const [primaryParentId, setPrimaryParentId] = useState("");
 
-  const [addStudent, { isLoading }] = useAddStudentMutation();
+  const [addStudent, { isLoading: isAdding }] = useAddStudentMutation();
+  const [updateStudent, { isLoading: isUpdating }] = useUpdateStudentMutation();
+  const isLoading = isAdding || isUpdating;
+
+  const { data: studentToEdit, isLoading: isStudentLoading } = useGetStudentByIdQuery(
+    editId!,
+    { skip: !editId }
+  );
+
   const { data: classes = [], isLoading: classesLoading } =
     useGetAllClassesQuery();
   const [searchParents, { data: searchResults = [], isFetching: isSearching }] =
     useLazySearchParentsQuery();
   const { data: nextRegData, isFetching: loadingNextReg, refetch: refetchNextReg } =
-    useGetNextRegistrationNoQuery();
+    useGetNextRegistrationNoQuery(undefined, { skip: isEditMode });
+
+  // Prepopulate form if in edit mode
+  useEffect(() => {
+    if (!studentToEdit) return;
+
+    const currentEnrollment =
+      studentToEdit.enrollments?.find((e) => e.isCurrent) ||
+      studentToEdit.enrollments?.[0];
+
+    const parentsList: ParentSearchResult[] =
+      studentToEdit.parents?.map((sp) => ({
+        id: sp.parent.id,
+        name: sp.parent.name,
+        type: sp.parent.type,
+        mobileNo: sp.parent.mobileNo ?? null,
+        nationalId: sp.parent.nationalId ?? null,
+        students: [],
+      })) || [];
+
+    const primaryGuardian = studentToEdit.parents?.find((p) => p.isPrimaryGuardian);
+
+    setForm({
+      registrationNo: studentToEdit.registrationNo || "",
+      name: studentToEdit.name || "",
+      admissionDate: studentToEdit.admissionDate
+        ? new Date(studentToEdit.admissionDate).toISOString().split("T")[0]
+        : todayKey(),
+      dateOfBirth: studentToEdit.dateOfBirth
+        ? new Date(studentToEdit.dateOfBirth).toISOString().split("T")[0]
+        : "",
+      gender: studentToEdit.gender || "",
+      contactPhone: studentToEdit.contactPhone || "",
+      email: studentToEdit.email || "",
+      bloodGroup: studentToEdit.bloodGroup || "",
+      religion: studentToEdit.religion || "",
+      nationality: studentToEdit.nationality || "",
+      motherTongue: studentToEdit.motherTongue || "",
+      familyCode: studentToEdit.familyCode || "",
+      address: studentToEdit.address || "",
+      city: studentToEdit.city || "",
+      province: studentToEdit.province || "",
+      postalCode: studentToEdit.postalCode || "",
+      emergencyPhone: studentToEdit.emergencyPhone || "",
+      previousSchool: studentToEdit.previousSchool || "",
+      previousClass: studentToEdit.previousClass || "",
+      previousRollNo: studentToEdit.previousRollNo || "",
+      birthFormId: studentToEdit.birthFormId || "",
+      additionalNote: studentToEdit.additionalNote || "",
+      classId: currentEnrollment?.class?.id || "",
+      sectionId: currentEnrollment?.section?.id || "",
+      academicYear: currentEnrollment?.academicYear || getCurrentAcademicYear(),
+      rollNo: currentEnrollment?.rollNo || "",
+      feeDiscount: String(currentEnrollment?.feeDiscount ?? 0),
+      fatherName: "",
+      fatherMobile: "",
+      fatherCnic: "",
+      fatherOccupation: "",
+      motherName: "",
+      motherMobile: "",
+      motherCnic: "",
+      photo: null,
+    });
+
+    if (studentToEdit.photoUrl) {
+      setPhotoPreview(resolveUploadUrl(studentToEdit.photoUrl));
+    }
+
+    if (parentsList.length > 0) {
+      setParentMode("existing");
+      setSelectedParents(parentsList);
+      setPrimaryParentId(primaryGuardian?.parent.id || parentsList[0]?.id || "");
+    }
+  }, [studentToEdit]);
 
   useEffect(() => {
-    if (nextRegData?.nextRegistrationNo) {
+    if (!isEditMode && nextRegData?.nextRegistrationNo) {
       setForm((prev) => ({
         ...prev,
         registrationNo: nextRegData.nextRegistrationNo,
       }));
     }
-  }, [nextRegData?.nextRegistrationNo]);
+  }, [nextRegData?.nextRegistrationNo, isEditMode]);
 
   const selectedClass = useMemo(
     () => classes.find((c) => c.id === form.classId) ?? null,
@@ -284,31 +382,46 @@ export default function Page() {
     if (form.photo) formData.append("photo", form.photo);
 
     try {
-      const res = await addStudent(formData).unwrap();
-      const creds = res.data.credentials;
-      toast.success(
-        `${res.message}. Login: ${creds.username} / ${creds.password}`
-      );
-      resetAll();
-      router.push("/dashboard/students");
+      if (isEditMode && editId) {
+        await updateStudent({ id: editId, data: formData }).unwrap();
+        toast.success("Student updated successfully");
+        router.push("/dashboard/students");
+      } else {
+        const res = await addStudent(formData).unwrap();
+        const creds = res.data.credentials;
+        toast.success(
+          `${res.message}. Login: ${creds.username} / ${creds.password}`
+        );
+        resetAll();
+        router.push("/dashboard/students");
+      }
     } catch (err: unknown) {
       toast.error(
         (err as { data?: { message?: string } })?.data?.message ??
-          "Failed to add student"
+          (isEditMode ? "Failed to update student" : "Failed to add student")
       );
     }
   };
+
+  if (isEditMode && isStudentLoading) {
+    return (
+      <div className="w-full min-w-0 pb-16">
+        <PageLoader label="Loading student details..." />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full min-w-0 pb-16">
       <div className="mx-auto max-w-5xl space-y-5">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Add student
+            {isEditMode ? "Edit student" : "Add student"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Create a student profile, assign class and section, and link parents.
-            Fields marked with * are required.
+            {isEditMode
+              ? "Update student profile, assign class and section, and link parents."
+              : "Create a student profile, assign class and section, and link parents. Fields marked with * are required."}
           </p>
         </div>
 
@@ -361,21 +474,25 @@ export default function Page() {
                       Registration No <span className="text-rose-500">*</span>
                     </label>
                     <span className="inline-flex items-center rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200/60">
-                      Auto-generated
+                      {isEditMode ? "Assigned" : "Auto-generated"}
                     </span>
                   </div>
                   <input
                     type="text"
                     name="registrationNo"
                     value={
-                      loadingNextReg
+                      !isEditMode && loadingNextReg
                         ? "Loading..."
                         : form.registrationNo || nextRegData?.nextRegistrationNo || "1"
                     }
                     readOnly
                     disabled
                     aria-readonly="true"
-                    title="Auto-assigned sequentially by the database. Not editable."
+                    title={
+                      isEditMode
+                        ? "Student registration number."
+                        : "Auto-assigned sequentially by the database. Not editable."
+                    }
                     className={`${inputClass} bg-slate-100/80 text-slate-700 font-mono font-semibold cursor-not-allowed select-none border-slate-200`}
                   />
                 </div>
@@ -415,7 +532,7 @@ export default function Page() {
                   ]}
                 />
                 <Field
-                  label="Contact phone"
+                  label="Contact Phone (WhatsApp)"
                   name="contactPhone"
                   value={form.contactPhone}
                   onChange={handleChange}
@@ -441,11 +558,19 @@ export default function Page() {
                     ),
                   ]}
                 />
-                <Field
+                <Select
                   label="Religion"
                   name="religion"
                   value={form.religion}
                   onChange={handleChange}
+                  options={[
+                    { value: "", label: "Select religion" },
+                    { value: "Islam", label: "Islam" },
+                    { value: "Christianity", label: "Christianity" },
+                    { value: "Hinduism", label: "Hinduism" },
+                    { value: "Sikhism", label: "Sikhism" },
+                    { value: "Other", label: "Other" },
+                  ]}
                 />
                 <Field
                   label="Nationality"
@@ -837,7 +962,13 @@ export default function Page() {
               disabled={isLoading}
               className="h-11 cursor-pointer rounded-xl bg-sky-600 px-6 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
             >
-              {isLoading ? "Saving..." : "Save student"}
+              {isEditMode
+                ? isUpdating
+                  ? "Updating..."
+                  : "Update student"
+                : isLoading
+                ? "Saving..."
+                : "Save student"}
             </button>
           </div>
         </form>

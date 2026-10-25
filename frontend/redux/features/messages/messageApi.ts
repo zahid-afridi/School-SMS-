@@ -7,6 +7,7 @@ import type {
   SendAttendancePayload,
   SendCustomPayload,
   SendFeesPayload,
+  SendFeeReceiptPayload,
   SendResultPayload,
   WhatsAppConfig,
   WhatsAppHistoryResponse,
@@ -113,6 +114,12 @@ export const messageApi = rootApi.injectEndpoints({
       invalidatesTags: ["Messages"],
     }),
 
+    sendFeeReceiptWhatsApp: builder.mutation<WhatsAppMessage, SendFeeReceiptPayload>({
+      query: (body) => ({ url: "/whatsapp/fees/receipt", method: "POST", body }),
+      transformResponse: (res: ApiData<WhatsAppMessage>) => res.data,
+      invalidatesTags: ["Messages"],
+    }),
+
     sendResultWhatsApp: builder.mutation<WhatsAppMessage, SendResultPayload>({
       query: (body) => ({ url: "/whatsapp/results", method: "POST", body }),
       transformResponse: (res: ApiData<WhatsAppMessage>) => res.data,
@@ -210,6 +217,7 @@ export const {
   useSendCustomWhatsAppMutation,
   useSendAttendanceWhatsAppMutation,
   useSendFeesWhatsAppMutation,
+  useSendFeeReceiptWhatsAppMutation,
   useSendResultWhatsAppMutation,
   useSendAnnouncementWhatsAppMutation,
   useGetWhatsAppSessionStatusQuery,

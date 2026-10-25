@@ -699,23 +699,114 @@ export const updateStudent = async (req: Request, res: Response) => {
     }
   }
 
-  const updated = await getPrisma().student.update({
-    where: { id },
-    data: {
-      ...profile,
-      ...(photoUrl !== undefined && { photoUrl }),
-    },
-    include: studentDetailInclude,
+  const {
+    classId,
+    sectionId,
+    academicYear,
+    rollNo,
+    feeDiscount,
+    existing: existingParentsFlag,
+    parents: rawParents,
+    parentIds: rawParentIds,
+    primaryParentId: rawPrimaryParentId,
+  } = body;
+
+  const updated = await getPrisma().$transaction(async (tx) => {
+    const student = await tx.student.update({
+      where: { id },
+      data: {
+        ...profile,
+        ...(photoUrl !== undefined && { photoUrl }),
+      },
+      include: studentDetailInclude,
+    });
+
+    // Update or create enrollment if classId is provided
+    if (classId) {
+      await assertClassInSchool(String(classId), schoolId);
+      if (sectionId) {
+        await assertSectionInClass(String(sectionId), String(classId));
+      }
+
+      const parsedFeeDiscount = feeDiscount !== undefined ? parseFeeDiscount(feeDiscount) : undefined;
+      const currentEnrollment = existing.enrollments?.find((e) => e.isCurrent) || existing.enrollments?.[0];
+
+      if (currentEnrollment) {
+        await tx.studentEnrollment.update({
+          where: { id: currentEnrollment.id },
+          data: {
+            classId: String(classId),
+            sectionId: sectionId ? String(sectionId) : null,
+            ...(academicYear ? { academicYear: String(academicYear) } : {}),
+            ...(rollNo !== undefined ? { rollNo: String(rollNo) || null } : {}),
+            ...(parsedFeeDiscount !== undefined ? { feeDiscount: parsedFeeDiscount } : {}),
+          },
+        });
+      } else {
+        await tx.studentEnrollment.create({
+          data: {
+            studentId: id,
+            classId: String(classId),
+            sectionId: sectionId ? String(sectionId) : null,
+            academicYear: academicYear ? String(academicYear) : "Current",
+            rollNo: rollNo ? String(rollNo) : null,
+            feeDiscount: parsedFeeDiscount ?? 0,
+            isCurrent: true,
+          },
+        });
+      }
+    }
+
+    // Parents update if provided
+    const useExistingParents = parseOptionalBoolean(existingParentsFlag);
+    if (useExistingParents !== undefined) {
+      const parentIds = parseParentIds(rawParentIds);
+      const parents = parseParents(rawParents);
+
+      if (useExistingParents && parentIds.length > 0) {
+        await tx.studentParent.deleteMany({ where: { studentId: id } });
+        for (const pId of parentIds) {
+          const isPrimary = rawPrimaryParentId ? pId === rawPrimaryParentId : pId === parentIds[0];
+          await tx.studentParent.create({
+            data: {
+              studentId: id,
+              parentId: pId,
+              isPrimaryGuardian: isPrimary,
+              isEmergencyContact: isPrimary,
+            },
+          });
+        }
+      } else if (!useExistingParents && parents.length > 0) {
+        validateParentInputs(parents);
+        await tx.studentParent.deleteMany({ where: { studentId: id } });
+        for (const p of parents) {
+          const createdParent = await tx.parent.create({
+            data: parentCreateData(p, schoolId),
+          });
+          await tx.studentParent.create({
+            data: {
+              studentId: id,
+              parentId: createdParent.id,
+              ...parentLinkData(p),
+            },
+          });
+        }
+      }
+    }
+
+    return student;
   });
 
   if (oldPhotoToDelete) {
     await deleteFilesByUrls([oldPhotoToDelete]);
   }
 
+  const fresh = await findStudentInSchool(id, schoolId);
+
   return ApiResponse.success(res, {
     statusCode: HttpStatus.OK,
     message: ApiMessages.STUDENT_UPDATED,
-    data: updated,
+    data: fresh,
   });
 };
 

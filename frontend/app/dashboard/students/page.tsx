@@ -85,8 +85,7 @@ function StudentsPageInner() {
   }, [searchInput]);
 
   const openEdit = (student: Student) => {
-    setEditMode(true);
-    setSelectedStudent(student);
+    router.push(`/dashboard/students/Add-students?editId=${student.id}`);
   };
 
   const handleDelete = async (student: Student) => {

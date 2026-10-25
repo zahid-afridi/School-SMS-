@@ -350,7 +350,67 @@ export async function sendFeeReminder(req: Request, res: Response) {
     phone: req.body.studentId ? undefined : req.body.phone,
   });
 
-  const message = await WhatsAppTemplates.fees(schoolId, { amount, dueDate });
+  const studentName =
+    asTrimmedString(req.body.studentName) ||
+    resolved.studentName ||
+    "your child";
+
+  const remainingBalance =
+    req.body.remainingBalance !== undefined && req.body.remainingBalance !== null
+      ? req.body.remainingBalance
+      : amount;
+
+  const message = await WhatsAppTemplates.fees(schoolId, {
+    amount,
+    dueDate,
+    studentName,
+    remainingBalance,
+  });
+
+  const saved = await persistAndSend({
+    schoolId,
+    sentByUserId: req.user?.userId,
+    studentId: resolved.studentId,
+    phone: resolved.phone,
+    messageType: "FEES",
+    message,
+  });
+
+  return ApiResponse.success(res, {
+    message: ApiMessages.WHATSAPP_SENT,
+    data: saved,
+  });
+}
+
+export async function sendFeeReceiptNotification(req: Request, res: Response) {
+  const schoolId = requireSchoolId(req);
+  validateRequired(req.body as Record<string, unknown>, ["amount", "receiptNo"]);
+
+  const amount = req.body.amount;
+  const receiptNo = asTrimmedString(req.body.receiptNo);
+
+  const resolved = await resolveRecipient({
+    schoolId,
+    studentId: req.body.studentId,
+    phone: req.body.studentId ? undefined : req.body.phone,
+  });
+
+  const studentName =
+    asTrimmedString(req.body.studentName) ||
+    resolved.studentName ||
+    "your child";
+
+  const remainingBalance =
+    req.body.remainingBalance !== undefined && req.body.remainingBalance !== null
+      ? req.body.remainingBalance
+      : 0;
+
+  const message = await WhatsAppTemplates.feeReceipt(schoolId, {
+    amount,
+    receiptNo,
+    studentName,
+    remainingBalance,
+  });
 
   const saved = await persistAndSend({
     schoolId,

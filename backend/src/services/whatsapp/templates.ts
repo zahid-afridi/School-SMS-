@@ -5,6 +5,7 @@ export type MessageTemplateVars = Record<string, string | number>;
 export type SystemTemplateKey =
   | "ATTENDANCE"
   | "FEES"
+  | "FEE_RECEIPT"
   | "RESULT"
   | "ANNOUNCEMENT"
   | "CUSTOM";
@@ -22,7 +23,12 @@ export const DEFAULT_TEMPLATES: Array<{
   {
     key: "FEES",
     name: "Fee Reminder",
-    body: "Dear Parent, your child's fee of Rs. {{amount}} is due on {{dueDate}}.",
+    body: "Dear Parent, fee of PKR {{amount}} for {{studentName}} is overdue/due on {{dueDate}}. Total remaining balance: PKR {{remainingBalance}}.",
+  },
+  {
+    key: "FEE_RECEIPT",
+    name: "Fee Payment Receipt",
+    body: "Dear Parent, fee payment of PKR {{amount}} for {{studentName}} has been received (Receipt #{{receiptNo}}). Remaining dues: PKR {{remainingBalance}}.",
   },
   {
     key: "RESULT",
@@ -148,10 +154,27 @@ export const WhatsAppTemplates = {
   },
   async fees(
     schoolId: string,
-    vars: { amount: string | number; dueDate: string }
+    vars: {
+      amount: string | number;
+      dueDate: string;
+      studentName?: string;
+      remainingBalance?: string | number;
+    }
   ) {
     const body = await getTemplateBody(schoolId, "FEES");
-    return renderTemplate(body, vars);
+    return renderTemplate(body, vars as MessageTemplateVars);
+  },
+  async feeReceipt(
+    schoolId: string,
+    vars: {
+      amount: string | number;
+      receiptNo: string;
+      studentName?: string;
+      remainingBalance?: string | number;
+    }
+  ) {
+    const body = await getTemplateBody(schoolId, "FEE_RECEIPT");
+    return renderTemplate(body, vars as MessageTemplateVars);
   },
   async result(schoolId: string, vars: { studentName: string }) {
     const body = await getTemplateBody(schoolId, "RESULT");

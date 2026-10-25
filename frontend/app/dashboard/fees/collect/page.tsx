@@ -35,6 +35,7 @@ import {
   useRemoveFeeInvoicesMutation,
   useSaveFeeStructureMutation,
 } from "@/redux/features/fees/feeApi";
+import { useSendFeeReceiptWhatsAppMutation } from "@/redux/features/messages/messageApi";
 import type {
   FeeReceiptData,
   StudentFeePreview,
@@ -43,6 +44,7 @@ import FeeReceiptModal from "../components/FeeReceiptModal";
 import InvoiceChallanModal from "../components/InvoiceChallanModal";
 import StudentFeePicker from "../components/StudentFeePicker";
 import FeeNavHeader from "../components/FeeNavHeader";
+import { IoLogoWhatsapp } from "react-icons/io";
 
 const METHODS = [
   { value: "CASH", label: "Cash" },
@@ -111,6 +113,10 @@ function CollectFeesInner() {
   const [showReprintModal, setShowReprintModal] = useState(false);
   const [showStructureDetails, setShowStructureDetails] = useState(false);
   const [showPaymentNotes, setShowPaymentNotes] = useState(false);
+  const [sendWhatsAppOnCollect, setSendWhatsAppOnCollect] = useState(true);
+
+  const [sendFeeReceiptWhatsApp, { isLoading: sendingReceiptWhatsApp }] =
+    useSendFeeReceiptWhatsAppMutation();
 
   const [previewFee, { isFetching: loadingPreview }] =
     useLazyPreviewStudentFeeQuery();
@@ -438,6 +444,24 @@ function CollectFeesInner() {
       // Refresh student dues
       const refreshed = await previewFee(studentId).unwrap();
       applyPreview(refreshed);
+
+      // Send WhatsApp fee confirmation with remaining balance if selected
+      if (sendWhatsAppOnCollect && payment?.id && preview?.student) {
+        try {
+          await sendFeeReceiptWhatsApp({
+            studentId,
+            studentName: preview.student.name,
+            amount: payment.amount,
+            receiptNo: payment.receiptNo,
+            remainingBalance: refreshed.outstandingBalance,
+          }).unwrap();
+          toast.success("WhatsApp receipt message sent to parent!");
+        } catch {
+          // Non-blocking toast if WhatsApp delivery fails
+          toast.error("Payment saved, but WhatsApp notice could not be delivered.");
+        }
+      }
+
       setReference("");
       setRemarks("");
     } catch (err: unknown) {
@@ -780,6 +804,23 @@ function CollectFeesInner() {
                     )}
                   </div>
 
+                  {/* WhatsApp Receipt Delivery Toggle */}
+                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-2.5">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-emerald-900 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={sendWhatsAppOnCollect}
+                        onChange={(e) => setSendWhatsAppOnCollect(e.target.checked)}
+                        className="rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      <IoLogoWhatsapp className="text-emerald-600 text-sm" />
+                      <span>Send WhatsApp receipt & balance to parent</span>
+                    </label>
+                    <p className="mt-0.5 text-[10px] text-emerald-700 pl-6">
+                      Sends confirmation text with paid amount, receipt #, and remaining balance.
+                    </p>
+                  </div>
+
                   {/* Submit Action Button */}
                   <button
                     type="submit"
@@ -807,26 +848,55 @@ function CollectFeesInner() {
 
                   {/* Last Payment Confirmation Banner */}
                   {lastReceipt && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-700 flex items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-slate-900">Receipt #{lastReceipt.receiptNo}</p>
-                        <p className="text-[11px] text-slate-500">
-                          Collected {money(lastReceipt.amount)}
-                        </p>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-700 flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="font-semibold text-slate-900">Receipt #{lastReceipt.receiptNo}</p>
+                          <p className="text-[11px] text-slate-500">
+                            Collected {money(lastReceipt.amount)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!studentId || !lastReceipt) return;
+                              try {
+                                await sendFeeReceiptWhatsApp({
+                                  studentId,
+                                  studentName: preview?.student?.name,
+                                  amount: lastReceipt.amount,
+                                  receiptNo: lastReceipt.receiptNo,
+                                  remainingBalance: preview?.outstandingBalance ?? 0,
+                                }).unwrap();
+                                toast.success("WhatsApp receipt sent!");
+                              } catch {
+                                toast.error("Failed to send WhatsApp receipt.");
+                              }
+                            }}
+                            disabled={sendingReceiptWhatsApp}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium text-[11px] hover:bg-emerald-100 transition cursor-pointer disabled:opacity-50"
+                            title="Resend WhatsApp receipt"
+                          >
+                            <IoLogoWhatsapp size={12} className="text-emerald-600" />
+                            <span>{sendingReceiptWhatsApp ? "Sending…" : "WhatsApp"}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (lastReceipt.id) {
+                                const receiptData = await getReceipt(lastReceipt.id).unwrap();
+                                setActiveReceipt(receiptData);
+                              }
+                            }}
+                            disabled={loadingReceipt}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-[11px] hover:bg-slate-50 transition cursor-pointer"
+                          >
+                            Print again
+                          </button>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (lastReceipt.id) {
-                            const receiptData = await getReceipt(lastReceipt.id).unwrap();
-                            setActiveReceipt(receiptData);
-                          }
-                        }}
-                        disabled={loadingReceipt}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-[11px] hover:bg-slate-50 transition cursor-pointer"
-                      >
-                        Print again
-                      </button>
                     </div>
                   )}
                 </form>

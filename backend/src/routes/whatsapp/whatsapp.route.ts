@@ -9,6 +9,7 @@ import {
   sendAttendanceNotification,
   sendCustomMessage,
   sendFeeReminder,
+  sendFeeReceiptNotification,
   sendResultNotification,
 } from "../../controllers/whatsapp/whatsapp.controller.js";
 import {
@@ -58,6 +59,7 @@ WhatsAppRouter.get("/messages/:id", auth("ADMIN", "STAFF"), asyncHandler(getMess
 WhatsAppRouter.post("/send", auth("ADMIN", "STAFF"), asyncHandler(sendCustomMessage));
 WhatsAppRouter.post("/attendance", auth("ADMIN", "STAFF"), asyncHandler(sendAttendanceNotification));
 WhatsAppRouter.post("/fees", auth("ADMIN", "STAFF"), asyncHandler(sendFeeReminder));
+WhatsAppRouter.post("/fees/receipt", auth("ADMIN", "STAFF"), asyncHandler(sendFeeReceiptNotification));
 WhatsAppRouter.post("/results", auth("ADMIN", "STAFF"), asyncHandler(sendResultNotification));
 WhatsAppRouter.post("/announcement", auth("ADMIN", "STAFF"), asyncHandler(sendAnnouncement));
 

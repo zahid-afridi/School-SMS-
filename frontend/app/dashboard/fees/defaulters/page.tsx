@@ -33,17 +33,23 @@ export default function DefaultersPage() {
   const [sendWhatsApp, { isLoading: sendingWhatsApp }] =
     useSendFeesWhatsAppMutation();
 
+  const [sendingSingleId, setSendingSingleId] = useState<string | null>(null);
+  const [bulkSending, setBulkSending] = useState(false);
+
   const handleSendWhatsApp = async (
     studentId: string,
     studentName: string,
     amount: number,
     dueDate?: string | null
   ) => {
+    setSendingSingleId(studentId);
     try {
       await sendWhatsApp({
         studentId,
+        studentName,
         amount,
         dueDate: dueDate || "Immediate",
+        remainingBalance: amount,
       }).unwrap();
       toast.success(`WhatsApp fee reminder sent to ${studentName}!`);
     } catch (err: unknown) {
@@ -51,7 +57,42 @@ export default function DefaultersPage() {
         (err as { data?: { message?: string } })?.data?.message ??
           "Failed to send WhatsApp reminder. Check WhatsApp session under Messages."
       );
+    } finally {
+      setSendingSingleId(null);
     }
+  };
+
+  const handleSendAllWhatsApp = async () => {
+    if (defaulters.length === 0) {
+      toast.error("No overdue students to remind.");
+      return;
+    }
+    setBulkSending(true);
+    let success = 0;
+    let failed = 0;
+
+    for (const d of defaulters) {
+      try {
+        await sendWhatsApp({
+          studentId: d.student.id,
+          studentName: d.student.name,
+          amount: d.totalBalance,
+          dueDate: d.oldestDue || "Immediate",
+          remainingBalance: d.totalBalance,
+        }).unwrap();
+        success++;
+      } catch {
+        failed++;
+      }
+    }
+
+    if (success > 0) {
+      toast.success(`WhatsApp reminder sent to ${success} student(s)!`);
+    }
+    if (failed > 0) {
+      toast.error(`Failed to send to ${failed} student(s). Check WhatsApp connection.`);
+    }
+    setBulkSending(false);
   };
 
   const defaulters =
@@ -127,15 +168,28 @@ export default function DefaultersPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              disabled={defaulters.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition cursor-pointer"
-            >
-              <FaDownload size={10} className="text-slate-400" />
-              <span>Export CSV</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleSendAllWhatsApp()}
+                disabled={bulkSending || defaulters.length === 0}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
+                title="Send WhatsApp fee reminder to all listed overdue students"
+              >
+                <FaWhatsapp size={13} />
+                <span>{bulkSending ? "Sending Reminders…" : `Remind All (${defaulters.length})`}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                disabled={defaulters.length === 0}
+                className="inline-flex cursor-pointer items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition"
+              >
+                <FaDownload size={10} className="text-slate-400" />
+                <span>Export CSV</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -228,12 +282,12 @@ export default function DefaultersPage() {
                             d.oldestDue
                           )
                         }
-                        disabled={sendingWhatsApp}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+                        disabled={sendingSingleId === d.student.id || bulkSending}
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer transition"
                         title="Send WhatsApp reminder"
                       >
-                        <FaWhatsapp size={12} className="text-emerald-600" />
-                        <span>Remind</span>
+                        <FaWhatsapp size={13} className="text-emerald-600" />
+                        <span>{sendingSingleId === d.student.id ? "Sending…" : "Remind"}</span>
                       </button>
 
                       {d.invoices && d.invoices.length > 0 && (
