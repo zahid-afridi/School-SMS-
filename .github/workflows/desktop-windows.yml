@@ -123,9 +123,15 @@ jobs:
             if ($v -notmatch '^\d+(\.\d+){0,2}$') {
               throw "Invalid version '$raw'. Use forms like 2.2 or 2.2.0"
             }
-            $parts = @($v.Split('.'))
-            while ($parts.Count -lt 3) { $parts += '0' }
-            $normalized = ($parts[0..2] -join '.')
+            $parts = [System.Collections.Generic.List[string]]::new()
+            foreach ($p in $v.Split('.')) { $parts.Add($p) }
+            while ($parts.Count -lt 3) { $parts.Add('0') }
+
+            # Cast to int so 3.00.0 / 3.00 → 3.0.0 (matches npm semver)
+            $major = [int]$parts[0]
+            $minor = [int]$parts[1]
+            $patch = [int]$parts[2]
+            $normalized = "$major.$minor.$patch"
             if ($pre) { $normalized = "$normalized-$pre" }
             if ($build) { $normalized = "$normalized+$build" }
             return $normalized
@@ -138,8 +144,8 @@ jobs:
               $resolved = Normalize-Semver $input
               Write-Host "Using workflow input version: $resolved"
             } else {
-              $parts = @($current.Split('.')[0..2])
-              while ($parts.Count -lt 3) { $parts += '0' }
+              $base = Normalize-Semver $current
+              $parts = $base.Split('.')
               $major = [int]$parts[0]; $minor = [int]$parts[1]; $patch = [int]$parts[2] + 1
               $resolved = "$major.$minor.$patch"
               Write-Host "Auto-bumped patch: $current → $resolved"
@@ -155,10 +161,14 @@ jobs:
           npm version $resolved --no-git-tag-version --allow-same-version
           Pop-Location
 
+          # npm may canonicalize further; trust package.json as source of truth
           $check = (Get-Content $pkgPath -Raw | ConvertFrom-Json).version
-          if ($check -ne $resolved) {
+          $checkNorm = Normalize-Semver $check
+          $resolvedNorm = Normalize-Semver $resolved
+          if ($checkNorm -ne $resolvedNorm) {
             throw "Failed to set desktop version (got '$check', expected '$resolved')"
           }
+          $resolved = $checkNorm
 
           $tagName = "v$resolved"
           $installerGuess = "SchoolSMS_${resolved}_x64-setup.exe"
