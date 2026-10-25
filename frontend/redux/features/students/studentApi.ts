@@ -6,6 +6,9 @@ import type {
   BulkPromoteResponse,
   GetPromotionsParams,
   GetStudentsParams,
+  ParentRecord,
+  ParentsListResponse,
+  ParentSingleResponse,
   ParentsSearchResponse,
   ParentSearchResult,
   PromoteResponse,
@@ -20,7 +23,7 @@ import type {
 } from "./studentTypes";
 
 function toQueryString(
-  params?: GetStudentsParams | SearchParentsParams | GetPromotionsParams
+  params?: GetStudentsParams | SearchParentsParams | GetPromotionsParams | { search?: string }
 ): string {
   if (!params) return "";
   const search = new URLSearchParams();
@@ -126,6 +129,40 @@ export const studentApi = rootApi.injectEndpoints({
       }),
       invalidatesTags: ["Students"],
     }),
+    getAllParents: builder.query<ParentRecord[], { search?: string } | void>({
+      query: (params) => `/student/parents${toQueryString(params ?? undefined)}`,
+      transformResponse: (res: ParentsListResponse) => res.data,
+      providesTags: ["Students"],
+    }),
+
+    createParent: builder.mutation<ParentSingleResponse, Partial<ParentRecord>>({
+      query: (body) => ({
+        url: "/student/parents",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Students"],
+    }),
+
+    updateParent: builder.mutation<
+      ParentSingleResponse,
+      { id: string; data: Partial<ParentRecord> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/student/parents/${id}`,
+        method: "PUT",
+        body: data,
+      }),
+      invalidatesTags: ["Students"],
+    }),
+
+    deleteParent: builder.mutation<{ message: string }, string>({
+      query: (id) => ({
+        url: `/student/parents/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Students"],
+    }),
   }),
   overrideExisting: false,
 });
@@ -137,9 +174,13 @@ export const {
   useSearchParentsQuery,
   useLazySearchParentsQuery,
   useGetPromotionsQuery,
+  useGetAllParentsQuery,
   useAddStudentMutation,
   useUpdateStudentMutation,
   useDeleteStudentMutation,
   usePromoteStudentMutation,
   useBulkPromoteStudentsMutation,
+  useCreateParentMutation,
+  useUpdateParentMutation,
+  useDeleteParentMutation,
 } = studentApi;

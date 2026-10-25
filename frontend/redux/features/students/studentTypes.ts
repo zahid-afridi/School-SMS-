@@ -195,6 +195,47 @@ export interface ParentSearchResult {
   }[];
 }
 
+export interface ParentRecord {
+  id: string;
+  name: string;
+  type: ParentType;
+  nationalId?: string | null;
+  mobileNo?: string | null;
+  whatsappNo?: string | null;
+  email?: string | null;
+  occupation?: string | null;
+  address?: string | null;
+  createdAt?: string;
+  students?: {
+    isPrimaryGuardian: boolean;
+    student: {
+      id: string;
+      name: string;
+      registrationNo: string;
+      familyCode?: string | null;
+      photoUrl?: string | null;
+      enrollments?: {
+        class?: { className: string } | null;
+        section?: { sectionName: string } | null;
+      }[];
+    };
+  }[];
+}
+
+export interface ParentsListResponse {
+  success?: boolean;
+  statusCode?: number;
+  message: string;
+  data: ParentRecord[];
+}
+
+export interface ParentSingleResponse {
+  success?: boolean;
+  statusCode?: number;
+  message: string;
+  data: ParentRecord;
+}
+
 export interface ParentsSearchResponse {
   success?: boolean;
   statusCode?: number;

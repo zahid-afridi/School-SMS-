@@ -60,6 +60,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       children: [
         { name: "All Students", href: "/dashboard/students" },
         { name: "Add Student", href: "/dashboard/students/Add-students" },
+        { name: "Parents", href: "/dashboard/students/parents" },
         {
           name: "Admission Letter",
           href: "/dashboard/students/admission-letter",

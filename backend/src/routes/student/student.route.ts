@@ -2,7 +2,10 @@ import { Router } from "express";
 import {
   AddStudent,
   bulkPromoteStudents,
+  createParent,
+  deleteParent,
   deleteStudent,
+  getAllParents,
   getAllStudents,
   getNextRegistrationNo,
   getPromotions,
@@ -13,6 +16,7 @@ import {
   searchParents,
   unlinkParent,
   updateEnrollment,
+  updateParent,
   updateStudent,
   updateStudentStatus,
   withdrawStudent,
@@ -45,7 +49,11 @@ StudentRouter.get(
   auth("ADMIN"),
   asyncHandler(getStudentsByFamily)
 );
+StudentRouter.get("/parents", auth("ADMIN"), asyncHandler(getAllParents));
 StudentRouter.get("/parents/search", auth("ADMIN"), asyncHandler(searchParents));
+StudentRouter.post("/parents", auth("ADMIN"), asyncHandler(createParent));
+StudentRouter.put("/parents/:id", auth("ADMIN"), asyncHandler(updateParent));
+StudentRouter.delete("/parents/:id", auth("ADMIN"), asyncHandler(deleteParent));
 
 StudentRouter.put(
   "/update/:id",

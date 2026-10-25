@@ -1533,3 +1533,170 @@ export const getStudentsByFamily = async (req: Request, res: Response) => {
     data: students,
   });
 };
+
+export const getAllParents = async (req: Request, res: Response) => {
+  const schoolId = requireSchoolId(req);
+  const { search } = req.query;
+
+  const where = {
+    schoolId,
+    ...(typeof search === "string" && search.trim()
+      ? {
+          OR: [
+            { name: { contains: search.trim() } },
+            { nationalId: { contains: search.trim() } },
+            { mobileNo: { contains: search.trim() } },
+          ],
+        }
+      : {}),
+  };
+
+  const parents = await getPrisma().parent.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    include: {
+      students: {
+        select: {
+          isPrimaryGuardian: true,
+          student: {
+            select: {
+              id: true,
+              name: true,
+              registrationNo: true,
+              familyCode: true,
+              photoUrl: true,
+              enrollments: {
+                where: { isCurrent: true },
+                take: 1,
+                select: {
+                  class: { select: { className: true } },
+                  section: { select: { sectionName: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return ApiResponse.success(res, {
+    statusCode: HttpStatus.OK,
+    message: ApiMessages.SUCCESS,
+    data: parents,
+  });
+};
+
+export const createParent = async (req: Request, res: Response) => {
+  const schoolId = requireSchoolId(req);
+  const { name, type = "FATHER", nationalId, mobileNo, whatsappNo, email, occupation, address } = req.body;
+
+  if (!name || !String(name).trim()) {
+    throw new AppError("Parent name is required", HttpStatus.BAD_REQUEST);
+  }
+
+  const parent = await getPrisma().parent.create({
+    data: {
+      name: String(name).trim(),
+      type: type || "FATHER",
+      nationalId: nationalId ? String(nationalId).trim() : null,
+      mobileNo: mobileNo ? String(mobileNo).trim() : null,
+      whatsappNo: whatsappNo ? String(whatsappNo).trim() : null,
+      email: email ? String(email).trim() : null,
+      occupation: occupation ? String(occupation).trim() : null,
+      address: address ? String(address).trim() : null,
+      schoolId,
+    },
+    include: {
+      students: {
+        select: {
+          isPrimaryGuardian: true,
+          student: {
+            select: {
+              id: true,
+              name: true,
+              registrationNo: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return ApiResponse.success(res, {
+    statusCode: HttpStatus.CREATED,
+    message: "Parent created successfully",
+    data: parent,
+  });
+};
+
+export const updateParent = async (req: Request, res: Response) => {
+  const schoolId = requireSchoolId(req);
+  const { id } = req.params as { id: string };
+
+  const existing = await getPrisma().parent.findFirst({
+    where: { id, schoolId },
+  });
+
+  if (!existing) {
+    throw new AppError("Parent not found", HttpStatus.NOT_FOUND);
+  }
+
+  const { name, type, nationalId, mobileNo, whatsappNo, email, occupation, address } = req.body;
+
+  const updated = await getPrisma().parent.update({
+    where: { id },
+    data: {
+      ...(name ? { name: String(name).trim() } : {}),
+      ...(type ? { type } : {}),
+      nationalId: nationalId !== undefined ? (nationalId ? String(nationalId).trim() : null) : existing.nationalId,
+      mobileNo: mobileNo !== undefined ? (mobileNo ? String(mobileNo).trim() : null) : existing.mobileNo,
+      whatsappNo: whatsappNo !== undefined ? (whatsappNo ? String(whatsappNo).trim() : null) : existing.whatsappNo,
+      email: email !== undefined ? (email ? String(email).trim() : null) : existing.email,
+      occupation: occupation !== undefined ? (occupation ? String(occupation).trim() : null) : existing.occupation,
+      address: address !== undefined ? (address ? String(address).trim() : null) : existing.address,
+    },
+    include: {
+      students: {
+        select: {
+          isPrimaryGuardian: true,
+          student: {
+            select: {
+              id: true,
+              name: true,
+              registrationNo: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return ApiResponse.success(res, {
+    statusCode: HttpStatus.OK,
+    message: "Parent updated successfully",
+    data: updated,
+  });
+};
+
+export const deleteParent = async (req: Request, res: Response) => {
+  const schoolId = requireSchoolId(req);
+  const { id } = req.params as { id: string };
+
+  const existing = await getPrisma().parent.findFirst({
+    where: { id, schoolId },
+  });
+
+  if (!existing) {
+    throw new AppError("Parent not found", HttpStatus.NOT_FOUND);
+  }
+
+  await getPrisma().parent.delete({
+    where: { id },
+  });
+
+  return ApiResponse.success(res, {
+    statusCode: HttpStatus.OK,
+    message: "Parent deleted successfully",
+  });
+};
