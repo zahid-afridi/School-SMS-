@@ -193,12 +193,19 @@ jobs:
           MODE: online
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/school?schema=public"
           SQLITE_DATABASE_URL: "file:./data/school.db"
-        run: npm run prisma:generate
+        run: |
+          npx prisma -v
+          npm run prisma:generate
+          if (-not (Test-Path "src/generated/prisma-sqlite/client.ts")) {
+            throw "Missing src/generated/prisma-sqlite/client.ts after prisma generate"
+          }
+          if (-not (Test-Path "src/generated/prisma/client.ts")) {
+            throw "Missing src/generated/prisma/client.ts after prisma generate"
+          }
 
       - name: Build backend (production dist)
         working-directory: backend
         env:
-          # Types come from generated clients; MODE only affects runtime
           MODE: offline
         run: npm run build
 
