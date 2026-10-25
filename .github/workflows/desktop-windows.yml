@@ -123,28 +123,28 @@ jobs:
             if ($v -notmatch '^\d+(\.\d+){0,2}$') {
               throw "Invalid version '$raw'. Use forms like 2.2 or 2.2.0"
             }
-            $parts = [System.Collections.Generic.List[string]]::new()
-            foreach ($p in $v.Split('.')) { $parts.Add($p) }
-            while ($parts.Count -lt 3) { $parts.Add('0') }
 
-            # Cast to int so 3.00.0 / 3.00 → 3.0.0 (matches npm semver)
-            $major = [int]$parts[0]
-            $minor = [int]$parts[1]
-            $patch = [int]$parts[2]
+            # Pad to major.minor.patch, then int-cast so 3.00.0 → 3.0.0 (npm canonical)
+            $rawParts = @($v.Split('.'))
+            while ($rawParts.Length -lt 3) { $rawParts += '0' }
+            $major = [int]$rawParts[0]
+            $minor = [int]$rawParts[1]
+            $patch = [int]$rawParts[2]
+            # Write-Output only once — avoid PowerShell pipeline pollution
             $normalized = "$major.$minor.$patch"
             if ($pre) { $normalized = "$normalized-$pre" }
             if ($build) { $normalized = "$normalized+$build" }
-            return $normalized
+            Write-Output $normalized
           }
 
           $resolved = $null
           if ("${{ github.event_name }}" -eq "workflow_dispatch") {
             $input = "${{ inputs.app_version }}".Trim()
             if ($input) {
-              $resolved = Normalize-Semver $input
-              Write-Host "Using workflow input version: $resolved"
+              $resolved = [string](Normalize-Semver $input)
+              Write-Host "Using workflow input version: $resolved (from '$input')"
             } else {
-              $base = Normalize-Semver $current
+              $base = [string](Normalize-Semver $current)
               $parts = $base.Split('.')
               $major = [int]$parts[0]; $minor = [int]$parts[1]; $patch = [int]$parts[2] + 1
               $resolved = "$major.$minor.$patch"
@@ -152,23 +152,28 @@ jobs:
             }
           } else {
             $tag = "${{ github.ref_name }}"
-            $resolved = Normalize-Semver $tag
+            $resolved = [string](Normalize-Semver $tag)
             Write-Host "Using tag version: $resolved (from $tag)"
+          }
+
+          if ($resolved -notmatch '^\d+\.\d+\.\d+([-+].+)?$') {
+            throw "Normalized version looks invalid: '$resolved'"
           }
 
           # Update package.json (+ lock) without creating a git tag
           Push-Location desktop
           npm version $resolved --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) {
+            Pop-Location
+            throw "npm version failed for '$resolved' (exit $LASTEXITCODE)"
+          }
           Pop-Location
 
-          # npm may canonicalize further; trust package.json as source of truth
-          $check = (Get-Content $pkgPath -Raw | ConvertFrom-Json).version
-          $checkNorm = Normalize-Semver $check
-          $resolvedNorm = Normalize-Semver $resolved
-          if ($checkNorm -ne $resolvedNorm) {
-            throw "Failed to set desktop version (got '$check', expected '$resolved')"
+          # Always trust what npm wrote (canonical semver); do not string-compare padded forms
+          $resolved = [string](Get-Content $pkgPath -Raw | ConvertFrom-Json).version
+          if (-not $resolved) {
+            throw "desktop/package.json version missing after npm version"
           }
-          $resolved = $checkNorm
 
           $tagName = "v$resolved"
           $installerGuess = "SchoolSMS_${resolved}_x64-setup.exe"
