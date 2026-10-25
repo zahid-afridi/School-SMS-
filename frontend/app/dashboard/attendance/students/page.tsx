@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaCalendarAlt, FaCheck } from "react-icons/fa";
+import Link from "next/link";
+import { FaCalendarAlt, FaCheck, FaHistory, FaChartBar } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { useGetAllClassesQuery } from "@/redux/features/classes/ClassApi";
 
@@ -43,92 +44,116 @@ export default function StudentsAttendanceSelectPage() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white rounded-2xl border border-slate-200 px-5 py-3 mb-6 inline-flex items-center gap-2 text-sm text-slate-600 shadow-sm">
-          <FaCalendarAlt className="text-indigo-500" />
-          <span className="font-medium text-slate-800">Attendance</span>
-          <span className="text-slate-400">›</span>
-          <span>Mark or update Student Attendance</span>
+      <div className="mx-auto max-w-4xl space-y-6">
+        {/* Navigation Breadcrumb */}
+        <div className="flex min-w-0 items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-5">
+          <div className="flex min-w-0 items-center gap-2 text-sm text-slate-600">
+            <FaCalendarAlt className="shrink-0 text-sky-600" />
+            <span className="font-medium text-slate-800">Attendance</span>
+            <span className="text-slate-400">›</span>
+            <span className="font-semibold text-sky-700">Mark Student Attendance</span>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <Link
+              href="/dashboard/attendance/records"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-slate-700 transition hover:bg-slate-50"
+            >
+              <FaHistory size={11} className="text-slate-400" /> Records
+            </Link>
+            <Link
+              href="/dashboard/attendance/reports"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-slate-700 transition hover:bg-slate-50"
+            >
+              <FaChartBar size={11} className="text-slate-400" /> Reports
+            </Link>
+          </div>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        {/* Selection Card */}
+        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <form onSubmit={handleSubmit} className="p-6 md:p-10">
-              <div className="flex items-center gap-3 mb-6">
-                <span className="w-7 h-7 rounded-full bg-indigo-700 text-white text-sm font-bold flex items-center justify-center">
-                  1
-                </span>
-                <h2 className="text-lg font-semibold text-slate-800">
+            <div className="mb-6 flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-600 text-sm font-bold text-white shadow-sm">
+                1
+              </span>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
                   Select Date & Class
                 </h2>
+                <p className="text-xs text-slate-500">
+                  Pick date and classroom to open or update daily student attendance sheet.
+                </p>
               </div>
-              <div className="h-px bg-slate-100 mb-8" />
+            </div>
+            <div className="mb-8 h-px bg-slate-100" />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div>
-                  <label className="block text-xs font-semibold tracking-wide text-slate-500 mb-2">
-                    DATE <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full h-12 rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold tracking-wide text-slate-500 mb-2">
-                    CLASS <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={classId}
-                    onChange={(e) => {
-                      setClassId(e.target.value);
-                      setSectionId("");
-                    }}
-                    className="w-full h-12 rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 bg-white"
-                    required
-                    disabled={isLoading}
-                  >
-                    <option value="">Select Class</option>
-                    {classes.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.className}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  DATE <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="h-12 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15"
+                  required
+                />
               </div>
 
-              {selectedClass && (selectedClass.sections?.length ?? 0) > 0 && (
-                <div className="mb-8 max-w-md">
-                  <label className="block text-xs font-semibold tracking-wide text-slate-500 mb-2">
-                    SECTION (optional)
-                  </label>
-                  <select
-                    value={sectionId}
-                    onChange={(e) => setSectionId(e.target.value)}
-                    className="w-full h-12 rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-indigo-500 bg-white"
-                  >
-                    <option value="">All sections</option>
-                    {selectedClass.sections.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        Section {s.sectionName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="flex justify-center pt-4">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-2 px-10 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition"
+              <div>
+                <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  CLASS <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={classId}
+                  onChange={(e) => {
+                    setClassId(e.target.value);
+                    setSectionId("");
+                  }}
+                  className="h-12 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+                  required
+                  disabled={isLoading}
                 >
-                  <FaCheck /> Submit
-                </button>
+                  <option value="">Select Class</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.className}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </form>
+            </div>
+
+            {selectedClass && (selectedClass.sections?.length ?? 0) > 0 && (
+              <div className="mb-8 max-w-md">
+                <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  SECTION (optional)
+                </label>
+                <select
+                  value={sectionId}
+                  onChange={(e) => setSectionId(e.target.value)}
+                  className="h-12 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15"
+                >
+                  <option value="">All sections</option>
+                  {selectedClass.sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      Section {s.sectionName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="flex justify-center pt-2">
+              <button
+                type="submit"
+                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 px-10 font-semibold text-white shadow-sm transition hover:bg-sky-700"
+              >
+                <FaCheck /> Open Attendance Sheet
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>

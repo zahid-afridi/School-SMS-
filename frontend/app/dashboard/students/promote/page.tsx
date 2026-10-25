@@ -105,26 +105,30 @@ export default function Page() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="mb-6">
-        <div className="inline-flex items-center gap-2 text-sm text-blue-700 bg-blue-50 px-3 py-1 rounded-full font-medium mb-2">
-          <FaUserGraduate /> Promote Student
-        </div>
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900">
-          Promote Students
-        </h1>
-        <p className="text-slate-500 mt-1">
-          Select students from a class and move them to the next class / year.
+      <div className="mb-6 flex min-w-0 items-start gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:items-center sm:px-4">
+        <FaUserGraduate className="mt-0.5 shrink-0 text-sky-600" size={16} />
+        <p className="min-w-0 break-words text-sm">
+          <span className="font-medium text-slate-700">Students</span>
+          <span className="mx-1.5 text-slate-300">›</span>
+          <span className="font-semibold text-sky-700">Promote Students</span>
         </p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-6">
         {/* Source students */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6">
-          <h2 className="font-semibold text-slate-900 mb-4">Select Students</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-bold text-slate-900 text-base">Select Students</h2>
+            {students.length > 0 && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                {selectedIds.length} of {students.length} selected
+              </span>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 FROM CLASS *
               </label>
               <select
@@ -134,7 +138,7 @@ export default function Page() {
                   setFromSectionId("");
                   setSelectedIds([]);
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+                className="mt-1 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15"
               >
                 <option value="">-- Select class --</option>
                 {classes.map((c) => (
@@ -145,7 +149,7 @@ export default function Page() {
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 FROM SECTION
               </label>
               <select
@@ -155,7 +159,7 @@ export default function Page() {
                   setSelectedIds([]);
                 }}
                 disabled={!fromClass}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm disabled:opacity-60"
+                className="mt-1 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="">All sections</option>
                 {fromClass?.sections.map((s) => (
@@ -168,13 +172,13 @@ export default function Page() {
           </div>
 
           {!fromClassId ? (
-            <p className="text-sm text-slate-500 py-10 text-center">
+            <p className="text-sm text-slate-400 py-12 text-center">
               Choose a class to load students.
             </p>
           ) : isLoading || isFetching ? (
-            <PageLoader compact label="Loading students" />
+            <PageLoader compact label="Loading students..." />
           ) : students.length === 0 ? (
-            <p className="text-sm text-slate-500 py-10 text-center">
+            <p className="text-sm text-slate-400 py-12 text-center">
               No active students found in this class.
             </p>
           ) : (
@@ -182,13 +186,13 @@ export default function Page() {
               <button
                 type="button"
                 onClick={toggleAll}
-                className="mb-3 inline-flex items-center gap-2 text-sm text-blue-600 font-medium"
+                className="mb-3 inline-flex cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-600 hover:text-sky-700"
               >
-                {allSelected ? <FaCheckSquare /> : <FaSquare />}
+                {allSelected ? <FaCheckSquare /> : <FaSquare className="text-slate-300" />}
                 {allSelected ? "Unselect all" : "Select all"} ({students.length})
               </button>
 
-              <ul className="divide-y divide-slate-100 max-h-[520px] overflow-y-auto rounded-xl border border-slate-100">
+              <ul className="divide-y divide-slate-100 max-h-[520px] overflow-y-auto rounded-xl border border-slate-200">
                 {students.map((student) => {
                   const selected = selectedIds.includes(student.id);
                   const enrollment = student.enrollments?.[0];
@@ -198,30 +202,30 @@ export default function Page() {
                     <li
                       key={student.id}
                       onClick={() => toggleOne(student.id)}
-                      className={`flex items-center gap-3 p-3 cursor-pointer ${
-                        selected ? "bg-blue-50" : "hover:bg-slate-50"
+                      className={`flex cursor-pointer items-center gap-3 p-3 transition ${
+                        selected ? "bg-sky-50/80" : "hover:bg-slate-50"
                       }`}
                     >
-                      <span className="text-blue-600">
+                      <span className="text-sky-600">
                         {selected ? <FaCheckSquare /> : <FaSquare className="text-slate-300" />}
                       </span>
                       {photo ? (
                         <img
                           src={photo}
                           alt={student.name}
-                          className="w-10 h-10 rounded-full object-cover"
+                          className="w-10 h-10 rounded-full object-cover border border-slate-200"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-semibold">
+                        <div className="w-10 h-10 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">
                           {student.name.charAt(0).toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-slate-800 truncate">
+                        <p className="font-semibold text-slate-800 truncate">
                           {student.name}
                         </p>
                         <p className="text-xs text-slate-500 truncate">
-                          {student.registrationNo}
+                          Reg: <strong className="font-mono text-slate-700">{student.registrationNo}</strong>
                           {enrollment?.rollNo ? ` · Roll ${enrollment.rollNo}` : ""}
                           {enrollment?.section?.sectionName
                             ? ` · Sec ${enrollment.section.sectionName}`
@@ -238,11 +242,11 @@ export default function Page() {
 
         {/* Target */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6 h-fit">
-          <h2 className="font-semibold text-slate-900 mb-4">Promotion Target</h2>
+          <h2 className="font-bold text-slate-900 text-base mb-4">Promotion Target</h2>
 
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 TO CLASS *
               </label>
               <select
@@ -251,7 +255,7 @@ export default function Page() {
                   setToClassId(e.target.value);
                   setToSectionId("");
                 }}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+                className="mt-1 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15"
               >
                 <option value="">-- Select target class --</option>
                 {classes.map((c) => (
@@ -263,16 +267,16 @@ export default function Page() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 TO SECTION
               </label>
               <select
                 value={toSectionId}
                 onChange={(e) => setToSectionId(e.target.value)}
                 disabled={!toClass}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm disabled:opacity-60"
+                className="mt-1 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <option value="">Optional</option>
+                <option value="">Optional (inherit or unassigned)</option>
                 {toClass?.sections.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.sectionName}
@@ -282,64 +286,70 @@ export default function Page() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 NEW ACADEMIC YEAR *
               </label>
               <input
                 value={academicYear}
                 onChange={(e) => setAcademicYear(e.target.value)}
                 placeholder="2026-2027"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 TUITION CONCESSION (% OFF BASE TUITION)
               </label>
               <input
                 type="number"
+                min={0}
+                max={100}
                 value={feeDiscount}
                 onChange={(e) => setFeeDiscount(e.target.value)}
                 placeholder="e.g. 10"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-slate-500">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 REMARKS
               </label>
               <textarea
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 rows={3}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm resize-none"
-                placeholder="Optional notes"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/15 resize-none"
+                placeholder="Optional promotion notes"
               />
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600">
-            <p className="font-medium text-slate-800 mb-2">Summary</p>
-            <p className="flex items-center gap-2 flex-wrap">
-              <span>{fromClass?.className || "From class"}</span>
-              <FaArrowRight className="text-slate-400" />
-              <span>{toClass?.className || "To class"}</span>
+          <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600">
+            <p className="font-bold uppercase tracking-wider text-slate-700 mb-2">Promotion Summary</p>
+            <div className="flex items-center gap-2 flex-wrap text-sm font-semibold text-slate-800">
+              <span>{fromClass?.className || "Current Class"}</span>
+              <FaArrowRight className="text-sky-500" size={12} />
+              <span className="text-sky-700">{toClass?.className || "Target Class"}</span>
+            </div>
+            <p className="mt-2 text-slate-600">
+              Selected: <strong className="text-slate-800">{selectedIds.length}</strong> student(s)
             </p>
-            <p className="mt-1">{selectedIds.length} student(s) selected</p>
-            <p className="mt-1">Year: {academicYear || "—"}</p>
+            <p className="mt-0.5 text-slate-600">
+              Session: <strong className="text-slate-800">{academicYear || "—"}</strong>
+            </p>
           </div>
 
           <button
             type="button"
             onClick={handlePromote}
-            disabled={isPromoting}
-            className="mt-5 w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-3 font-medium disabled:opacity-60"
+            disabled={isPromoting || selectedIds.length === 0}
+            className="mt-5 w-full cursor-pointer rounded-xl bg-sky-600 hover:bg-sky-700 text-white py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 shadow-sm"
           >
             {isPromoting
               ? "Promoting..."
-              : `Promote ${selectedIds.length || ""} Student(s)`}
+              : `Promote ${selectedIds.length ? `${selectedIds.length} ` : ""}Student(s)`}
           </button>
         </section>
       </div>

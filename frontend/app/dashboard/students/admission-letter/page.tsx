@@ -15,6 +15,7 @@ import {
   FaSearch,
   FaUser,
   FaUserGraduate,
+  FaSlidersH,
 } from "react-icons/fa";
 import { HiDesktopComputer } from "react-icons/hi";
 import {
@@ -26,6 +27,11 @@ import type { Student } from "@/redux/features/students/studentTypes";
 import { exportDocument } from "@/lib/documentExport";
 import { resolveUploadUrl } from "@/lib/apiBase";
 import AdmissionLetterDocument from "./_components/AdmissionLetterDocument";
+import AdmissionLetterEditorDrawer from "./_components/AdmissionLetterEditorDrawer";
+import {
+  DEFAULT_ADMISSION_LETTER_SETTINGS,
+  type AdmissionLetterSettings,
+} from "./_components/admissionLetterTypes";
 
 function resolvePhoto(photo?: string | null): string | null {
   return resolveUploadUrl(photo);
@@ -56,10 +62,29 @@ export default function AdmissionLetterPage() {
   const [query, setQuery] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [showLetter, setShowLetter] = useState(false);
+  const [showLetter, setShowLetter] = useState(true);
+  const [showEditor, setShowEditor] = useState(false);
   const [busy, setBusy] = useState<"print" | "pdf" | null>(null);
 
   const { data: school } = useGetMySchoolQuery();
+
+  const [settings, setSettings] = useState<AdmissionLetterSettings>(
+    DEFAULT_ADMISSION_LETTER_SETTINGS
+  );
+
+  // Sync default school details into settings once loaded
+  useEffect(() => {
+    if (school) {
+      setSettings((prev) => ({
+        ...prev,
+        schoolName: prev.schoolName || school.name || "",
+        schoolAddress: prev.schoolAddress || school.address || "",
+        schoolContact:
+          prev.schoolContact ||
+          [school.phone, school.email, school.website].filter(Boolean).join("  •  "),
+      }));
+    }
+  }, [school]);
 
   const {
     data: listData,
@@ -99,7 +124,8 @@ export default function AdmissionLetterPage() {
           print-color-adjust: exact !important;
         }
         .admission-letter-document {
-          break-inside: avoid;
+          break-inside: avoid !important;
+          page-break-inside: avoid !important;
         }
       }
     `;
@@ -113,13 +139,13 @@ export default function AdmissionLetterPage() {
       return;
     }
     setSelectedId(null);
-    setShowLetter(false);
+    setShowLetter(true);
     setAppliedSearch(q);
   };
 
   const pickStudent = (student: Student) => {
     setSelectedId(student.id);
-    setShowLetter(false);
+    setShowLetter(true);
   };
 
   const waitForPrintArea = async (tries = 20) => {
@@ -127,7 +153,7 @@ export default function AdmissionLetterPage() {
       if (document.getElementById(PRINT_AREA_ID)) return;
       await new Promise((r) => setTimeout(r, 50));
     }
-    throw new Error("Admission letter preview not ready. Open Preview first.");
+    throw new Error("Admission letter preview not ready. Please try again.");
   };
 
   const runExport = async (format: "print" | "pdf") => {
@@ -143,7 +169,7 @@ export default function AdmissionLetterPage() {
         elementId: PRINT_AREA_ID,
         filename: `admission-letter-${selectedStudent.registrationNo}`,
       });
-      if (format === "pdf") toast.success("PDF downloaded");
+      if (format === "pdf") toast.success("Admission Letter PDF downloaded");
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Failed to export letter"
@@ -161,36 +187,36 @@ export default function AdmissionLetterPage() {
   }, [selectedStudent]);
 
   return (
-    <div className="w-full min-w-0">
+    <div className="w-full min-w-0 pb-12">
+      {/* Breadcrumb Navigation */}
       <div className="mb-4 flex min-w-0 items-start gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:mb-6 sm:items-center sm:px-4 print:hidden">
-        <FaUserGraduate className="mt-0.5 shrink-0 text-indigo-600" size={16} />
+        <FaUserGraduate className="mt-0.5 shrink-0 text-sky-600" size={16} />
         <p className="min-w-0 break-words text-sm">
           <Link
             href="/dashboard/students"
-            className="font-medium text-slate-700 hover:text-indigo-600"
+            className="font-medium text-slate-700 hover:text-sky-600"
           >
             Students
           </Link>
           <span className="mx-1.5 text-slate-300">›</span>
-          <span className="font-semibold text-indigo-700">Admission Letter</span>
+          <span className="font-semibold text-sky-700">Admission Letter Studio</span>
         </p>
       </div>
 
-      {/* Search panel */}
+      {/* Search Header */}
       <div className="mx-auto mb-6 max-w-2xl print:hidden">
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center shadow-sm sm:px-10 sm:py-10">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-            <FaFileAlt size={20} />
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-7 text-center shadow-sm sm:px-10 sm:py-8">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+            <FaFileAlt size={22} />
           </div>
-          <h1 className="text-xl font-bold text-indigo-800 sm:text-2xl">
-            Generate Admission Letter
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Admission Letter Studio
           </h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-            Search for a student by name or registration number to generate
-            their admission letter.
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+            Search student to preview, customize theme and print official admission letters.
           </p>
 
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-stretch">
             <div className="relative min-w-0 flex-1">
               <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
@@ -200,15 +226,15 @@ export default function AdmissionLetterPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") runSearch();
                 }}
-                placeholder="Search student by name or registration..."
-                className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-200"
+                placeholder="Search student by name or registration number..."
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15"
               />
             </div>
             <button
               type="button"
               onClick={runSearch}
               disabled={searching}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
             >
               <FaArrowRight size={12} />
               {searching ? "Searching…" : "Search"}
@@ -217,14 +243,14 @@ export default function AdmissionLetterPage() {
         </div>
       </div>
 
-      {/* Search results */}
+      {/* Search results list */}
       {appliedSearch && !selectedId ? (
         <div className="mx-auto mb-6 max-w-2xl print:hidden">
           {searching ? (
-            <PageLoader compact label="Searching students" />
+            <PageLoader compact label="Searching students..." />
           ) : searchError ? (
             <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm text-rose-600">
-              Failed to search students. Try again.
+              Failed to search students. Please try again.
             </p>
           ) : results.length === 0 ? (
             <p className="rounded-2xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400">
@@ -235,7 +261,7 @@ export default function AdmissionLetterPage() {
               <p className="border-b border-slate-100 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Select a student ({results.length})
               </p>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
                 {results.map((s) => {
                   const p = resolvePhoto(s.photoUrl);
                   return (
@@ -243,17 +269,17 @@ export default function AdmissionLetterPage() {
                       <button
                         type="button"
                         onClick={() => pickStudent(s)}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-indigo-50/60"
+                        className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition hover:bg-sky-50/60"
                       >
                         {p ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={p}
                             alt=""
-                            className="h-11 w-11 rounded-full object-cover"
+                            className="h-11 w-11 rounded-full object-cover border border-slate-200"
                           />
                         ) : (
-                          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-sky-100 font-bold text-sky-700">
                             {s.name.charAt(0)}
                           </div>
                         )}
@@ -262,9 +288,9 @@ export default function AdmissionLetterPage() {
                             {s.name}
                           </p>
                           <p className="truncate text-xs text-slate-500">
-                            {s.registrationNo}
+                            Reg: <strong className="font-mono text-slate-700">{s.registrationNo}</strong>
                             {s.enrollments?.[0]?.class?.className
-                              ? ` · ${classLabel(s)}`
+                              ? ` • Class: ${classLabel(s)}`
                               : ""}
                           </p>
                         </div>
@@ -279,126 +305,157 @@ export default function AdmissionLetterPage() {
         </div>
       ) : null}
 
-      {/* Selected student summary + actions */}
+      {/* Selected Student Active Workspace */}
       {selectedId ? (
-        <div className="mb-6 print:hidden">
+        <div>
           {loadingStudent || !selectedStudent ? (
-            <PageLoader compact label="Loading student" />
+            <PageLoader compact label="Loading student record..." />
           ) : studentError ? (
             <p className="text-center text-rose-500">
               Failed to load student details.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto]">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex flex-col gap-4 min-[480px]:flex-row min-[480px]:items-start">
-                  {photo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photo}
-                      alt={selectedStudent.name}
-                      className="mx-auto h-20 w-20 rounded-full border-2 border-indigo-200 object-cover min-[480px]:mx-0"
-                    />
-                  ) : (
-                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-indigo-100 text-2xl font-bold text-indigo-700 min-[480px]:mx-0">
-                      {selectedStudent.name.charAt(0)}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1 text-center min-[480px]:text-left">
-                    <h2 className="break-words text-xl font-bold text-indigo-900 sm:text-2xl">
-                      {selectedStudent.name}
-                    </h2>
-                    <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-slate-600 min-[420px]:grid-cols-2">
-                      <Meta
-                        icon={<FaIdCard className="text-indigo-500" />}
-                        label="Reg"
-                        value={selectedStudent.registrationNo}
+            <div className="space-y-6">
+              {/* Student Summary Bar + Action Controls */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto] print:hidden">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                  <div className="flex flex-col gap-4 min-[480px]:flex-row min-[480px]:items-start">
+                    {photo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={photo}
+                        alt={selectedStudent.name}
+                        className="mx-auto h-20 w-20 rounded-2xl border-2 border-sky-100 object-cover min-[480px]:mx-0 shadow-sm"
                       />
-                      <Meta
-                        icon={<HiDesktopComputer className="text-indigo-500" />}
-                        label="Class"
-                        value={classLabel(selectedStudent)}
-                      />
-                      <Meta
-                        icon={<FaCalendarAlt className="text-indigo-500" />}
-                        label="DOA"
-                        value={formatDate(selectedStudent.admissionDate)}
-                      />
-                      <Meta
-                        icon={
-                          <span className="mt-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                        }
-                        label="Status"
-                        value={statusLabel}
-                      />
-                    </div>
-                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                      <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
-                        <FaUser className="text-slate-400" />
-                        Username:{" "}
-                        <strong className="font-mono">
-                          {selectedStudent.user?.username ?? "—"}
-                        </strong>
-                      </span>
-                      <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
-                        <FaLock className="text-slate-400" />
-                        Password: issued at admission
-                      </span>
+                    ) : (
+                      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-sky-100 text-2xl font-bold text-sky-700 min-[480px]:mx-0">
+                        {selectedStudent.name.charAt(0)}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 text-center min-[480px]:text-left">
+                      <div className="flex flex-wrap items-center justify-center min-[480px]:justify-start gap-2">
+                        <h2 className="break-words text-xl font-bold text-slate-900 sm:text-2xl">
+                          {selectedStudent.name}
+                        </h2>
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                          {statusLabel}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 text-sm text-slate-600 min-[420px]:grid-cols-2">
+                        <Meta
+                          icon={<FaIdCard className="text-sky-500" />}
+                          label="Reg"
+                          value={selectedStudent.registrationNo}
+                        />
+                        <Meta
+                          icon={<HiDesktopComputer className="text-sky-500" />}
+                          label="Class"
+                          value={classLabel(selectedStudent)}
+                        />
+                        <Meta
+                          icon={<FaCalendarAlt className="text-sky-500" />}
+                          label="DOA"
+                          value={formatDate(selectedStudent.admissionDate)}
+                        />
+                        <Meta
+                          icon={<FaUser className="text-sky-500" />}
+                          label="Username"
+                          value={selectedStudent.user?.username ?? "—"}
+                        />
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedId(null);
+                          }}
+                          className="cursor-pointer text-xs font-semibold text-sky-600 hover:text-sky-800 hover:underline"
+                        >
+                          ← Choose a different student
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(null);
-                    setShowLetter(false);
-                  }}
-                  className="mt-4 text-xs font-medium text-indigo-600 hover:underline"
-                >
-                  ← Search another student
-                </button>
+
+                {/* Primary Action Buttons */}
+                <div className="flex flex-col justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:min-w-[250px]">
+                  <button
+                    type="button"
+                    onClick={() => void runExport("print")}
+                    disabled={busy !== null}
+                    className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700 disabled:opacity-60"
+                  >
+                    <FaPrint />
+                    {busy === "print" ? "Preparing Print…" : "Print Admission Letter"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void runExport("pdf")}
+                    disabled={busy !== null}
+                    className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    <FaFilePdf className="text-rose-500" />
+                    {busy === "pdf" ? "Exporting PDF…" : "Download PDF"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowEditor((v) => !v)}
+                    className={`inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition ${
+                      showEditor
+                        ? "border-sky-500 bg-sky-50 text-sky-700"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <FaSlidersH />
+                    {showEditor ? "Close Customizer" : "Customize Letter"}
+                  </button>
+                </div>
               </div>
 
-              <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:min-w-[240px]">
-                <button
-                  type="button"
-                  onClick={() => void runExport("print")}
-                  disabled={busy !== null}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-                >
-                  <FaPrint />
-                  {busy === "print" ? "Printing…" : "Print Admission Letter"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void runExport("pdf")}
-                  disabled={busy !== null}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
-                >
-                  <FaFilePdf className="text-rose-500" />
-                  {busy === "pdf" ? "Saving…" : "Get PDF"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowLetter((v) => !v)}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-                >
-                  <FaFileAlt />
-                  {showLetter ? "Hide preview" : "Preview letter"}
-                </button>
+              {/* Side-by-side or stacked view with Customizer and Document Preview */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+                {/* Editor Drawer (if open) */}
+                {showEditor && (
+                  <div className="lg:col-span-4 print:hidden">
+                    <AdmissionLetterEditorDrawer
+                      settings={settings}
+                      onChange={setSettings}
+                      onReset={() => {
+                        setSettings({
+                          ...DEFAULT_ADMISSION_LETTER_SETTINGS,
+                          schoolName: school?.name || "",
+                          schoolAddress: school?.address || "",
+                          schoolContact:
+                            [school?.phone, school?.email, school?.website]
+                              .filter(Boolean)
+                              .join("  •  "),
+                        });
+                        toast.success("Settings restored to default");
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* Document Preview Area */}
+                <div className={`${showEditor ? "lg:col-span-8" : "lg:col-span-12"} w-full`}>
+                  {showLetter && (
+                    <div id={PRINT_AREA_ID}>
+                      <AdmissionLetterDocument
+                        student={selectedStudent}
+                        school={school}
+                        settings={settings}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
-        </div>
-      ) : null}
-
-      {/* Printable letter */}
-      {showLetter && selectedStudent ? (
-        <div id={PRINT_AREA_ID} className="mb-8">
-          <AdmissionLetterDocument
-            student={selectedStudent}
-            school={school}
-          />
         </div>
       ) : null}
     </div>
@@ -419,7 +476,7 @@ function Meta({
       <span className="mt-0.5 shrink-0">{icon}</span>
       <p className="min-w-0 break-words">
         <span className="text-slate-400">{label}: </span>
-        <span className="font-medium text-slate-800">{value}</span>
+        <span className="font-semibold text-slate-800">{value}</span>
       </p>
     </div>
   );

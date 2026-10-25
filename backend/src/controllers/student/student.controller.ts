@@ -968,9 +968,9 @@ export const bulkPromoteStudents = async (req: Request, res: Response) => {
     },
   });
 
-  if (students.length !== uniqueIds.length) {
+  if (students.length === 0) {
     throw new AppError(
-      "One or more students were not found or are inactive",
+      "No eligible active students found for promotion",
       HttpStatus.NOT_FOUND
     );
   }
@@ -978,6 +978,17 @@ export const bulkPromoteStudents = async (req: Request, res: Response) => {
   const parsedFeeDiscount = parseFeeDiscount(feeDiscount);
   const promoted: unknown[] = [];
   const failed: { studentId: string; name: string; reason: string }[] = [];
+
+  const foundIds = new Set(students.map((s) => s.id));
+  for (const id of uniqueIds) {
+    if (!foundIds.has(id)) {
+      failed.push({
+        studentId: id,
+        name: "Student",
+        reason: "Student record was not found or is inactive",
+      });
+    }
+  }
 
   for (const student of students) {
     const current = student.enrollments[0];
