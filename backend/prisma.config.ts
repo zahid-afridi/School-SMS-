@@ -14,6 +14,6 @@ export default defineConfig({
     url:
       mode === "offline"
         ? process.env.SQLITE_DATABASE_URL ?? "file:./data/school.db"
-        : process.env.DATABASE_URL,
+        : process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/school?schema=public",
   },
 });
