@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -22,11 +22,31 @@ type SidebarProps = {
   onNavigate?: () => void;
 };
 
+type NavChild = { name: string; href: string };
+type NavItem = {
+  name: string;
+  icon: ReactNode;
+  href?: string;
+  children?: NavChild[];
+};
+
+/** Prefer the longest matching href so /dashboard/exams does not stay active on /dashboard/exams/marks */
+function isNavHrefActive(pathname: string, href: string, siblingHrefs: string[] = []) {
+  if (href === "/dashboard") return pathname === href;
+
+  const candidates = (siblingHrefs.length ? siblingHrefs : [href]).filter(
+    (h) => pathname === h || pathname.startsWith(`${h}/`)
+  );
+  if (candidates.length === 0) return false;
+  const best = candidates.reduce((a, b) => (a.length >= b.length ? a : b));
+  return best === href;
+}
+
 export default function Sidebar({ onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState("");
 
-  const menus = useMemo(() => [
+  const menus: NavItem[] = useMemo(() => [
     {
       name: "Dashboard",
       href: "/dashboard",
@@ -135,18 +155,15 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       name: "Exams",
       icon: <FaFileAlt size={18} />,
       children: [
-        { name: "Exam Overview", href: "/dashboard/exams" },
-        { name: "Create New Exam", href: "/dashboard/exams/create" },
-        { name: "Add / Update Exam Marks", href: "/dashboard/exams/marks" },
-        { name: "Result Card", href: "/dashboard/exams/result-card" },
-        { name: "Result Sheet", href: "/dashboard/exams/result-sheet" },
-        { name: "Exam Schedule", href: "/dashboard/exams/schedule" },
-        { name: "Date Sheet", href: "/dashboard/exams/date-sheet" },
-        { name: "Blank Award List", href: "/dashboard/exams/award-list" },
-        {
-          name: "Document Studio",
-          href: "/dashboard/exams/document-studio",
-        },
+        { name: "Overview", href: "/dashboard/exams" },
+        { name: "Create exam", href: "/dashboard/exams/create" },
+        { name: "Enter marks", href: "/dashboard/exams/marks" },
+        { name: "Schedule", href: "/dashboard/exams/schedule" },
+        { name: "Date sheet", href: "/dashboard/exams/date-sheet" },
+        { name: "Result card", href: "/dashboard/exams/result-card" },
+        { name: "Result sheet", href: "/dashboard/exams/result-sheet" },
+        { name: "Award list", href: "/dashboard/exams/award-list" },
+        { name: "Print layouts", href: "/dashboard/exams/document-studio" },
       ],
     },
     {
@@ -204,17 +221,16 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
     },
   ], []);
 
-  const isActive = (href: string) =>
-    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
-
   useEffect(() => {
-    const activeGroup = menus.find((item) =>
-      item.children?.some((child) =>
-        child.href === "/dashboard"
-          ? pathname === child.href
-          : pathname.startsWith(child.href)
-      )
-    );
+    const activeGroup = menus.find((item) => {
+      if (item.children?.length) {
+        const hrefs = item.children.map((c) => c.href);
+        return item.children.some((child) =>
+          isNavHrefActive(pathname, child.href, hrefs)
+        );
+      }
+      return item.href ? isNavHrefActive(pathname, item.href) : false;
+    });
     if (!activeGroup) return;
     const frame = window.requestAnimationFrame(() =>
       setOpenMenu(activeGroup.name)
@@ -268,20 +284,29 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                       }`}
                   >
                     <ul className="ml-4 sm:ml-8 mt-1 mb-2 space-y-1 border-l-2 border-blue-100 pl-3 sm:pl-4">
-                      {item.children.map((child) => (
-                        <li key={child.name}>
-                          <Link
-                            href={child.href}
-                            onClick={onNavigate}
-                            className={`block min-h-11 touch-manipulation rounded-lg px-2.5 py-2.5 text-sm transition-all break-words sm:px-3 ${isActive(child.href)
-                                ? "bg-blue-100 text-blue-700 font-medium"
-                                : "text-gray-600 hover:bg-blue-100 hover:text-blue-600"
+                      {item.children.map((child) => {
+                        const siblingHrefs = item.children!.map((c) => c.href);
+                        const active = isNavHrefActive(
+                          pathname,
+                          child.href,
+                          siblingHrefs
+                        );
+                        return (
+                          <li key={child.href}>
+                            <Link
+                              href={child.href}
+                              onClick={onNavigate}
+                              className={`block min-h-10 touch-manipulation truncate rounded-lg px-2.5 py-2 text-sm transition-all sm:px-3 ${
+                                active
+                                  ? "bg-blue-100 font-medium text-blue-700"
+                                  : "text-gray-600 hover:bg-blue-100 hover:text-blue-600"
                               }`}
-                          >
-                            {child.name}
-                          </Link>
-                        </li>
-                      ))}
+                            >
+                              {child.name}
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 </>
@@ -289,10 +314,11 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                 <Link
                   href={item.href!}
                   onClick={onNavigate}
-                  className={`flex min-h-12 touch-manipulation items-center gap-3 rounded-xl px-3 py-2.5 transition-all sm:px-4 sm:py-3 ${isActive(item.href!)
+                  className={`flex min-h-12 touch-manipulation items-center gap-3 rounded-xl px-3 py-2.5 transition-all sm:px-4 sm:py-3 ${
+                    isNavHrefActive(pathname, item.href!)
                       ? "bg-blue-50 text-blue-700"
                       : "hover:bg-blue-50 hover:text-blue-600"
-                    }`}
+                  }`}
                 >
                   <span className="shrink-0">{item.icon}</span>
                   <span className="font-medium truncate">{item.name}</span>
