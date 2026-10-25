@@ -1,10 +1,10 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient as SqlitePrismaClient } from "../generated/prisma-sqlite/client.js";
+import { PrismaClient } from "../generated/prisma-sqlite/client.js";
 import { env } from "../config/env.js";
 
-/** Use SQLite client types — both schemas share the same models. Regenerate both with `npm run prisma:generate`. */
-export type AppPrismaClient = SqlitePrismaClient;
+/** Use SQLite client instance types — both schemas share the same models. Regenerate with `npm run prisma:generate`. */
+export type AppPrismaClient = InstanceType<typeof PrismaClient>;
 
 let prisma: AppPrismaClient | null = null;
 
@@ -15,12 +15,12 @@ function createOnlineClient(): AppPrismaClient {
 
   const adapter = new PrismaPg({ connectionString: env.databaseUrl });
   // Cast needed since postgres client is not generated in offline-only setups
-  return new SqlitePrismaClient({ adapter: adapter as never }) as unknown as AppPrismaClient;
+  return new PrismaClient({ adapter: adapter as never }) as unknown as AppPrismaClient;
 }
 
 function createOfflineClient(): AppPrismaClient {
   const adapter = new PrismaBetterSqlite3({ url: env.sqliteDatabaseUrl });
-  return new SqlitePrismaClient({ adapter });
+  return new PrismaClient({ adapter });
 }
 
 export function initPrisma(): AppPrismaClient {

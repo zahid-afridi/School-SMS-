@@ -190,12 +190,16 @@ jobs:
       - name: Prisma generate
         working-directory: backend
         env:
+          MODE: online
           DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/school?schema=public"
           SQLITE_DATABASE_URL: "file:./data/school.db"
         run: npm run prisma:generate
 
       - name: Build backend (production dist)
         working-directory: backend
+        env:
+          # Types come from generated clients; MODE only affects runtime
+          MODE: offline
         run: npm run build
 
       - name: Build OpenWA
