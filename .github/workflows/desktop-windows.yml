@@ -294,13 +294,17 @@ jobs:
           "installer_name=$($names[0])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "app_version=${{ steps.ver.outputs.version }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
+      # Artifacts count against the repo Actions storage quota (~500MB free).
+      # Keep short retention; do not fail the job if quota is exhausted (releases still publish).
       - name: Upload Electron installer artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: SchoolSMS-${{ steps.ver.outputs.version }}-Windows-x64
           path: dist-installer/*.exe
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 3
+          compression-level: 9
 
       - name: Publish GitHub Release (tag push)
         if: startsWith(github.ref, 'refs/tags/v')
