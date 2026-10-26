@@ -12,6 +12,7 @@ import {
   useLogoutWhatsAppMutation,
   useReconnectWhatsAppMutation,
   useRequestWhatsAppPairingCodeMutation,
+  useResetWhatsAppSessionMutation,
   useSaveWhatsAppConfigMutation,
 } from "@/redux/features/messages/messageApi";
 import type { WhatsAppSessionStatus } from "@/redux/features/messages/messageTypes";
@@ -114,12 +115,13 @@ export default function WhatsAppConnectionPage() {
   const [disconnect, { isLoading: disconnecting }] = useDisconnectWhatsAppMutation();
   const [reconnect, { isLoading: reconnecting }] = useReconnectWhatsAppMutation();
   const [logout, { isLoading: loggingOut }] = useLogoutWhatsAppMutation();
+  const [resetSession, { isLoading: resetting }] = useResetWhatsAppSessionMutation();
   const [requestPairing, { isLoading: pairingLoading }] =
     useRequestWhatsAppPairingCodeMutation();
   const [saveConfig, { isLoading: saving }] = useSaveWhatsAppConfigMutation();
 
   const busy =
-    connecting || disconnecting || reconnecting || pairingLoading || loggingOut || saving;
+    connecting || disconnecting || reconnecting || pairingLoading || loggingOut || saving || resetting;
 
   useEffect(() => {
     if (!config) return;
@@ -374,12 +376,29 @@ export default function WhatsAppConnectionPage() {
                       toast.success("WhatsApp unlinked");
                     }, "Unlink")
                   }
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 disabled:opacity-60 cursor-pointer"
                 >
                   <FaSignOutAlt size={12} />
                   Change number
                 </button>
               )}
+
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await resetSession().unwrap();
+                    toast.success("Session reset. Click Connect to start fresh.");
+                    void refetchStatus();
+                  }, "Reset")
+                }
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                title="Clear saved session bindings and reconnect from scratch"
+              >
+                <FaSyncAlt className={resetting ? "animate-spin" : ""} size={12} />
+                Reset session
+              </button>
             </div>
           </div>
         )}

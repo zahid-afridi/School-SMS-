@@ -77,7 +77,9 @@ export function getOpenWaApiKey(): string {
   if (envKey) return envKey;
 
   // Live file read — try known paths each time (key may appear after OpenWA boots)
+  const dataDir = process.env.SCHOOL_SMS_DATA_DIR?.trim();
   const paths = [
+    dataDir ? resolve(dataDir, ".openwa-api-key") : "",
     OPENWA_KEY_FILE_PATH,
     resolve(process.cwd(), "../openwa/data/.api-key"),
     resolve(process.cwd(), "../OpenWA/data/.api-key"),

@@ -181,20 +181,51 @@ function findChromiumPath() {
     return process.env.PUPPETEER_EXECUTABLE_PATH.trim();
   }
   const localAppData = process.env.LOCALAPPDATA || "";
+  const userProfile = process.env.USERPROFILE || "";
   const programFiles = process.env.ProgramFiles || "C:\\Program Files";
   const programFilesX86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+  const programW6432 = process.env.ProgramW6432 || "C:\\Program Files";
+  const systemDrive = process.env.SystemDrive || "C:";
 
   const candidates = [
+    // Windows: Google Chrome
     join(programFiles, "Google", "Chrome", "Application", "chrome.exe"),
     join(programFilesX86, "Google", "Chrome", "Application", "chrome.exe"),
+    join(programW6432, "Google", "Chrome", "Application", "chrome.exe"),
     localAppData ? join(localAppData, "Google", "Chrome", "Application", "chrome.exe") : "",
-    join(programFiles, "Microsoft", "Edge", "Application", "msedge.exe"),
-    join(programFilesX86, "Microsoft", "Edge", "Application", "msedge.exe"),
-    localAppData ? join(localAppData, "Microsoft", "Edge", "Application", "msedge.exe") : "",
+    userProfile ? join(userProfile, "AppData", "Local", "Google", "Chrome", "Application", "chrome.exe") : "",
+    join(systemDrive, "\\Program Files", "Google", "Chrome", "Application", "chrome.exe"),
+    join(systemDrive, "\\Program Files (x86)", "Google", "Chrome", "Application", "chrome.exe"),
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+
+    // Windows: Microsoft Edge (preinstalled on all Windows 10/11)
+    join(programFiles, "Microsoft", "Edge", "Application", "msedge.exe"),
+    join(programFilesX86, "Microsoft", "Edge", "Application", "msedge.exe"),
+    join(programW6432, "Microsoft", "Edge", "Application", "msedge.exe"),
+    localAppData ? join(localAppData, "Microsoft", "Edge", "Application", "msedge.exe") : "",
+    userProfile ? join(userProfile, "AppData", "Local", "Microsoft", "Edge", "Application", "msedge.exe") : "",
+    join(systemDrive, "\\Program Files", "Microsoft", "Edge", "Application", "msedge.exe"),
+    join(systemDrive, "\\Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe"),
     "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+
+    // Windows: Brave Browser
+    join(programFiles, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+    join(programFilesX86, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"),
+    localAppData ? join(localAppData, "BraveSoftware", "Brave-Browser", "Application", "brave.exe") : "",
+
+    // Linux
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
+    "/usr/bin/microsoft-edge",
+
+    // macOS
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
   ];
   for (const p of candidates) {
     if (p && existsSync(p)) return p;
@@ -202,10 +233,39 @@ function findChromiumPath() {
   return "";
 }
 
-function readOpenWaApiKey() {
+function readOrGenerateOpenWaKey() {
+  if (process.env.OPENWA_API_KEY?.trim()) return process.env.OPENWA_API_KEY.trim();
+
+  const secretFile = join(DATA_DIR, ".openwa-api-key");
+  if (existsSync(secretFile)) {
+    const fromFile = readFileSync(secretFile, "utf8").trim();
+    if (fromFile) return fromFile;
+  }
+
   const keyFile = join(OPENWA_DIR, "data", ".api-key");
-  if (existsSync(keyFile)) return readFileSync(keyFile, "utf8").trim();
-  return "";
+  if (existsSync(keyFile)) {
+    const fromOpenWa = readFileSync(keyFile, "utf8").trim();
+    if (fromOpenWa) {
+      try {
+        writeFileSync(secretFile, fromOpenWa, "utf8");
+      } catch {
+        /* ignore */
+      }
+      return fromOpenWa;
+    }
+  }
+
+  const generated = "owa_k1_" + randomBytes(32).toString("hex");
+  try {
+    writeFileSync(secretFile, generated, "utf8");
+  } catch {
+    /* ignore */
+  }
+  return generated;
+}
+
+function readOpenWaApiKey() {
+  return readOrGenerateOpenWaKey();
 }
 
 function spawnLogged(name, command, args, cwd, env, opts) {
@@ -628,6 +688,8 @@ function startOpenWaBackground(children, pids, commonEnv) {
     PUPPETEER_HEADLESS: "true",
     PUPPETEER_ARGS:
       "--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu",
+    API_MASTER_KEY: commonEnv.OPENWA_API_KEY,
+    BOOTSTRAP_KEY_FILE: join(DATA_DIR, ".openwa-api-key"),
   };
   if (chromium) {
     openwaEnv.PUPPETEER_EXECUTABLE_PATH = chromium;
@@ -739,11 +801,8 @@ async function main() {
     OPENWA_URL,
   };
 
-  // Prefer packaged path for live key reads by backend
-  const packagedKey = join(OPENWA_DIR, "data", ".api-key");
-  if (existsSync(packagedKey)) {
-    commonEnv.OPENWA_API_KEY = readFileSync(packagedKey, "utf8").trim();
-  }
+  const openwaApiKey = readOrGenerateOpenWaKey();
+  commonEnv.OPENWA_API_KEY = openwaApiKey;
 
   // Fail fast with a clear message if native DB/auth modules cannot load.
   // "Cannot find module" means the installer unpack stopped before node_modules.

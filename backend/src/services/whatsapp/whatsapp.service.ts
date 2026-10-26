@@ -172,15 +172,58 @@ async function requireGateway(schoolId: string): Promise<{
 
 async function ensureSessionId(
   school: SchoolWhatsAppRow,
-  client: AxiosInstance
+  client: AxiosInstance,
+  forceRefresh = false
 ): Promise<string> {
-  if (school.whatsappSessionId) {
-    return school.whatsappSessionId;
+  const sessionName = `school-${school.id.slice(0, 8)}`;
+
+  // 1. If school already has a recorded whatsappSessionId and we are not forcing a refresh,
+  // verify that OpenWA actually knows about this session.
+  if (school.whatsappSessionId && !forceRefresh) {
+    try {
+      const resp = await client.get<OpenWaSessionInfo>(
+        `/api/sessions/${encodeURIComponent(school.whatsappSessionId)}`
+      );
+      if (resp.data?.id) {
+        return resp.data.id;
+      }
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        // Session ID is stale / does not exist in OpenWA (e.g. fresh install, new laptop, DB copied)
+        await getPrisma().school.update({
+          where: { id: school.id },
+          data: { whatsappSessionId: null },
+        });
+        school.whatsappSessionId = null;
+      } else {
+        // Network error / OpenWA unreachable
+        throw wrapAxiosError(err, "checkSession");
+      }
+    }
   }
 
-  const sessionName = `school-${school.id.slice(0, 8)}`;
-  let openwaSessionId: string;
+  // 2. Check if a session with this name already exists in OpenWA
+  try {
+    const list = await client.get<OpenWaSessionInfo[]>("/api/sessions");
+    const found = list.data?.find((s) => s.name === sessionName);
+    if (found?.id) {
+      if (school.whatsappSessionId !== found.id) {
+        school.whatsappSessionId = found.id;
+        await getPrisma().school.update({
+          where: { id: school.id },
+          data: { whatsappSessionId: found.id },
+        });
+      }
+      return found.id;
+    }
+  } catch (err) {
+    if (!isAxiosError(err) || !err.response) {
+      throw wrapAxiosError(err, "listSessions");
+    }
+  }
 
+  // 3. Create a fresh session in OpenWA
+  let openwaSessionId: string;
   try {
     const resp = await client.post<OpenWaSessionInfo>("/api/sessions", {
       name: sessionName,
@@ -190,7 +233,7 @@ async function ensureSessionId(
     if (isAxiosError(err) && err.response?.status === 409) {
       const list = await client.get<OpenWaSessionInfo[]>("/api/sessions");
       const found = list.data.find((s) => s.name === sessionName);
-      if (!found) {
+      if (!found?.id) {
         throw new AppError(
           "Failed to create or locate OpenWA session",
           HttpStatus.BAD_GATEWAY
@@ -202,6 +245,7 @@ async function ensureSessionId(
     }
   }
 
+  school.whatsappSessionId = openwaSessionId;
   await getPrisma().school.update({
     where: { id: school.id },
     data: { whatsappSessionId: openwaSessionId },
@@ -304,76 +348,115 @@ export class WhatsAppService {
     }
 
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
-    const path = `/api/sessions/${encodeURIComponent(sessionId)}/messages/send-text`;
+    let sessionId = await ensureSessionId(school, client);
+    const getPath = (id: string) =>
+      `/api/sessions/${encodeURIComponent(id)}/messages/send-text`;
 
     try {
-      const response = await client.post(path, { chatId, text: message });
+      const response = await client.post(getPath(sessionId), { chatId, text: message });
       return {
         chatId,
         messageId: extractMessageId(response.data),
         raw: response.data,
       };
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        const response = await client.post(getPath(sessionId), { chatId, text: message });
+        return {
+          chatId,
+          messageId: extractMessageId(response.data),
+          raw: response.data,
+        };
+      }
       throw wrapAxiosError(err, "sendText");
     }
   }
 
   static async getSessionStatus(schoolId: string): Promise<OpenWaSessionInfo> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       const resp = await client.get<OpenWaSessionInfo>(
         `/api/sessions/${encodeURIComponent(sessionId)}`
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        const retryResp = await client.get<OpenWaSessionInfo>(
+          `/api/sessions/${encodeURIComponent(sessionId)}`
+        );
+        return retryResp.data;
+      }
       throw wrapAxiosError(err, "getSessionStatus");
     }
   }
 
   static async getQRCode(schoolId: string): Promise<OpenWaQRResult> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       const resp = await client.get<OpenWaQRResult>(
         `/api/sessions/${encodeURIComponent(sessionId)}/qr`
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        const retryResp = await client.get<OpenWaQRResult>(
+          `/api/sessions/${encodeURIComponent(sessionId)}/qr`
+        );
+        return retryResp.data;
+      }
       throw wrapAxiosError(err, "getQRCode");
     }
   }
 
   static async startSession(schoolId: string): Promise<OpenWaSessionInfo> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       const resp = await client.post<OpenWaSessionInfo>(
         `/api/sessions/${encodeURIComponent(sessionId)}/start`
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        const retryResp = await client.post<OpenWaSessionInfo>(
+          `/api/sessions/${encodeURIComponent(sessionId)}/start`
+        );
+        return retryResp.data;
+      }
       throw wrapAxiosError(err, "startSession");
     }
   }
 
   static async stopSession(schoolId: string): Promise<OpenWaSessionInfo> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       const resp = await client.post<OpenWaSessionInfo>(
         `/api/sessions/${encodeURIComponent(sessionId)}/stop`
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        return {
+          id: sessionId,
+          name: `school-${school.id.slice(0, 8)}`,
+          status: "stopped",
+        } as OpenWaSessionInfo;
+      }
       throw wrapAxiosError(err, "stopSession");
     }
   }
 
   static async reconnectSession(schoolId: string): Promise<OpenWaSessionInfo> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       await client
         .post(`/api/sessions/${encodeURIComponent(sessionId)}/stop`)
@@ -383,20 +466,40 @@ export class WhatsAppService {
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        const retryResp = await client.post<OpenWaSessionInfo>(
+          `/api/sessions/${encodeURIComponent(sessionId)}/start`
+        );
+        return retryResp.data;
+      }
       throw wrapAxiosError(err, "reconnectSession");
     }
   }
 
   static async logoutSession(schoolId: string): Promise<OpenWaSessionInfo> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       const resp = await client.post<OpenWaSessionInfo>(
         `/api/sessions/${encodeURIComponent(sessionId)}/logout`
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        return {
+          id: sessionId,
+          name: `school-${school.id.slice(0, 8)}`,
+          status: "stopped",
+        } as OpenWaSessionInfo;
+      }
       throw wrapAxiosError(err, "logoutSession");
+    } finally {
+      await getPrisma().school.update({
+        where: { id: school.id },
+        data: { whatsappSessionId: null },
+      });
     }
   }
 
@@ -414,7 +517,7 @@ export class WhatsAppService {
     phoneNumber: string
   ): Promise<{ pairingCode: string }> {
     const { school, client } = await requireGateway(schoolId);
-    const sessionId = await ensureSessionId(school, client);
+    let sessionId = await ensureSessionId(school, client);
     try {
       const resp = await client.post<{ pairingCode: string }>(
         `/api/sessions/${encodeURIComponent(sessionId)}/pairing-code`,
@@ -422,6 +525,14 @@ export class WhatsAppService {
       );
       return resp.data;
     } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 404) {
+        sessionId = await ensureSessionId(school, client, true);
+        const retryResp = await client.post<{ pairingCode: string }>(
+          `/api/sessions/${encodeURIComponent(sessionId)}/pairing-code`,
+          { phoneNumber }
+        );
+        return retryResp.data;
+      }
       throw wrapAxiosError(err, "requestPairingCode");
     }
   }

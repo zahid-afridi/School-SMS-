@@ -1,4 +1,5 @@
 import * as path from 'path';
+import * as fs from 'fs';
 import { computeFeatureFlags } from './feature-flags';
 import { computeSendPacingConfig } from '../modules/message/send-pacing.config';
 import { resolveInflightBodyBudgetBytes } from './inflight-body-budget';
@@ -67,6 +68,64 @@ export const PINNED_BROWSER_LOCALE = 'en-US';
  */
 export function withPinnedBrowserLocale(args: string[]): string[] {
   return args.some(arg => arg.startsWith('--lang')) ? [...args] : [...args, `--lang=${PINNED_BROWSER_LOCALE}`];
+}
+
+/**
+ * Auto-detect system-installed Chrome or Edge when PUPPETEER_EXECUTABLE_PATH is unset.
+ * Critical for Windows desktop and offline installations where bundled Chromium is absent.
+ */
+export function resolveSystemChromium(): string | undefined {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH?.trim()) {
+    return process.env.PUPPETEER_EXECUTABLE_PATH.trim();
+  }
+
+  const localAppData = process.env.LOCALAPPDATA || '';
+  const userProfile = process.env.USERPROFILE || '';
+  const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+  const programFilesX86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  const programW6432 = process.env.ProgramW6432 || 'C:\\Program Files';
+  const systemDrive = process.env.SystemDrive || 'C:';
+
+  const candidates = [
+    // Windows: Google Chrome
+    path.join(programFiles, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    path.join(programFilesX86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    path.join(programW6432, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    localAppData ? path.join(localAppData, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+    userProfile ? path.join(userProfile, 'AppData', 'Local', 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+    path.join(systemDrive, '\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    path.join(systemDrive, '\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+
+    // Windows: Microsoft Edge (pre-installed on all Windows 10 & 11)
+    path.join(programFiles, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    path.join(programFilesX86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    path.join(programW6432, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    localAppData ? path.join(localAppData, 'Microsoft', 'Edge', 'Application', 'msedge.exe') : '',
+    userProfile ? path.join(userProfile, 'AppData', 'Local', 'Microsoft', 'Edge', 'Application', 'msedge.exe') : '',
+    path.join(systemDrive, '\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    path.join(systemDrive, '\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+
+    // Linux
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/snap/bin/chromium',
+    '/usr/bin/microsoft-edge',
+
+    // macOS
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  ];
+
+  for (const c of candidates) {
+    if (c && fs.existsSync(c)) return c;
+  }
+  return undefined;
 }
 
 export default () => ({
@@ -204,7 +263,7 @@ export default () => ({
       // Optional path to a system Chromium/Chrome binary. When unset, whatsapp-web.js
       // uses Puppeteer's bundled Chromium. Required on hosts where the bundled binary
       // is missing or incompatible (Alpine, ARM, custom base images).
-      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
+      executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || resolveSystemChromium() || undefined,
     },
     sessionDataPath: process.env.SESSION_DATA_PATH || './data/sessions',
     // Baileys engine (used when ENGINE_TYPE=baileys). Multi-file auth state base dir; each session
