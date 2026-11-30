@@ -6,10 +6,12 @@ import { app, BrowserWindow, Menu, ipcMain, shell } from "electron";
 import {
   appendFileSync,
   closeSync,
+  cpSync,
   existsSync,
   mkdirSync,
   openSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -330,46 +332,140 @@ async function extractZipAsync(zipPath, dest) {
   await extractZipEntriesAsync(zipPath, dest);
 }
 
-async function extractAppPayloadAsync(zipPath, dest) {
-  // Always wipe app/ before unpack so upgrades never "succeed" on a stale tree
-  // (appPayloadComplete would still be true from the previous install).
-  rmSync(join(dest, "app"), { recursive: true, force: true });
-  mkdirSync(dest, { recursive: true });
+/**
+ * SCHOOL DATA SAFETY
+ * -----------------
+ * Updates may replace ONLY:
+ *   - app/      (compiled backend/frontend)
+ *   - runtime/  (portable Node)
+ * Never delete or overwrite:
+ *   - data/              (school.db, uploads, logs, .jwt-secret)
+ *   - schoolsms.config.json
+ * Extract into a staging folder first, verify, then swap app/ only.
+ */
+function assertSafeAppPath(installDir, target) {
+  const data = resolve(join(installDir, "data"));
+  const resolved = resolve(target);
+  if (resolved === data || resolved.startsWith(data + "\\") || resolved.startsWith(data + "/")) {
+    throw new Error(`Refusing to modify school data path: ${resolved}`);
+  }
+}
 
-  if (process.platform === "win32") {
-    const tar = await runProcessAsync("tar", winTarExtractArgs(zipPath, dest));
-    if (tar.status === 0 && appPayloadComplete(dest)) {
-      return;
-    }
-    noteUnpack(
-      `App tar extract incomplete (exit ${tar.status}). Trying PowerShell.\n${
-        tar.stderr || tar.stdout || ""
-      }`
-    );
+function swapAppFromStage(installDir, stageDir) {
+  const stagedApp = join(stageDir, "app");
+  const liveApp = join(installDir, "app");
+  const oldApp = join(installDir, "app.__old__");
 
-    // ZipFile cannot overwrite — wipe again before each attempt.
-    rmSync(join(dest, "app"), { recursive: true, force: true });
-    const ps = await runProcessAsync("powershell", [
-      "-NoProfile",
-      "-NonInteractive",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-Command",
-      winZipFileExtractCommand(zipPath, dest),
-    ]);
-    if (ps.status === 0 && appPayloadComplete(dest)) {
-      return;
-    }
-    noteUnpack(
-      `App PowerShell ZipFile exit ${ps.status}.\n${ps.stderr || ps.stdout || ""}`
+  if (!appPayloadComplete(stageDir)) {
+    throw new Error(
+      `Staged app payload incomplete under ${stageDir} — school data was not touched.`
     );
-  } else if (appPayloadComplete(dest)) {
-    return;
   }
 
-  // Final JS fallback after a clean wipe.
-  rmSync(join(dest, "app"), { recursive: true, force: true });
-  await extractZipEntriesAsync(zipPath, dest);
+  assertSafeAppPath(installDir, liveApp);
+  assertSafeAppPath(installDir, oldApp);
+  assertSafeAppPath(installDir, stagedApp);
+
+  // Keep previous app until the new one is in place (rollback if rename fails).
+  rmSync(oldApp, { recursive: true, force: true });
+  if (existsSync(liveApp)) {
+    try {
+      renameSync(liveApp, oldApp);
+    } catch {
+      // Cross-device / locked files: copy then remove after success.
+      cpSync(liveApp, oldApp, { recursive: true });
+      rmSync(liveApp, { recursive: true, force: true });
+    }
+  }
+
+  try {
+    try {
+      renameSync(stagedApp, liveApp);
+    } catch {
+      cpSync(stagedApp, liveApp, { recursive: true });
+    }
+    if (!appPayloadComplete(installDir)) {
+      throw new Error("New app/ failed verification after swap");
+    }
+  } catch (err) {
+    // Roll back previous app/ so the school can still open the last good build.
+    rmSync(liveApp, { recursive: true, force: true });
+    if (existsSync(oldApp)) {
+      try {
+        renameSync(oldApp, liveApp);
+      } catch {
+        cpSync(oldApp, liveApp, { recursive: true });
+      }
+    }
+    throw err;
+  }
+
+  rmSync(oldApp, { recursive: true, force: true });
+  rmSync(stageDir, { recursive: true, force: true });
+}
+
+async function extractAppPayloadAsync(zipPath, dest) {
+  // Stage outside live app/ + data/ so a bad zip can never overwrite school.db.
+  const stageDir = join(dest, ".app-update-stage");
+  assertSafeAppPath(dest, stageDir);
+  rmSync(stageDir, { recursive: true, force: true });
+  mkdirSync(stageDir, { recursive: true });
+
+  let stagedOk = false;
+  try {
+    if (process.platform === "win32") {
+      const tar = await runProcessAsync("tar", winTarExtractArgs(zipPath, stageDir));
+      if (tar.status === 0 && appPayloadComplete(stageDir)) {
+        stagedOk = true;
+      } else {
+        noteUnpack(
+          `App tar extract incomplete (exit ${tar.status}). Trying PowerShell.\n${
+            tar.stderr || tar.stdout || ""
+          }`
+        );
+        rmSync(stageDir, { recursive: true, force: true });
+        mkdirSync(stageDir, { recursive: true });
+        const ps = await runProcessAsync("powershell", [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          winZipFileExtractCommand(zipPath, stageDir),
+        ]);
+        if (ps.status === 0 && appPayloadComplete(stageDir)) {
+          stagedOk = true;
+        } else {
+          noteUnpack(
+            `App PowerShell ZipFile exit ${ps.status}.\n${ps.stderr || ps.stdout || ""}`
+          );
+        }
+      }
+    }
+
+    if (!stagedOk) {
+      rmSync(stageDir, { recursive: true, force: true });
+      mkdirSync(stageDir, { recursive: true });
+      await extractZipEntriesAsync(zipPath, stageDir);
+      stagedOk = appPayloadComplete(stageDir);
+    }
+
+    if (!stagedOk) {
+      throw new Error(
+        "App update staged incompletely — existing app/ and data/ were left unchanged."
+      );
+    }
+
+    swapAppFromStage(dest, stageDir);
+  } catch (err) {
+    // Leave live app/ + data/ intact; drop the incomplete stage.
+    try {
+      rmSync(stageDir, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  }
 }
 
 function writeBackupGuide(dir) {

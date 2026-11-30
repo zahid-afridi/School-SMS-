@@ -43,41 +43,49 @@
       Pop $1
   skip_node_runtime:
 
-  ; Extract SchoolSMS app payload at install time
+  ; Extract SchoolSMS app payload at install time.
+  ; SCHOOL DATA SAFETY: never RMDir / touch $INSTDIR\data (school.db, uploads, secrets).
+  ; Extract into a staging folder, verify, then replace ONLY app\.
   IfFileExists "$INSTDIR\resources\app-payload.zip" 0 skip_app_extract
     DetailPrint "Extracting SchoolSMS application..."
-    ; Wipe previous app tree so upgrades never leave a mixed install
-    RMDir /r "$INSTDIR\app"
-    CreateDirectory "$INSTDIR\app"
+    RMDir /r "$INSTDIR\.app-update-stage"
+    CreateDirectory "$INSTDIR\.app-update-stage"
     IfFileExists "$WINDIR\System32\tar.exe" 0 app_try_powershell
-      nsExec::Exec '"$WINDIR\System32\tar.exe" --force-local -xf "$INSTDIR\resources\app-payload.zip" -C "$INSTDIR"'
+      nsExec::Exec '"$WINDIR\System32\tar.exe" --force-local -xf "$INSTDIR\resources\app-payload.zip" -C "$INSTDIR\.app-update-stage"'
       Pop $1
     app_try_powershell:
-    ; Check if payload files landed on disk (don't fail on harmless tar timestamp warnings)
-    IfFileExists "$INSTDIR\app\launch-services.mjs" 0 app_do_ps
-    IfFileExists "$INSTDIR\app\backend\node_modules\better-sqlite3\package.json" 0 app_do_ps
-    IfFileExists "$INSTDIR\app\backend\node_modules\bcrypt\package.json" app_verify_done 0
+    ; Check staged payload (never look at live data\ for success)
+    IfFileExists "$INSTDIR\.app-update-stage\app\launch-services.mjs" 0 app_do_ps
+    IfFileExists "$INSTDIR\.app-update-stage\app\backend\node_modules\better-sqlite3\package.json" 0 app_do_ps
+    IfFileExists "$INSTDIR\.app-update-stage\app\backend\node_modules\bcrypt\package.json" app_swap_in 0
 
     app_do_ps:
       DetailPrint "Extracting SchoolSMS payload via PowerShell..."
-      RMDir /r "$INSTDIR\app"
-      CreateDirectory "$INSTDIR\app"
-      nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(\`"$INSTDIR\resources\app-payload.zip\`", \`"$INSTDIR\`")"'
+      RMDir /r "$INSTDIR\.app-update-stage"
+      CreateDirectory "$INSTDIR\.app-update-stage"
+      nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(\`"$INSTDIR\resources\app-payload.zip\`", \`"$INSTDIR\.app-update-stage\`")"'
       Pop $1
+      IfFileExists "$INSTDIR\.app-update-stage\app\launch-services.mjs" 0 app_extract_bad
+      IfFileExists "$INSTDIR\.app-update-stage\app\backend\node_modules\better-sqlite3\package.json" 0 app_extract_bad
+      IfFileExists "$INSTDIR\.app-update-stage\app\backend\node_modules\bcrypt\package.json" 0 app_extract_bad
 
-    app_verify_done:
-    IfFileExists "$INSTDIR\app\launch-services.mjs" 0 app_extract_bad
-    IfFileExists "$INSTDIR\app\backend\node_modules\better-sqlite3\package.json" 0 app_extract_bad
-    IfFileExists "$INSTDIR\app\backend\node_modules\bcrypt\package.json" 0 app_extract_bad
-    ; Require node.exe too before stamping the install marker
-    IfFileExists "$INSTDIR\runtime\node.exe" 0 app_extract_bad
-    IfFileExists "$INSTDIR\resources\bundle-manifest.json" 0 skip_app_extract
-      CopyFiles /SILENT "$INSTDIR\resources\bundle-manifest.json" "$INSTDIR\.schoolsms-installed.json"
-      DetailPrint "Installation verified successfully."
-      Goto skip_app_extract
+    app_swap_in:
+      ; Only now replace app\ — data\ is never deleted
+      RMDir /r "$INSTDIR\app"
+      Rename "$INSTDIR\.app-update-stage\app" "$INSTDIR\app"
+      RMDir /r "$INSTDIR\.app-update-stage"
+      IfFileExists "$INSTDIR\app\launch-services.mjs" 0 app_extract_bad
+      IfFileExists "$INSTDIR\app\backend\node_modules\better-sqlite3\package.json" 0 app_extract_bad
+      IfFileExists "$INSTDIR\app\backend\node_modules\bcrypt\package.json" 0 app_extract_bad
+      IfFileExists "$INSTDIR\runtime\node.exe" 0 app_extract_bad
+      IfFileExists "$INSTDIR\resources\bundle-manifest.json" 0 skip_app_extract
+        CopyFiles /SILENT "$INSTDIR\resources\bundle-manifest.json" "$INSTDIR\.schoolsms-installed.json"
+        DetailPrint "Installation verified successfully (school data preserved)."
+        Goto skip_app_extract
 
     app_extract_bad:
-      DetailPrint "App extract deferred: first launch will finish unpacking."
+      DetailPrint "App extract deferred: first launch will finish unpacking. data\ was not modified."
+      RMDir /r "$INSTDIR\.app-update-stage"
       Delete "$INSTDIR\.schoolsms-installed.json"
   skip_app_extract:
 

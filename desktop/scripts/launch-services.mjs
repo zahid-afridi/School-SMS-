@@ -406,6 +406,29 @@ async function ensureSqliteSchema(env) {
     return;
   }
 
+  // School-safe: before any schema change, keep a local backup of school.db.
+  // Never delete school.db / uploads / .jwt-secret — updates only evolve schema.
+  if (dbExists) {
+    try {
+      const bak = join(DATA_DIR, "school.db.bak");
+      const bakPrev = join(DATA_DIR, "school.db.bak.prev");
+      if (existsSync(bak)) {
+        try {
+          writeFileSync(bakPrev, readFileSync(bak));
+        } catch {
+          /* ignore */
+        }
+      }
+      writeFileSync(bak, readFileSync(DB_FILE));
+      console.log("[desktop] Backed up school.db → school.db.bak (before schema update)");
+    } catch (err) {
+      console.warn(
+        "[desktop] Could not write school.db.bak (continuing):",
+        err?.message || err
+      );
+    }
+  }
+
   writeStatus("schema", "Preparing local database…");
 
   function runPushOnce() {
