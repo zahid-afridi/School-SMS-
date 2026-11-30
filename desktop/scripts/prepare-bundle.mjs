@@ -25,7 +25,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -96,12 +96,17 @@ function run(cmd, args, opts = {}) {
   }
 }
 
+/** Windows bsdtar treats "D:\file.zip" as host "D" — use / and relative -f names. */
+function tarWinPath(p) {
+  return resolve(p).replace(/\\/g, "/");
+}
+
 function zipFolderWindows(folder, zipPath) {
   if (existsSync(zipPath)) rmSync(zipPath, { force: true });
-  // --force-local: bsdtar treats "D:\..." as a remote archive (host "D").
+  // Do NOT use --force-local: Windows tar.exe (bsdtar) rejects that GNU flag.
   const tar = spawnSync(
     "tar",
-    ["--force-local", "-a", "-c", "-f", zipPath, "-C", folder, "."],
+    ["-a", "-c", "-f", tarWinPath(zipPath), "-C", tarWinPath(folder), "."],
     { stdio: "inherit", windowsHide: true }
   );
   if (tar.status === 0 && existsSync(zipPath)) return;
@@ -122,23 +127,54 @@ function zipFolderWindows(folder, zipPath) {
 function extractZip(zipPath, destDir) {
   mkdirSync(destDir, { recursive: true });
   if (process.platform === "win32") {
-    // GitHub-hosted windows-latest ships PowerShell 7.5 on .NET 9.
-    // Expand-Archive calls ZipFileExtensions.ExtractToDirectory(archive, dest, overwrite).
-    // That 3-arg call is ambiguous with the Encoding overload
-    // (MethodCountCouldNotFindBest), so the Node zip is left unextracted.
-    // tar.exe is the same tool already used to pack the payload.
-    const tar = spawnSync(
-      "tar",
-      ["--force-local", "-xf", zipPath, "-C", destDir],
+    // 1) Python zipfile — reliable on GitHub windows-latest (setup-python is in the workflow).
+    // Avoids: Expand-Archive .NET 9 overload bug AND bsdtar rejecting --force-local.
+    const py = spawnSync(
+      "python",
+      [
+        "-c",
+        "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])",
+        resolve(zipPath),
+        resolve(destDir),
+      ],
       { stdio: "inherit", windowsHide: true }
     );
-    if (tar.error) {
-      throw new Error(`tar extract failed to start: ${tar.error.message}`);
-    }
-    if (tar.status !== 0) {
-      throw new Error(`tar extract failed (exit ${tar.status}): ${zipPath}`);
-    }
-    return;
+    if (py.status === 0) return;
+
+    // 2) tar with forward-slash paths (no --force-local — unsupported on Windows bsdtar)
+    const zipAbs = resolve(zipPath);
+    const destAbs = resolve(destDir);
+    const tar = spawnSync(
+      "tar",
+      ["-xf", basename(zipAbs), "-C", tarWinPath(destAbs)],
+      {
+        cwd: dirname(zipAbs),
+        stdio: "inherit",
+        windowsHide: true,
+      }
+    );
+    if (tar.status === 0) return;
+
+    // 3) .NET ZipFile with Add-Type (2-arg; Expand-Archive is broken on PS 7.5 / .NET 9)
+    const z = zipAbs.replace(/'/g, "''");
+    const d = destAbs.replace(/'/g, "''");
+    const ps = spawnSync(
+      "powershell",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${z}', '${d}')`,
+      ],
+      { stdio: "inherit", windowsHide: true }
+    );
+    if (ps.status === 0) return;
+
+    throw new Error(
+      `Failed to extract ${zipPath} (python=${py.status}, tar=${tar.status}, powershell=${ps.status})`
+    );
   }
   run("unzip", ["-q", "-o", zipPath, "-d", destDir]);
 }

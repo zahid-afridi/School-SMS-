@@ -15,7 +15,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve, isAbsolute } from "node:path";
+import { basename, dirname, join, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -287,8 +287,14 @@ async function extractZipEntriesAsync(zipPath, dest) {
 }
 
 function winTarExtractArgs(zipPath, dest) {
-  // --force-local: Windows bsdtar treats "D:\..." as a remote host ("D").
-  return ["--force-local", "-xf", zipPath, "-C", dest];
+  // Windows bsdtar rejects GNU --force-local. Avoid "D:\..." looking like host "D"
+  // by using forward slashes and a relative archive name (cwd = zip's folder).
+  const absZip = resolve(zipPath);
+  const absDest = resolve(dest);
+  return {
+    args: ["-xf", basename(absZip), "-C", absDest.replace(/\\/g, "/")],
+    cwd: dirname(absZip),
+  };
 }
 
 function winZipFileExtractCommand(zipPath, dest) {
@@ -307,7 +313,8 @@ async function extractZipAsync(zipPath, dest) {
   mkdirSync(dest, { recursive: true });
   if (process.platform === "win32") {
     // 1. Try tar (same tool used to pack the payload in CI)
-    const tar = await runProcessAsync("tar", winTarExtractArgs(zipPath, dest));
+    const tarSpec = winTarExtractArgs(zipPath, dest);
+    const tar = await runProcessAsync("tar", tarSpec.args, { cwd: tarSpec.cwd });
     if (tar.status === 0) return;
     noteUnpack(
       `tar exit ${tar.status} for ${zipPath}\n${tar.stderr || tar.stdout || ""}`
@@ -414,7 +421,8 @@ async function extractAppPayloadAsync(zipPath, dest) {
   let stagedOk = false;
   try {
     if (process.platform === "win32") {
-      const tar = await runProcessAsync("tar", winTarExtractArgs(zipPath, stageDir));
+      const tarSpec = winTarExtractArgs(zipPath, stageDir);
+      const tar = await runProcessAsync("tar", tarSpec.args, { cwd: tarSpec.cwd });
       if (tar.status === 0 && appPayloadComplete(stageDir)) {
         stagedOk = true;
       } else {

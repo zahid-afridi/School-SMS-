@@ -27,14 +27,15 @@
       DetailPrint "VC++ Redistributable exit code: $1"
   skip_vcredist:
 
-  ; Extract Node runtime at install time (prefer tar, fallback to PowerShell)
-  ; --force-local: Windows bsdtar treats "D:\..." as a remote host ("D").
+  ; Extract Node runtime at install time (prefer tar, fallback to PowerShell).
+  ; Windows tar.exe is bsdtar — do NOT pass GNU --force-local (unsupported).
+  ; Use pushd so -f is a relative name (avoids "D:\" looking like host "D").
   IfFileExists "$INSTDIR\resources\node-runtime.zip" 0 skip_node_runtime
     DetailPrint "Extracting Node runtime..."
     RMDir /r "$INSTDIR\runtime"
     CreateDirectory "$INSTDIR\runtime"
     IfFileExists "$WINDIR\System32\tar.exe" 0 node_try_powershell
-      nsExec::Exec '"$WINDIR\System32\tar.exe" --force-local -xf "$INSTDIR\resources\node-runtime.zip" -C "$INSTDIR\runtime"'
+      nsExec::Exec 'cmd /c pushd "$INSTDIR\resources" && "$WINDIR\System32\tar.exe" -xf "node-runtime.zip" -C "$INSTDIR\runtime"'
       Pop $1
     node_try_powershell:
     IfFileExists "$INSTDIR\runtime\node.exe" skip_node_runtime 0
@@ -51,7 +52,7 @@
     RMDir /r "$INSTDIR\.app-update-stage"
     CreateDirectory "$INSTDIR\.app-update-stage"
     IfFileExists "$WINDIR\System32\tar.exe" 0 app_try_powershell
-      nsExec::Exec '"$WINDIR\System32\tar.exe" --force-local -xf "$INSTDIR\resources\app-payload.zip" -C "$INSTDIR\.app-update-stage"'
+      nsExec::Exec 'cmd /c pushd "$INSTDIR\resources" && "$WINDIR\System32\tar.exe" -xf "app-payload.zip" -C "$INSTDIR\.app-update-stage"'
       Pop $1
     app_try_powershell:
     ; Check staged payload (never look at live data\ for success)
