@@ -409,6 +409,7 @@ async function ensureSqliteSchema(env) {
   writeStatus("schema", "Preparing local database…");
 
   function runPushOnce() {
+    const PRISMA_TIMEOUT_MS = 120_000;
     return new Promise((ok, fail) => {
       const prismaJs = join(
         BACKEND_DIR,
@@ -420,6 +421,14 @@ async function ensureSqliteSchema(env) {
       const logPath = join(LOG_DIR, "prisma.log");
       const out = createWriteStream(logPath, { flags: "a" });
       out.write("\n===== " + new Date().toISOString() + " prisma db push =====\n");
+
+      let settled = false;
+      const finish = (fn, arg) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(arg);
+      };
 
       const child = existsSync(prismaJs)
         ? spawn(
@@ -460,6 +469,32 @@ async function ensureSqliteSchema(env) {
             }
           );
 
+      const timer = setTimeout(() => {
+        try {
+          out.write("===== timed out after " + PRISMA_TIMEOUT_MS + "ms =====\n");
+        } catch {
+          /* ignore */
+        }
+        try {
+          if (process.platform === "win32" && child.pid) {
+            spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+              stdio: "ignore",
+              windowsHide: true,
+            });
+          } else {
+            child.kill("SIGKILL");
+          }
+        } catch {
+          /* ignore */
+        }
+        try {
+          out.end();
+        } catch {
+          /* ignore */
+        }
+        finish(fail, new Error("prisma db push timed out after 120s"));
+      }, PRISMA_TIMEOUT_MS);
+
       child.stdout?.pipe(out, { end: false });
       child.stderr?.pipe(out, { end: false });
       child.on("exit", (code) => {
@@ -468,8 +503,8 @@ async function ensureSqliteSchema(env) {
         } finally {
           out.end();
         }
-        if (code === 0) ok();
-        else fail(new Error("prisma db push exit " + code));
+        if (code === 0) finish(ok);
+        else finish(fail, new Error("prisma db push exit " + code));
       });
       child.on("error", (err) => {
         try {
@@ -477,7 +512,7 @@ async function ensureSqliteSchema(env) {
         } catch {
           /* ignore */
         }
-        fail(err);
+        finish(fail, err);
       });
     });
   }
@@ -613,6 +648,29 @@ function startFrontend(commonEnv, children, pids) {
   return frontendChild;
 }
 
+function killSpawnedChildren(children) {
+  for (const child of children || []) {
+    try {
+      if (process.platform === "win32" && child.pid) {
+        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+          stdio: "ignore",
+          windowsHide: true,
+        });
+      } else if (child?.pid) {
+        child.kill("SIGTERM");
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  try {
+    killPort(BACKEND_PORT);
+    killPort(FRONTEND_PORT);
+  } catch {
+    /* ignore */
+  }
+}
+
 async function main() {
   ensureDirs();
   writeStatus("init", "Preparing SchoolSMS…");
@@ -631,182 +689,175 @@ async function main() {
     throw new Error("Frontend folder missing: " + FRONTEND_DIR);
   }
 
-  const jwtSecret = readJwtSecret();
-  const nodeBin = process.execPath;
-  const nodeDir = dirname(nodeBin);
-  const pathSep = process.platform === "win32" ? ";" : ":";
-  const pathWithNode = nodeDir + pathSep + (process.env.PATH || "");
-
-  const commonEnv = {
-    ...process.env,
-    PATH: pathWithNode,
-    MODE: "offline",
-    NODE_ENV: MODE === "prod" ? "production" : "development",
-    PORT: BACKEND_PORT,
-    SQLITE_DATABASE_URL: sqliteRuntime(DB_FILE),
-    PRISMA_SQLITE_URL: sqlitePrismaCli(DB_FILE),
-    UPLOAD_DIR,
-    PUBLIC_UPLOAD_BASE_URL: BACKEND_URL + "/uploads",
-    JWT_SECRET: jwtSecret,
-    JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "30d",
-    SCHOOL_SMS_DATA_DIR: DATA_DIR,
-    NEXT_PUBLIC_API_URL: BACKEND_URL + "/api",
-    NEXT_PUBLIC_UPLOAD_BASE_URL: BACKEND_URL,
-    NEXT_PUBLIC_BACKEND_PORT: BACKEND_PORT,
-  };
-
-  // Fail fast with a clear message if native DB/auth modules cannot load.
-  // "Cannot find module" means the installer unpack stopped before node_modules.
-  // A missing DLL inside an existing .node file is the Visual C++ runtime.
-  if (packaged || MODE === "prod") {
-    writeStatus("preflight", "Checking local database engine…");
-    const sqlitePkg = join(BACKEND_DIR, "node_modules", "better-sqlite3", "package.json");
-    const bcryptPkg = join(BACKEND_DIR, "node_modules", "bcrypt", "package.json");
-    if (!existsSync(sqlitePkg) || !existsSync(bcryptPkg)) {
-      const missing = !existsSync(sqlitePkg) ? sqlitePkg : bcryptPkg;
-      throw new Error(
-        "SchoolSMS app files are incomplete. The database module was not unpacked.\n" +
-          "Missing: " +
-          missing +
-          "\nClose SchoolSMS and open it again so setup can finish.\n" +
-          "If it still fails, uninstall SchoolSMS, keep the data folder, and reinstall."
-      );
-    }
-    const preflight = spawnSync(
-      process.execPath,
-      [
-        "--input-type=commonjs",
-        "-e",
-        "require('better-sqlite3'); require('bcrypt');",
-      ],
-      {
-        cwd: BACKEND_DIR,
-        env: commonEnv,
-        encoding: "utf8",
-        windowsHide: true,
-      }
-    );
-    if (preflight.status !== 0) {
-      const errText = String(preflight.stderr || preflight.stdout || "").trim();
-      writeFileSync(
-        join(LOG_DIR, "preflight.log"),
-        errText || "native module preflight failed",
-        "utf8"
-      );
-      const moduleMissing = /Cannot find module/.test(errText);
-      throw new Error(
-        moduleMissing
-          ? "SchoolSMS app files are incomplete. The database module was not unpacked.\n" +
-              "Close SchoolSMS and open it again so setup can finish.\n" +
-              "Details: " +
-              join(LOG_DIR, "preflight.log")
-          : "Local database engine failed to load (better-sqlite3 / bcrypt).\n" +
-              "Install the SchoolSMS Visual C++ runtime (included in setup), then reinstall SchoolSMS.\n" +
-              "Details: " +
-              join(LOG_DIR, "preflight.log") +
-              (errText ? "\n\n" + errText.slice(0, 800) : "")
-      );
-    }
-  }
-
-  writeFileSync(
-    join(DATA_DIR, "desktop.env.json"),
-    JSON.stringify(
-      {
-        dataDir: DATA_DIR,
-        dbFile: DB_FILE,
-        uploadDir: UPLOAD_DIR,
-        backendUrl: BACKEND_URL,
-        frontendUrl: FRONTEND_URL,
-        mode: MODE,
-        packaged,
-      },
-      null,
-      2
-    )
-  );
-
-  await stopAllPorts();
-
+  /** @type {import('node:child_process').ChildProcess[]} */
   const children = [];
-  const pids = { startedAt: new Date().toISOString(), mode: MODE, packaged, pids: [] };
 
-  // ── 1. Database ────────────────────────────────────────────────────────────
-  await ensureSqliteSchema(commonEnv);
+  try {
+    const jwtSecret = readJwtSecret();
+    const nodeBin = process.execPath;
+    const nodeDir = dirname(nodeBin);
+    const pathSep = process.platform === "win32" ? ";" : ":";
+    const pathWithNode = nodeDir + pathSep + (process.env.PATH || "");
 
-  // ── 2. Backend & Frontend in parallel (cuts boot time in half) ───────────
-  const backendChild = startBackend(commonEnv, children, pids);
-  const frontendChild = startFrontend(commonEnv, children, pids);
+    const commonEnv = {
+      ...process.env,
+      PATH: pathWithNode,
+      MODE: "offline",
+      NODE_ENV: MODE === "prod" ? "production" : "development",
+      PORT: BACKEND_PORT,
+      SQLITE_DATABASE_URL: sqliteRuntime(DB_FILE),
+      PRISMA_SQLITE_URL: sqlitePrismaCli(DB_FILE),
+      UPLOAD_DIR,
+      PUBLIC_UPLOAD_BASE_URL: BACKEND_URL + "/uploads",
+      JWT_SECRET: jwtSecret,
+      JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "30d",
+      SCHOOL_SMS_DATA_DIR: DATA_DIR,
+      NEXT_PUBLIC_API_URL: BACKEND_URL + "/api",
+      NEXT_PUBLIC_UPLOAD_BASE_URL: BACKEND_URL,
+      NEXT_PUBLIC_BACKEND_PORT: BACKEND_PORT,
+    };
 
-  await Promise.all([
-    waitForUrl(BACKEND_URL + "/health", "backend", 240, 500, backendChild),
-    waitForUrl(FRONTEND_URL, "frontend", 240, 500, frontendChild),
-  ]);
+    // Fail fast with a clear message if native DB/auth modules cannot load.
+    // "Cannot find module" means the installer unpack stopped before node_modules.
+    // A missing DLL inside an existing .node file is the Visual C++ runtime.
+    if (packaged || MODE === "prod") {
+      writeStatus("preflight", "Checking local database engine…");
+      const sqlitePkg = join(BACKEND_DIR, "node_modules", "better-sqlite3", "package.json");
+      const bcryptPkg = join(BACKEND_DIR, "node_modules", "bcrypt", "package.json");
+      if (!existsSync(sqlitePkg) || !existsSync(bcryptPkg)) {
+        const missing = !existsSync(sqlitePkg) ? sqlitePkg : bcryptPkg;
+        throw new Error(
+          "SchoolSMS app files are incomplete. The database module was not unpacked.\n" +
+            "Missing: " +
+            missing +
+            "\nClose SchoolSMS and open it again so setup can finish.\n" +
+            "If it still fails, uninstall SchoolSMS, keep the data folder, and reinstall."
+        );
+      }
+      const preflight = spawnSync(
+        process.execPath,
+        [
+          "--input-type=commonjs",
+          "-e",
+          "require('better-sqlite3'); require('bcrypt');",
+        ],
+        {
+          cwd: BACKEND_DIR,
+          env: commonEnv,
+          encoding: "utf8",
+          windowsHide: true,
+        }
+      );
+      if (preflight.status !== 0) {
+        const errText = String(preflight.stderr || preflight.stdout || "").trim();
+        writeFileSync(
+          join(LOG_DIR, "preflight.log"),
+          errText || "native module preflight failed",
+          "utf8"
+        );
+        const moduleMissing = /Cannot find module/.test(errText);
+        throw new Error(
+          moduleMissing
+            ? "SchoolSMS app files are incomplete. The database module was not unpacked.\n" +
+                "Close SchoolSMS and open it again so setup can finish.\n" +
+                "Details: " +
+                join(LOG_DIR, "preflight.log")
+            : "Local database engine failed to load (better-sqlite3 / bcrypt).\n" +
+                "Install the SchoolSMS Visual C++ runtime (included in setup), then reinstall SchoolSMS.\n" +
+                "Details: " +
+                join(LOG_DIR, "preflight.log") +
+                (errText ? "\n\n" + errText.slice(0, 800) : "")
+        );
+      }
+    }
 
-  const dbOk = await backendMatchesDataDir();
-  if (!dbOk) {
-    throw new Error(
-      "Backend started but is not using the expected DB: " +
-        DB_FILE +
-        "\nCheck: " +
-        join(LOG_DIR, "backend.log")
+    writeFileSync(
+      join(DATA_DIR, "desktop.env.json"),
+      JSON.stringify(
+        {
+          dataDir: DATA_DIR,
+          dbFile: DB_FILE,
+          uploadDir: UPLOAD_DIR,
+          backendUrl: BACKEND_URL,
+          frontendUrl: FRONTEND_URL,
+          mode: MODE,
+          packaged,
+        },
+        null,
+        2
+      )
     );
-  }
-  console.log("[desktop] DB      -> " + DB_FILE);
-  console.log("[desktop] Uploads -> " + UPLOAD_DIR);
 
-  writeStatus("ready", "Local app ready", {
-    backendUrl: BACKEND_URL,
-    frontendUrl: FRONTEND_URL,
-    coreReady: true,
-  });
+    await stopAllPorts();
 
-  writeFileSync(PID_FILE, JSON.stringify(pids, null, 2));
+    const pids = { startedAt: new Date().toISOString(), mode: MODE, packaged, pids: [] };
 
-  console.log("");
-  console.log("[desktop] ============================================");
-  console.log("[desktop]  Core services ready (opening app)");
-  console.log("[desktop]  Frontend  -> " + FRONTEND_URL);
-  console.log("[desktop]  Backend   -> " + BACKEND_URL);
-  console.log("[desktop]  Data dir  -> " + DATA_DIR);
-  console.log("[desktop] ============================================");
-  console.log("");
+    // ── 1. Database ────────────────────────────────────────────────────────────
+    await ensureSqliteSchema(commonEnv);
 
-  writeFileSync(PID_FILE, JSON.stringify(pids, null, 2));
+    // ── 2. Backend & Frontend in parallel (cuts boot time in half) ───────────
+    const backendChild = startBackend(commonEnv, children, pids);
+    const frontendChild = startFrontend(commonEnv, children, pids);
 
-  if (process.env.SCHOOL_SMS_KEEP_ALIVE === "1") {
-    const stop = () => {
-      console.log("[desktop] Shutting down services...");
-      for (const child of children) {
+    await Promise.all([
+      waitForUrl(BACKEND_URL + "/health", "backend", 240, 500, backendChild),
+      waitForUrl(FRONTEND_URL, "frontend", 240, 500, frontendChild),
+    ]);
+
+    const dbOk = await backendMatchesDataDir();
+    if (!dbOk) {
+      throw new Error(
+        "Backend started but is not using the expected DB: " +
+          DB_FILE +
+          "\nCheck: " +
+          join(LOG_DIR, "backend.log")
+      );
+    }
+    console.log("[desktop] DB      -> " + DB_FILE);
+    console.log("[desktop] Uploads -> " + UPLOAD_DIR);
+
+    writeStatus("ready", "Local app ready", {
+      backendUrl: BACKEND_URL,
+      frontendUrl: FRONTEND_URL,
+      coreReady: true,
+    });
+
+    writeFileSync(PID_FILE, JSON.stringify(pids, null, 2));
+
+    console.log("");
+    console.log("[desktop] ============================================");
+    console.log("[desktop]  Core services ready (opening app)");
+    console.log("[desktop]  Frontend  -> " + FRONTEND_URL);
+    console.log("[desktop]  Backend   -> " + BACKEND_URL);
+    console.log("[desktop]  Data dir  -> " + DATA_DIR);
+    console.log("[desktop] ============================================");
+    console.log("");
+
+    writeFileSync(PID_FILE, JSON.stringify(pids, null, 2));
+
+    if (process.env.SCHOOL_SMS_KEEP_ALIVE === "1") {
+      const stop = () => {
+        console.log("[desktop] Shutting down services...");
+        killSpawnedChildren(children);
         try {
-          if (process.platform === "win32" && child.pid) {
-            spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
-              stdio: "ignore",
-              windowsHide: true,
-            });
-          } else {
-            child.kill("SIGTERM");
-          }
+          if (existsSync(PID_FILE)) writeFileSync(PID_FILE, "{}");
         } catch {
           /* ignore */
         }
-      }
-      killPort(BACKEND_PORT);
-      killPort(FRONTEND_PORT);
-      try {
-        if (existsSync(PID_FILE)) writeFileSync(PID_FILE, "{}");
-      } catch {
-        /* ignore */
-      }
-      process.exit(0);
-    };
-    process.on("SIGINT", stop);
-    process.on("SIGTERM", stop);
-    await new Promise(() => {});
-  }
+        process.exit(0);
+      };
+      process.on("SIGINT", stop);
+      process.on("SIGTERM", stop);
+      await new Promise(() => {});
+    }
 
-  for (const child of children) child.unref?.();
-  process.exit(0);
+    for (const child of children) child.unref?.();
+    process.exit(0);
+  } catch (err) {
+    // Reap any backend/frontend we already spawned so retry is clean.
+    killSpawnedChildren(children);
+    throw err;
+  }
 }
 
 main().catch((err) => {

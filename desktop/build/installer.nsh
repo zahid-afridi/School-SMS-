@@ -27,27 +27,30 @@
       DetailPrint "VC++ Redistributable exit code: $1"
   skip_vcredist:
 
-  ; Extract Node runtime at install time (prefer tar, fallback to PowerShell - silent execution)
+  ; Extract Node runtime at install time (prefer tar, fallback to PowerShell)
+  ; --force-local: Windows bsdtar treats "D:\..." as a remote host ("D").
   IfFileExists "$INSTDIR\resources\node-runtime.zip" 0 skip_node_runtime
     DetailPrint "Extracting Node runtime..."
+    RMDir /r "$INSTDIR\runtime"
+    CreateDirectory "$INSTDIR\runtime"
     IfFileExists "$WINDIR\System32\tar.exe" 0 node_try_powershell
-      nsExec::Exec '"$WINDIR\System32\tar.exe" -xf "$INSTDIR\resources\node-runtime.zip" -C "$INSTDIR\runtime"'
+      nsExec::Exec '"$WINDIR\System32\tar.exe" --force-local -xf "$INSTDIR\resources\node-runtime.zip" -C "$INSTDIR\runtime"'
       Pop $1
     node_try_powershell:
     IfFileExists "$INSTDIR\runtime\node.exe" skip_node_runtime 0
       DetailPrint "Extracting Node runtime via PowerShell..."
-      nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "[System.IO.Compression.ZipFile]::ExtractToDirectory(\`"$INSTDIR\resources\node-runtime.zip\`", \`"$INSTDIR\runtime\`")"'
+      nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(\`"$INSTDIR\resources\node-runtime.zip\`", \`"$INSTDIR\runtime\`")"'
       Pop $1
-      IfFileExists "$INSTDIR\runtime\node.exe" skip_node_runtime 0
-        nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath \`"$INSTDIR\resources\node-runtime.zip\`" -DestinationPath \`"$INSTDIR\runtime\`" -Force"'
-        Pop $1
   skip_node_runtime:
 
-  ; Extract SchoolSMS app payload at install time (silent execution, no black console window)
+  ; Extract SchoolSMS app payload at install time
   IfFileExists "$INSTDIR\resources\app-payload.zip" 0 skip_app_extract
     DetailPrint "Extracting SchoolSMS application..."
+    ; Wipe previous app tree so upgrades never leave a mixed install
+    RMDir /r "$INSTDIR\app"
+    CreateDirectory "$INSTDIR\app"
     IfFileExists "$WINDIR\System32\tar.exe" 0 app_try_powershell
-      nsExec::Exec '"$WINDIR\System32\tar.exe" -xf "$INSTDIR\resources\app-payload.zip" -C "$INSTDIR"'
+      nsExec::Exec '"$WINDIR\System32\tar.exe" --force-local -xf "$INSTDIR\resources\app-payload.zip" -C "$INSTDIR"'
       Pop $1
     app_try_powershell:
     ; Check if payload files landed on disk (don't fail on harmless tar timestamp warnings)
@@ -57,16 +60,17 @@
 
     app_do_ps:
       DetailPrint "Extracting SchoolSMS payload via PowerShell..."
-      nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "[System.IO.Compression.ZipFile]::ExtractToDirectory(\`"$INSTDIR\resources\app-payload.zip\`", \`"$INSTDIR\`")"'
+      RMDir /r "$INSTDIR\app"
+      CreateDirectory "$INSTDIR\app"
+      nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(\`"$INSTDIR\resources\app-payload.zip\`", \`"$INSTDIR\`")"'
       Pop $1
-      IfFileExists "$INSTDIR\app\backend\node_modules\better-sqlite3\package.json" app_verify_done 0
-        nsExec::Exec 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath \`"$INSTDIR\resources\app-payload.zip\`" -DestinationPath \`"$INSTDIR\`" -Force"'
-        Pop $1
 
     app_verify_done:
     IfFileExists "$INSTDIR\app\launch-services.mjs" 0 app_extract_bad
     IfFileExists "$INSTDIR\app\backend\node_modules\better-sqlite3\package.json" 0 app_extract_bad
     IfFileExists "$INSTDIR\app\backend\node_modules\bcrypt\package.json" 0 app_extract_bad
+    ; Require node.exe too before stamping the install marker
+    IfFileExists "$INSTDIR\runtime\node.exe" 0 app_extract_bad
     IfFileExists "$INSTDIR\resources\bundle-manifest.json" 0 skip_app_extract
       CopyFiles /SILENT "$INSTDIR\resources\bundle-manifest.json" "$INSTDIR\.schoolsms-installed.json"
       DetailPrint "Installation verified successfully."

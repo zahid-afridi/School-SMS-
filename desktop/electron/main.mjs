@@ -5,7 +5,7 @@
 import { app, BrowserWindow, Menu, ipcMain, shell } from "electron";
 import {
   appendFileSync,
-  cpSync,
+  closeSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -16,7 +16,6 @@ import {
 import { dirname, join, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
-import { createConnection } from "node:net";
 import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -285,58 +284,61 @@ async function extractZipEntriesAsync(zipPath, dest) {
   }
 }
 
+function winTarExtractArgs(zipPath, dest) {
+  // --force-local: Windows bsdtar treats "D:\..." as a remote host ("D").
+  return ["--force-local", "-xf", zipPath, "-C", dest];
+}
+
+function winZipFileExtractCommand(zipPath, dest) {
+  // Load the assembly (required on Windows PowerShell 5.1).
+  // Prefer 2-arg ExtractToDirectory into an empty dest — the 3-arg
+  // Expand-Archive path is broken on PowerShell 7.5 / .NET 9.
+  const z = zipPath.replace(/'/g, "''");
+  const d = dest.replace(/'/g, "''");
+  return (
+    `Add-Type -AssemblyName System.IO.Compression.FileSystem; ` +
+    `[System.IO.Compression.ZipFile]::ExtractToDirectory('${z}', '${d}')`
+  );
+}
+
 async function extractZipAsync(zipPath, dest) {
   mkdirSync(dest, { recursive: true });
   if (process.platform === "win32") {
-    // 1. Try tar
-    const tar = await runProcessAsync("tar", ["-xf", zipPath, "-C", dest]);
+    // 1. Try tar (same tool used to pack the payload in CI)
+    const tar = await runProcessAsync("tar", winTarExtractArgs(zipPath, dest));
     if (tar.status === 0) return;
     noteUnpack(
       `tar exit ${tar.status} for ${zipPath}\n${tar.stderr || tar.stdout || ""}`
     );
 
-    // 2. Try PowerShell .NET ZipFile (fast, native)
-    const psCmd = `[System.IO.Compression.ZipFile]::ExtractToDirectory('${zipPath.replace(/'/g, "''")}', '${dest.replace(/'/g, "''")}')`;
+    // 2. Try PowerShell .NET ZipFile (fast, native) — only into empty dest
     const ps = await runProcessAsync("powershell", [
       "-NoProfile",
       "-NonInteractive",
       "-ExecutionPolicy",
       "Bypass",
       "-Command",
-      psCmd,
+      winZipFileExtractCommand(zipPath, dest),
     ]);
     if (ps.status === 0) return;
     noteUnpack(
       `PowerShell ZipFile exit ${ps.status} for ${zipPath}\n${ps.stderr || ps.stdout || ""}`
     );
-
-    // 3. Try Expand-Archive
-    const eaCmd = `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`;
-    const ea = await runProcessAsync("powershell", [
-      "-NoProfile",
-      "-NonInteractive",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-Command",
-      eaCmd,
-    ]);
-    if (ea.status === 0) return;
-    noteUnpack(
-      `PowerShell Expand-Archive exit ${ea.status} for ${zipPath}\n${ea.stderr || ea.stdout || ""}`
-    );
   }
 
-  // 4. Fallback to JS AdmZip with periodic UI yields
+  // Fallback to JS AdmZip with periodic UI yields
   await extractZipEntriesAsync(zipPath, dest);
 }
 
 async function extractAppPayloadAsync(zipPath, dest) {
+  // Always wipe app/ before unpack so upgrades never "succeed" on a stale tree
+  // (appPayloadComplete would still be true from the previous install).
+  rmSync(join(dest, "app"), { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
 
   if (process.platform === "win32") {
-    // 1. Try tar
-    const tar = await runProcessAsync("tar", ["-xf", zipPath, "-C", dest]);
-    if (appPayloadComplete(dest)) {
+    const tar = await runProcessAsync("tar", winTarExtractArgs(zipPath, dest));
+    if (tar.status === 0 && appPayloadComplete(dest)) {
       return;
     }
     noteUnpack(
@@ -345,46 +347,27 @@ async function extractAppPayloadAsync(zipPath, dest) {
       }`
     );
 
-    // 2. Try PowerShell .NET ZipFile
-    const psCmd = `[System.IO.Compression.ZipFile]::ExtractToDirectory('${zipPath.replace(/'/g, "''")}', '${dest.replace(/'/g, "''")}')`;
+    // ZipFile cannot overwrite — wipe again before each attempt.
+    rmSync(join(dest, "app"), { recursive: true, force: true });
     const ps = await runProcessAsync("powershell", [
       "-NoProfile",
       "-NonInteractive",
       "-ExecutionPolicy",
       "Bypass",
       "-Command",
-      psCmd,
+      winZipFileExtractCommand(zipPath, dest),
     ]);
-    if (appPayloadComplete(dest)) {
+    if (ps.status === 0 && appPayloadComplete(dest)) {
       return;
     }
     noteUnpack(
       `App PowerShell ZipFile exit ${ps.status}.\n${ps.stderr || ps.stdout || ""}`
     );
-
-    // 3. Try Expand-Archive
-    const eaCmd = `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`;
-    const ea = await runProcessAsync("powershell", [
-      "-NoProfile",
-      "-NonInteractive",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-Command",
-      eaCmd,
-    ]);
-    if (appPayloadComplete(dest)) {
-      return;
-    }
-    noteUnpack(
-      `App Expand-Archive exit ${ea.status}.\n${ea.stderr || ea.stdout || ""}`
-    );
-  }
-
-  if (appPayloadComplete(dest)) {
+  } else if (appPayloadComplete(dest)) {
     return;
   }
 
-  // A partial extract leaves launch-services.mjs without node_modules.
+  // Final JS fallback after a clean wipe.
   rmSync(join(dest, "app"), { recursive: true, force: true });
   await extractZipEntriesAsync(zipPath, dest);
 }
@@ -461,16 +444,29 @@ async function ensureBundledRuntime() {
     writeStartupStatus("unpack", "Installing portable Node runtime…");
     rmSync(join(dir, "runtime"), { recursive: true, force: true });
     await extractZipAsync(nodeZip, join(dir, "runtime"));
+    if (!existsSync(runtimeMarker)) {
+      throw new Error(
+        "Portable Node failed to unpack (runtime\\node.exe missing).\n" +
+          "Reinstall SchoolSMS. Details: " +
+          join(dataDir(), "logs", "unpack.log")
+      );
+    }
   }
 
   const needApp =
     !appPayloadComplete(dir) || shaChanged(manifest, installed, "appSha256");
   if (appZip && needApp) {
-    writeStartupStatus("unpack", "Unpacking local app (first launch)…");
+    writeStartupStatus(
+      "unpack",
+      needApp && installed
+        ? "Updating local app…"
+        : "Unpacking local app (first launch)…"
+    );
     await extractAppPayloadAsync(appZip, dir);
   }
 
   if (appZip && !appPayloadComplete(dir)) {
+    // Do not stamp the install marker — next launch must retry unpack.
     throw new Error(
       "SchoolSMS unpacked without the local database module (better-sqlite3).\n" +
         "Reinstall SchoolSMS. Details: " +
@@ -478,7 +474,13 @@ async function ensureBundledRuntime() {
     );
   }
 
-  writeInstalledMarker(dir, manifest);
+  // Only mark complete after both runtime + app are verified on disk.
+  if (
+    (!nodeZip || existsSync(runtimeMarker)) &&
+    (!appZip || appPayloadComplete(dir))
+  ) {
+    writeInstalledMarker(dir, manifest);
+  }
 }
 
 
@@ -586,25 +588,24 @@ function launcherFailedMessage(logPath) {
   return parts.join("\n\n");
 }
 
-function tcpReachable(url, timeoutMs = 800) {
+async function httpReachable(url, timeoutMs = 1500) {
   try {
-    const u = new URL(url);
-    const host = u.hostname || "127.0.0.1";
-    const port = Number(u.port || (u.protocol === "https:" ? 443 : 80));
-    return new Promise((resolvePromise) => {
-      const socket = createConnection({ host, port }, () => {
-        socket.destroy();
-        resolvePromise(true);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, {
+        signal: ctrl.signal,
+        redirect: "manual",
+        cache: "no-store",
       });
-      socket.setTimeout(timeoutMs);
-      socket.on("timeout", () => {
-        socket.destroy();
-        resolvePromise(false);
-      });
-      socket.on("error", () => resolvePromise(false));
-    });
+      // Accept any HTTP response from our local servers (health / Next).
+      // Reject only network failures — status < 500 means the app answered.
+      return res.status > 0 && res.status < 500;
+    } finally {
+      clearTimeout(timer);
+    }
   } catch {
-    return Promise.resolve(false);
+    return false;
   }
 }
 
@@ -623,7 +624,7 @@ async function waitHttpOk(url, attempts, logPath) {
         `Launcher stopped unexpectedly (${exit}).\n\n${launcherFailedMessage(logPath)}`
       );
     }
-    if (await tcpReachable(url)) return;
+    if (await httpReachable(url)) return;
     if (i + 1 === attempts) break;
     await delay(500);
   }
@@ -689,8 +690,8 @@ function cleanup() {
 
 async function startServicesInner() {
   writeStartupStatus("prepare", "Preparing local data…");
+  // ensureDataLayout already calls ensureBundledRuntime once.
   const data = await ensureDataLayout();
-  await ensureBundledRuntime();
 
   if (launcherChild) {
     killChildTree(launcherChild);
@@ -706,6 +707,18 @@ async function startServicesInner() {
     );
   }
 
+  const bundledNode = nodeBin();
+  if (
+    process.platform === "win32" &&
+    isPackaged() &&
+    !existsSync(join(exeDir(), "runtime", "node.exe"))
+  ) {
+    throw new Error(
+      "Portable Node is missing (runtime\\node.exe).\n" +
+        "Reinstall SchoolSMS so the bundled runtime can unpack."
+    );
+  }
+
   const logDir = join(data, "logs");
   mkdirSync(logDir, { recursive: true });
   const logPath = join(logDir, "launcher.log");
@@ -714,7 +727,6 @@ async function startServicesInner() {
   const mode = isPackaged() ? "prod" : "dev";
   writeStartupStatus("launch", "Starting local backend & frontend…");
 
-  const node = nodeBin();
   const env = {
     ...process.env,
     SCHOOL_SMS_DATA_DIR: data,
@@ -723,22 +735,30 @@ async function startServicesInner() {
   const pathExtra = pathWithBundledNode();
   if (pathExtra) env.PATH = pathExtra;
 
-  launcherChild = spawn(node, [script, `--mode=${mode}`], {
-    cwd: root,
-    env,
-    stdio: ["ignore", logFd, logFd],
-    windowsHide: true,
-  });
+  try {
+    launcherChild = spawn(bundledNode, [script, `--mode=${mode}`], {
+      cwd: root,
+      env,
+      stdio: ["ignore", logFd, logFd],
+      windowsHide: true,
+    });
 
-  launcherChild.on("error", (err) => {
-    console.error("[SchoolSMS] launcher error:", err);
-  });
+    launcherChild.on("error", (err) => {
+      console.error("[SchoolSMS] launcher error:", err);
+    });
 
-  // Up to 180s (360 * 500ms) for low-spec dual-core school PCs running initial SQLite schema push
-  await waitHttpOk(BACKEND_HEALTH, 360, logPath);
-  await waitHttpOk(FRONTEND_URL, 360, logPath);
+    // Up to 180s (360 * 500ms) for low-spec dual-core school PCs running initial SQLite schema push
+    await waitHttpOk(BACKEND_HEALTH, 360, logPath);
+    await waitHttpOk(FRONTEND_URL, 360, logPath);
 
-  writeStartupStatus("ready", "Opening SchoolSMS…");
+    writeStartupStatus("ready", "Opening SchoolSMS…");
+  } finally {
+    try {
+      closeSync(logFd);
+    } catch {
+      /* ignore — child may still hold the handle via inherited stdio */
+    }
+  }
 }
 
 async function startServices() {

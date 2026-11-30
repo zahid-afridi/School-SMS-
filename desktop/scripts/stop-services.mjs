@@ -60,10 +60,11 @@ function killPid(pid) {
 }
 
 function killPort(port) {
+  const targetPortStr = ":" + port;
   if (process.platform === "win32") {
     const result = spawnSync(
       "cmd",
-      ["/c", `netstat -ano | findstr :${port}`],
+      ["/c", `netstat -ano | findstr ${targetPortStr}`],
       { encoding: "utf8", windowsHide: true }
     );
     const text = result.stdout || "";
@@ -71,8 +72,11 @@ function killPort(port) {
     for (const line of text.split(/\r?\n/)) {
       if (!line.includes("LISTENING")) continue;
       const parts = line.trim().split(/\s+/);
-      const pid = Number(parts[parts.length - 1]);
-      if (pid > 0) pids.add(pid);
+      // Proto Local_Address Foreign_Address State PID — match exact local port
+      if (parts.length >= 5 && parts[1].endsWith(targetPortStr)) {
+        const pid = Number(parts[parts.length - 1]);
+        if (pid > 0 && pid !== process.pid) pids.add(pid);
+      }
     }
     for (const pid of pids) {
       console.log(`[desktop] Stopping PID ${pid} on port ${port}`);

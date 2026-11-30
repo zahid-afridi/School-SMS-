@@ -98,9 +98,10 @@ function run(cmd, args, opts = {}) {
 
 function zipFolderWindows(folder, zipPath) {
   if (existsSync(zipPath)) rmSync(zipPath, { force: true });
+  // --force-local: bsdtar treats "D:\..." as a remote archive (host "D").
   const tar = spawnSync(
     "tar",
-    ["-a", "-c", "-f", zipPath, "-C", folder, "."],
+    ["--force-local", "-a", "-c", "-f", zipPath, "-C", folder, "."],
     { stdio: "inherit", windowsHide: true }
   );
   if (tar.status === 0 && existsSync(zipPath)) return;
@@ -116,6 +117,30 @@ function zipFolderWindows(folder, zipPath) {
     "Optimal",
   ].join(" ");
   run("powershell", ["-NoProfile", "-Command", ps]);
+}
+
+function extractZip(zipPath, destDir) {
+  mkdirSync(destDir, { recursive: true });
+  if (process.platform === "win32") {
+    // GitHub-hosted windows-latest ships PowerShell 7.5 on .NET 9.
+    // Expand-Archive calls ZipFileExtensions.ExtractToDirectory(archive, dest, overwrite).
+    // That 3-arg call is ambiguous with the Encoding overload
+    // (MethodCountCouldNotFindBest), so the Node zip is left unextracted.
+    // tar.exe is the same tool already used to pack the payload.
+    const tar = spawnSync(
+      "tar",
+      ["--force-local", "-xf", zipPath, "-C", destDir],
+      { stdio: "inherit", windowsHide: true }
+    );
+    if (tar.error) {
+      throw new Error(`tar extract failed to start: ${tar.error.message}`);
+    }
+    if (tar.status !== 0) {
+      throw new Error(`tar extract failed (exit ${tar.status}): ${zipPath}`);
+    }
+    return;
+  }
+  run("unzip", ["-q", "-o", zipPath, "-d", destDir]);
 }
 
 function zipFolderUnix(folder, zipPath) {
@@ -240,15 +265,7 @@ async function prepareNodeRuntime() {
   const nodeStage = join(STAGE_DIR, "node-extract");
   ensureEmptyDir(nodeStage);
 
-  if (process.platform === "win32") {
-    run("powershell", [
-      "-NoProfile",
-      "-Command",
-      `Expand-Archive -Path "${cachedZip}" -DestinationPath "${nodeStage}" -Force`,
-    ]);
-  } else {
-    run("unzip", ["-q", "-o", cachedZip, "-d", nodeStage]);
-  }
+  extractZip(cachedZip, nodeStage);
 
   const extracted = join(nodeStage, `node-v${NODE_VERSION}-win-x64`);
   if (!existsSync(join(extracted, "node.exe"))) {

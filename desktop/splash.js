@@ -63,16 +63,26 @@ async function boot(retryAttempt = 0) {
     if (statusTimer) clearInterval(statusTimer);
     console.error(err);
 
-    // On low-spec school systems, if the very first launch hits a transient lag during initial DB push,
-    // automatically retry once before displaying error buttons.
-    if (retryAttempt === 0) {
-      console.log("[SchoolSMS] First boot needs a second attempt, auto-retrying...");
+    const msg = String(err?.message || err);
+    // Only auto-retry transient races (ports / timeouts). Fatal unpack / VC++ /
+    // incomplete payload errors should surface immediately.
+    const fatal =
+      /incomplete|placeholder|Visual C\+\+|vcruntime|node\.exe missing|better-sqlite3|Reinstall SchoolSMS|app files are incomplete|Portable Node/i.test(
+        msg
+      );
+    const transient =
+      /timed? ?out|port|EADDRINUSE|unexpectedly|Finalizing|schema|prisma/i.test(
+        msg
+      );
+
+    if (retryAttempt === 0 && !fatal && transient) {
+      console.log("[SchoolSMS] Transient boot issue — auto-retrying once…");
       setStatus("Finalizing database setup, retrying…");
       await new Promise((r) => setTimeout(r, 2000));
       return boot(1);
     }
 
-    setError(String(err?.message || err));
+    setError(msg);
     setStatus("Could not start SchoolSMS");
   }
 }
