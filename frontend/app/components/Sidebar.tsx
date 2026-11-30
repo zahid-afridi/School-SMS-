@@ -240,50 +240,82 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
 
   return (
     <aside
-      className="h-full min-h-0 w-[min(19rem,88vw)] shrink-0 overflow-y-auto overscroll-contain border-r border-slate-100 bg-white shadow-lg sm:w-72"
+      className="flex h-full min-h-0 w-[min(17.5rem,86vw)] shrink-0 flex-col border-r border-slate-100 bg-white sm:w-64"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="sticky top-0 z-10 flex items-center justify-end border-b border-slate-100 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-100 px-4">
+        <Link
+          href="/dashboard"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 rounded-lg py-1 text-slate-900"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-xs font-bold tracking-tight text-white">
+            SMS
+          </span>
+          <span className="text-sm font-semibold tracking-tight text-slate-900">
+            School SMS
+          </span>
+        </Link>
+
         <button
           type="button"
           onClick={onNavigate}
-          className="flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 active:bg-slate-100"
+          className="flex h-9 w-9 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 lg:hidden"
           aria-label="Close sidebar"
         >
-          <FaTimes />
+          <FaTimes size={15} />
         </button>
       </div>
 
-      <div className="p-3 sm:p-4 pb-10">
-        <ul className="space-y-1.5">
+      <nav
+        aria-label="Primary navigation"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-10"
+      >
+        <ul className="space-y-1">
           {menus.map((item) => (
             <li key={item.name}>
               {item.children ? (
                 <>
                   <button
                     type="button"
+                    aria-expanded={openMenu === item.name}
                     onClick={() =>
                       setOpenMenu(openMenu === item.name ? "" : item.name)
                     }
-                    className="group flex min-h-12 w-full touch-manipulation items-center justify-between rounded-xl px-3 py-2.5 transition-all hover:bg-blue-50 hover:text-blue-600 sm:px-4 sm:py-3"
+                    className={`group flex min-h-10 w-full cursor-pointer touch-manipulation items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors ${
+                      openMenu === item.name
+                        ? "bg-slate-50 font-medium text-slate-900"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="shrink-0">{item.icon}</span>
-                      <span className="font-medium truncate">{item.name}</span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`shrink-0 transition-colors ${
+                          openMenu === item.name
+                            ? "text-sky-600"
+                            : "text-slate-400 group-hover:text-slate-600"
+                        }`}
+                      >
+                        {item.icon}
+                      </span>
+                      <span className="truncate font-medium">{item.name}</span>
                     </div>
                     <FaChevronDown
-                      className={`shrink-0 transition-transform duration-300 ${openMenu === item.name ? "rotate-180" : ""
-                        }`}
+                      size={11}
+                      className={`shrink-0 text-slate-400 transition-transform duration-200 ${
+                        openMenu === item.name ? "rotate-180" : ""
+                      }`}
                     />
                   </button>
 
                   <div
-                    className={`overflow-hidden transition-all duration-300 ${openMenu === item.name
+                    className={`overflow-hidden transition-all duration-200 ${
+                      openMenu === item.name
                         ? "max-h-[min(70vh,720px)] overflow-y-auto opacity-100"
                         : "max-h-0 opacity-0"
-                      }`}
+                    }`}
                   >
-                    <ul className="ml-4 sm:ml-8 mt-1 mb-2 space-y-1 border-l-2 border-blue-100 pl-3 sm:pl-4">
+                    <ul className="ml-5 mt-1 mb-2 space-y-0.5 border-l border-slate-200 pl-3">
                       {item.children.map((child) => {
                         const siblingHrefs = item.children!.map((c) => c.href);
                         const active = isNavHrefActive(
@@ -296,10 +328,10 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                             <Link
                               href={child.href}
                               onClick={onNavigate}
-                              className={`block min-h-10 touch-manipulation truncate rounded-lg px-2.5 py-2 text-sm transition-all sm:px-3 ${
+                              className={`block min-h-9 cursor-pointer touch-manipulation truncate rounded-lg px-2.5 py-2 text-sm transition-colors ${
                                 active
-                                  ? "bg-blue-100 font-medium text-blue-700"
-                                  : "text-gray-600 hover:bg-blue-100 hover:text-blue-600"
+                                  ? "border-l-2 border-sky-500 bg-slate-50 font-medium text-slate-900"
+                                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                               }`}
                             >
                               {child.name}
@@ -314,20 +346,28 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
                 <Link
                   href={item.href!}
                   onClick={onNavigate}
-                  className={`flex min-h-12 touch-manipulation items-center gap-3 rounded-xl px-3 py-2.5 transition-all sm:px-4 sm:py-3 ${
+                  className={`flex min-h-10 cursor-pointer touch-manipulation items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
                     isNavHrefActive(pathname, item.href!)
-                      ? "bg-blue-50 text-blue-700"
-                      : "hover:bg-blue-50 hover:text-blue-600"
+                      ? "border-l-2 border-sky-500 bg-slate-50 font-medium text-slate-900"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
-                  <span className="shrink-0">{item.icon}</span>
-                  <span className="font-medium truncate">{item.name}</span>
+                  <span
+                    className={`shrink-0 ${
+                      isNavHrefActive(pathname, item.href!)
+                        ? "text-sky-600"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="truncate font-medium">{item.name}</span>
                 </Link>
               )}
             </li>
           ))}
         </ul>
-      </div>
+      </nav>
     </aside>
   );
 }

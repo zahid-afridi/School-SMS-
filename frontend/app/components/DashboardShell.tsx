@@ -60,7 +60,7 @@ export default function DashboardShell({
   const toggleSidebar = () => setSidebarVisible((v) => !v);
 
   return (
-    <div className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-slate-100">
+    <div className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-[#f5f7fb] text-slate-800 print:h-auto print:overflow-visible print:bg-white">
       <div className="print:hidden shrink-0">
         <Header
           sidebarVisible={sidebarVisible}
@@ -101,7 +101,7 @@ export default function DashboardShell({
         </div>
 
         <main
-          className="dashboard-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-slate-100 px-2.5 py-3 print:overflow-visible print:bg-white print:p-0 sm:p-4 md:p-6"
+          className="dashboard-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#f5f7fb] px-3 py-4 print:overflow-visible print:bg-white print:p-0 sm:p-5 md:p-6"
           style={{
             paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
           }}

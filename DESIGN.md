@@ -1,6 +1,6 @@
 ---
 name: School-SMS
-description: Clean, brandable, high-contrast school office design system with crisp tabular PKR alignment and print-ready receipts and 3-part bank challans.
+description: Ultra-clean, high-contrast school office design system with monochrome KPI cards, strict Brand Sky primary actions, zero filler text, tabular PKR alignment, and print-ready receipts and 3-part bank challans.
 colors:
   brand-sky: "#0284c7"
   brand-sky-hover: "#0369a1"
@@ -12,17 +12,13 @@ colors:
   ink-body: "#1e293b"
   ink-muted: "#64748b"
   border-hairline: "#f1f5f9"
-  border-input: "#e2e8f0"
+  border-card: "#e2e8f0"
   status-paid-bg: "#ecfdf5"
   status-paid-text: "#047857"
   status-due-bg: "#fff1f2"
   status-due-text: "#e11d48"
   status-partial-bg: "#fffbeb"
   status-partial-text: "#b45309"
-  tile-peach-bg: "#fff7ed"
-  tile-mint-bg: "#ecfdf5"
-  tile-sky-bg: "#f0f9ff"
-  tile-butter-bg: "#fffbeb"
 typography:
   display:
     fontFamily: "var(--font-geist-sans), system-ui, sans-serif"
@@ -83,6 +79,11 @@ components:
     rounded: "{rounded.xl}"
     height: "44px"
     padding: "0 16px"
+  kpi-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink-strong}"
+    rounded: "{rounded.2xl}"
+    padding: "20px"
   panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink-body}"
@@ -102,44 +103,46 @@ components:
 
 **Creative North Star: "The Calm School Ledger"**
 
-School-SMS is an everyday operational workspace for school offices, principals, fee cashiers, and teachers. Its visual language is calm, brandable, and clutter-free: crisp white panels float on a cool off-white canvas (`#f5f7fb`), high-contrast slate typography keeps dense financial and attendance tables scannable, and a single sky-blue accent (`#0284c7`) guides primary actions without visual noise.
+School-SMS is an everyday operational workspace for school offices, principals, fee cashiers, and teachers. Its visual language is ultra-clean, modern, and strictly clutter-free: crisp white surfaces (`#ffffff`) with `1px` `slate-200` (`#e2e8f0`) borders rest on a cool off-white canvas (`#f5f7fb`), monochrome slate icons (`#64748b`) keep visual noise near zero, and a single Brand Sky accent (`#0284c7`) anchors every primary action.
 
-Icons are used sparingly for navigation, status, and primary affordances — never as decorative clutter. Every school's own logo, name, and profile sit cleanly in the shell and school banner, while print surfaces (fee receipts and 3-part bank challans) strip away all screen gradients and shadows in favor of crisp black-on-white paper contrast.
+There is zero filler text: no welcome banners, no duplicate app names in the top bar, no descriptive page subtitles, and no redundant card footers. The top header carries clean route breadcrumbs, list pages open directly into title + actions + compact filter + high-contrast data table, and print views (fee receipts and 3-part bank challans) render in plain black-on-white contrast.
 
 **Key Characteristics:**
-- Cool off-white canvas (`#f5f7fb`) with crisp white `rounded-2xl` panels and subtle `1px` hairline borders (`#f1f5f9`).
-- Single brand sky-blue accent (`#0284c7`) for navigation indicators, links, and primary actions.
-- Pastel stat tiles reserved strictly for summary KPI rows (at most one row per page).
+- Neutral white cards (`#ffffff`) with `1px` `slate-200` (`#e2e8f0`) borders and monochrome `#64748b` icons — zero pastel or rainbow KPI tiles.
+- Strict maximum of 4 KPI cards in a single row per page.
+- Strict One-Accent Rule: every primary CTA is Brand Sky (`#0284c7`); every secondary action is a crisp white outline button (`#ffffff` with `#e2e8f0` border) — never black, emerald, or multi-colored buttons.
+- Zero Filler Text: top header uses clean page breadcrumbs; pages omit welcome banners, descriptive subtitles, and redundant card footers.
 - Tabular numeric alignment (`tabular-nums`) and right-aligned `PKR` currency columns across all ledgers, invoices, and reports.
-- Dedicated print-ready mode (`print:hidden` chrome, plain high-contrast paper layout) for receipts and 3-part bank challans.
+- Print-ready layouts (`print:hidden` chrome, plain high-contrast paper styling) for receipts and 3-part bank challans.
 
 ## Colors
 
-A restrained neutral-first palette anchored by one calm sky-blue primary accent and soft semantic tints for financial states.
+A strict neutral-first palette with one Brand Sky accent (`#0284c7`), monochrome slate icons (`#64748b`), and soft semantic tints reserved strictly for small status badges.
 
 ### Primary
-- **Brand Sky** (`#0284c7` / `bg-sky-600`): Primary action buttons, active links, and focus accents.
-- **Brand Sky Hover** (`#0369a1` / `hover:bg-sky-700`): Hover state for primary buttons.
+- **Brand Sky** (`#0284c7` / `bg-sky-600`): Every primary CTA button, active link, and focus outline.
+- **Brand Sky Hover** (`#0369a1` / `hover:bg-sky-700`): Hover state for primary CTA buttons.
 - **Brand Sky Indicator** (`#0ea5e9` / `border-sky-500`): Left-edge active indicator bar in the sidebar navigation.
 
-### Semantic & Stat Tiles
-- **Paid / Success** (`#047857` on `#ecfdf5`): Settled invoices, connected gateways, and positive balance confirmations.
-- **Due / Overdue** (`#e11d48` on `#fff1f2`): Unpaid dues, absent badges, and destructive action warnings.
-- **Partial / Pending** (`#b45309` on `#fffbeb`): Partial fee payments, pending messages, and configuration notices.
-- **Pastel Stat Tiles** (max 1 row per page): Peach (`#fff7ed`), Mint (`#ecfdf5`), Sky (`#f0f9ff`), and Butter (`#fffbeb`) with matching tinted icon circles.
+### Semantic (Status Badges Only)
+- **Paid / Connected** (`#047857` on `#ecfdf5`): Small status pills for settled invoices and connected gateways.
+- **Due / Overdue** (`#e11d48` on `#fff1f2`): Small status pills for unpaid dues, absent flags, and destructive confirmations.
+- **Partial / Pending** (`#b45309` on `#fffbeb`): Small status pills for partial payments and pending queue items.
 
 ### Neutral
-- **App Canvas** (`#f5f7fb`): Background behind all dashboard panels.
-- **Surface White** (`#ffffff`): Sidebar, top header, cards, modals, and table panels.
-- **Subtle Surface** (`#f8fafc` / `bg-slate-50`): Active nav fill, table row hover, and quiet secondary containers.
-- **Ink Strong** (`#0f172a` / `text-slate-900`): Page titles, stat numbers, and total amounts.
+- **App Canvas** (`#f5f7fb`): Background behind all dashboard views.
+- **Surface White** (`#ffffff`): Sidebar, top header, KPI cards, panels, modals, and secondary outline buttons.
+- **Subtle Surface** (`#f8fafc` / `bg-slate-50`): Active nav fill, light table headers, and table row hover.
+- **Ink Strong** (`#0f172a` / `text-slate-900`): Page titles, KPI numbers, and total amounts.
 - **Ink Body** (`#1e293b` / `text-slate-800`): Primary table cells, form values, and body copy.
-- **Ink Muted** (`#64748b` / `text-slate-500`): Field labels, table headers, and secondary metadata.
-- **Hairline Border** (`#f1f5f9` / `border-slate-100`): Panel borders and table row dividers.
-- **Input Border** (`#e2e8f0` / `border-slate-200`): Form inputs, selects, and secondary button strokes.
+- **Ink Muted** (`#64748b` / `text-slate-500`): Monochrome icons, breadcrumbs, field labels, and table column headers.
+- **Card & Control Border** (`#e2e8f0` / `border-slate-200`): `1px` border on KPI cards, inputs, selects, and secondary outline buttons.
+- **Hairline Divider** (`#f1f5f9` / `border-slate-100`): Shell borders and table row dividers.
 
 ### Named Rules
-- **The One-Accent Rule.** Primary sky blue (`#0284c7`) is reserved for primary actions and active navigation. Do not paint entire modules emerald, indigo, or rainbow blocks.
+- **The One-Accent Rule.** Primary CTA buttons are always Brand Sky (`#0284c7`), and secondary buttons are always white with a `1px` `slate-200` border (`#ffffff` + `#e2e8f0`). Never use black (`bg-slate-900`), emerald (`bg-emerald-600`), or multi-colored buttons for actions.
+- **The Monochrome KPI Rule.** All KPI cards are neutral white (`#ffffff`) with `1px` `slate-200` borders and monochrome slate icons (`#64748b`). Never use pastel backgrounds or rainbow icon circles.
+- **The Four-KPI Cap.** Never place more than 4 KPI cards on a single page, and always lay them out in one horizontal row on desktop (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`).
 - **The No-Double-Label Rule.** Never display the same fee amount under two names or expose internal keys (e.g. `PREVIOUS_BALANCE`) in visible fee-head lists.
 
 ## Typography
@@ -150,50 +153,51 @@ A restrained neutral-first palette anchored by one calm sky-blue primary accent 
 **Character:** Clean, neutral geometric sans-serif paired with tabular numerals for effortless scanning of student rolls, dates, receipt numbers, and `PKR` amounts.
 
 ### Hierarchy
-- **Display / Stat Number** (`700`, `1.875rem` / `text-3xl`, `line-height: 1.2`): KPI tile totals and dashboard summary figures.
-- **Headline / Page Title** (`600`, `1.5rem` / `text-2xl`, `tracking-tight`): Top-of-page module titles and school banner name.
-- **Title / Section** (`600`, `1rem` / `text-base`, `line-height: 1.4`): Panel headers and card group titles.
-- **Body** (`400`, `0.875rem` / `text-sm`, `line-height: 1.5`): Table cells, form controls, and descriptions.
-- **Label / Table Header** (`500`, `0.75rem` / `text-xs`, `text-slate-500`): Form labels, table column headers, and status pills.
+- **Display / KPI Number** (`700`, `1.875rem` / `text-3xl`, `line-height: 1.2`, `tabular-nums`): KPI card totals and summary figures.
+- **Headline / Page Title** (`600`, `1.5rem` / `text-2xl`, `tracking-tight`): Page title at the top of each view (no subtitle underneath).
+- **Title / Section** (`600`, `1rem` / `text-base`, `line-height: 1.4`): Panel headers and form group titles.
+- **Body** (`400`, `0.875rem` / `text-sm`, `line-height: 1.5`): Table cells, form controls, and data values.
+- **Label / Table Header** (`500`, `0.75rem` / `text-xs`, `text-slate-500`): Form labels, table column headers, breadcrumbs, and status pills.
 
 ### Named Rules
+- **The Zero-Filler-Text Rule.** Never render welcome banners, duplicate app names in the top bar, descriptive page subtitles under headings, or redundant card footers (`See details` / explanatory paragraphs). Use clean page breadcrumbs in the top header instead.
 - **The Tabular PKR Rule.** All tables and financial figures use `font-variant-numeric: tabular-nums`. Currency values always format as `PKR` with thousand separators (e.g. `PKR 2,500`) and right-align in table columns.
 
 ## Layout
 
-- **App Shell:** Fixed-height viewport (`h-dvh`) with a collapsible white left sidebar, a white top welcome bar (`Welcome to School SMS` on the left; school name, mark, notifications, and account menu on the right), and a scrollable `#f5f7fb` main canvas.
-- **Dashboard Pattern:** Full-width school banner (`rounded-2xl`, `bg-gradient-to-r from-sky-500 via-sky-400 to-amber-200`) showing the school's real name, contact details, and circular logo; followed by up to 4 equal pastel stat tiles; followed by an asymmetric `lg:grid-cols-5` split (left `col-span-3` table/list, right `col-span-2` summary/chart).
-- **List Pages:** Page header + single primary action + single-line filter bar + one white table panel.
+- **App Shell:** Fixed-height viewport (`h-dvh`) with a collapsible white left sidebar (`w-64`), a white top header (`h-14 sm:h-16`) showing route breadcrumbs on the left and school mark + account menu on the right, and a scrollable `#f5f7fb` main canvas.
+- **List & Module Pages (Standard Pattern):**
+  1. **Header Row:** Clean page title on the left + right-aligned action buttons (Brand Sky primary CTA + white outline secondary actions). No descriptive subtitle.
+  2. **Optional KPI Row:** At most 4 neutral white KPI cards in a single row (`lg:grid-cols-4`).
+  3. **Filter Bar:** A single compact horizontal filter/search bar (`bg-white border border-slate-200 rounded-2xl p-3`).
+  4. **Data Table:** One high-contrast white table panel (`bg-white border border-slate-200 rounded-2xl`) with light `bg-slate-50` headers and right-aligned `tabular-nums` `PKR` columns.
 - **Collect Fees POS:** Two-column workspace with student search and open bills on the left, and a sticky payment summary panel on the right.
-- **Print Views:** Shell chrome (`Header`, `Sidebar`, overlays) is hidden via `print:hidden`; receipts and 3-part bank challans render in plain high-contrast black-and-white with zero screen gradients.
+- **Print Views:** Shell chrome (`Header`, `Sidebar`, overlays) is hidden via `print:hidden`; receipts and 3-part bank challans render in plain high-contrast black-on-white with zero screen gradients.
 
 ## Elevation & Depth
 
-Surfaces are **flat-by-default** and rely on clean white-on-canvas contrast (`#ffffff` on `#f5f7fb`) plus `1px` hairline borders (`#f1f5f9`).
+Surfaces are **flat-by-default** and rely on crisp `#ffffff` cards against the `#f5f7fb` canvas with `1px` `slate-200` (`#e2e8f0`) borders.
 
-- **Resting Panel Shadow:** `shadow-sm` (`0 1px 2px 0 rgb(0 0 0 / 0.05)`) on white `rounded-2xl` panels.
-- **Prohibitions:** No heavy drop shadows, no glassmorphism (`backdrop-blur`), and no thick gray outer frames.
+- **Resting Card / Panel:** `border border-slate-200 shadow-2xs` (or `shadow-sm` on floating popovers/dropdowns).
+- **Prohibitions:** No heavy drop shadows, no glassmorphism (`backdrop-blur`), and no colored gradient cards on operational screens.
 
 ## Shapes
 
-- **Panels & School Banner:** `rounded-2xl` (`16px`).
-- **Stat Tiles, Inputs, Selects, Buttons:** `rounded-xl` (`12px`).
-- **Status Badges & Avatars:** `rounded-full` (`9999px`) or `rounded-lg` (`8px`) for compact inline badges.
+- **Cards, Panels, Tables:** `rounded-2xl` (`16px`).
+- **Inputs, Selects, Buttons:** `rounded-xl` (`12px`).
+- **Status Badges & Avatars:** `rounded-full` (`9999px`) or `rounded-lg` (`8px`) for compact inline pills.
 
 ## Components
 
-Components are restrained, tactile, and immediately recognizable to school office staff.
-
 ### Buttons
-- **Shape:** `rounded-xl` (`12px`), `cursor-pointer`, visible `:focus-visible` ring (`2px solid #2563eb`).
-- **Primary:** `bg-sky-600 text-white hover:bg-sky-700`, height `40px–44px` (`44px` minimum on mobile touch targets).
-- **Secondary:** `bg-white border border-slate-200 text-slate-700 hover:bg-slate-50`.
-- **Text Action (`See details`):** Text link with chevron, never a heavy filled button.
+- **Shape:** `rounded-xl` (`12px`), `h-10` or `h-11`, `cursor-pointer`, visible `:focus-visible` ring (`2px solid #0284c7`).
+- **Primary CTA:** `bg-sky-600 text-white hover:bg-sky-700 font-medium`.
+- **Secondary Action:** `bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium`.
+- **Destructive:** `bg-white border border-rose-200 text-rose-600 hover:bg-rose-50` (with confirmation before void/cancel/delete).
 
-### Cards / Containers
-- **Corner Style:** `rounded-2xl` (`16px`).
-- **Background:** `#ffffff` with `border border-slate-100` and `shadow-sm`.
-- **Internal Padding:** `p-5` (`20px`) or `p-6` (`24px`).
+### KPI Cards
+- **Count:** Maximum 4 per page, single row (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`).
+- **Style:** `bg-white border border-slate-200 rounded-2xl p-5` — monochrome slate icon (`#64748b`), muted label (`text-xs font-medium text-slate-500`), bold `tabular-nums` value (`text-2xl sm:text-3xl font-bold text-slate-900`). No pastel fills, no colored icon circles, no card footers.
 
 ### Inputs / Fields
 - **Style:** `h-11` (`44px`), `rounded-xl`, `border border-slate-200`, `bg-white`, `text-sm text-slate-800`.
@@ -201,23 +205,25 @@ Components are restrained, tactile, and immediately recognizable to school offic
 - **Labels:** Placed above inputs in `text-xs font-medium text-slate-600`.
 
 ### Tables
-- **Header:** Light background (`bg-slate-50`), `text-xs font-medium text-slate-500` — never a dark header bar.
+- **Header:** Light neutral (`bg-slate-50`), `text-xs font-medium text-slate-500` — never a dark header bar.
 - **Rows:** `border-slate-100` dividers, `hover:bg-slate-50`, `tabular-nums`, money right-aligned.
 
 ### Navigation
-- **Sidebar:** White background, small logo lockup at top, icon + label rows, expandable chevron groups.
-- **Active Item:** `border-l-2 border-sky-500 bg-slate-50 text-slate-900`. Inactive items stay muted slate.
+- **Top Header:** Sidebar toggle + clean route breadcrumbs on the left; signed-in school mark, name, and account menu on the right. No welcome message, no duplicate "School SMS" title.
+- **Sidebar:** White background (`w-64`), `School SMS` logo lockup at top, icon + label rows, expandable chevron groups. Active item uses `border-l-2 border-sky-500 bg-slate-50 text-slate-900 font-medium`.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep every screen clean, brandable to the signed-in school, and clutter-free with minimal icons.
-- **Do** right-align all `PKR` amounts and enforce `tabular-nums` in tables and POS summaries.
+- **Do** use Brand Sky (`#0284c7`) for every primary CTA and white + `slate-200` border for every secondary button.
+- **Do** use neutral white KPI cards (`#ffffff`, `1px` `slate-200` border) with monochrome `#64748b` icons, capped at 4 per row.
+- **Do** show clean route breadcrumbs in the top header and omit page subtitles, welcome banners, and card footers.
+- **Do** right-align all `PKR` amounts with `tabular-nums` in tables and POS summaries.
 - **Do** keep print layouts for receipts and 3-part bank challans plain, high-contrast, and free of screen gradients.
-- **Do** confirm destructive actions (void, cancel, delete) and add `cursor-pointer` to every clickable control.
 
 ### Don't:
+- **Don't** use pastel/rainbow KPI icon circles, black buttons, emerald CTA buttons, or multi-colored action bars.
+- **Don't** add welcome banners, duplicate app names in the top header, descriptive subtitles under page titles, or redundant card footers.
 - **Don't** use a dark sidebar or dark table header bars.
-- **Don't** stack more than one row of pastel stat tiles on a single page.
-- **Don't** invent fake modules, hardcoded school names, or placeholder totals.
+- **Don't** put more than 4 KPI cards on a page.
 - **Don't** put gradient banners or decorative shadows onto printed receipts or challans.

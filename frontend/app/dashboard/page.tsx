@@ -1,20 +1,22 @@
 "use client";
 
 import PageLoader from "@/app/components/PageLoader";
-
 import Link from "next/link";
 import {
   FaUserGraduate,
-  FaChalkboardTeacher,
-  FaMoneyBillWave,
   FaUsers,
-  FaSchool,
-  FaClipboardCheck,
-  FaExclamationTriangle,
-  FaChartLine,
+  FaMoneyBillWave,
+  FaExclamationCircle,
   FaCalendarAlt,
   FaPlus,
   FaHandHoldingUsd,
+  FaClipboardCheck,
+  FaFileInvoiceDollar,
+  FaChartBar,
+  FaGraduationCap,
+  FaArrowUp,
+  FaChevronRight,
+  FaReceipt,
 } from "react-icons/fa";
 import { useGetDashboardStatsQuery } from "@/redux/features/dashboard/dashboardApi";
 
@@ -23,63 +25,51 @@ function money(n?: number) {
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString();
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function formatDateTime(value: string) {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
-function StatCard({
+function KpiCard({
   label,
   value,
   icon,
-  tone,
   href,
 }: {
   label: string;
   value: string;
   icon: React.ReactNode;
-  tone: "blue" | "green" | "yellow" | "rose" | "slate" | "purple" | "emerald";
-  href?: string;
+  href: string;
 }) {
-  const tones = {
-    blue: "bg-blue-100 text-blue-600",
-    green: "bg-green-100 text-green-600",
-    yellow: "bg-yellow-100 text-yellow-600",
-    rose: "bg-rose-100 text-rose-600",
-    slate: "bg-slate-100 text-slate-600",
-    purple: "bg-purple-100 text-purple-600",
-    emerald: "bg-emerald-100 text-emerald-600",
-  };
-
-  const content = (
-    <div className="bg-white p-4 sm:p-5 md:p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow h-full min-w-0">
+  return (
+    <Link
+      href={href}
+      className="group block min-w-0 rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:border-sky-300 hover:shadow-xs"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-gray-500 text-xs sm:text-sm">{label}</h2>
-          <p className="text-xl sm:text-2xl md:text-3xl font-bold mt-1.5 sm:mt-2 text-slate-900 break-words leading-tight">
+          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <p className="mt-2 truncate text-2xl font-bold tracking-tight text-slate-900 tabular-nums sm:text-3xl">
             {value}
           </p>
         </div>
-        <div
-          className={`p-2.5 sm:p-3 md:p-4 rounded-full shrink-0 ${tones[tone]}`}
-        >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-100 bg-slate-50 text-slate-500 transition-colors group-hover:border-sky-100 group-hover:bg-sky-50 group-hover:text-sky-600">
           {icon}
-        </div>
+        </span>
       </div>
-    </div>
+    </Link>
   );
-
-  if (href) {
-    return (
-      <Link href={href} className="block min-w-0">
-        {content}
-      </Link>
-    );
-  }
-
-  return content;
 }
 
 function AttendancePanel({
@@ -98,45 +88,74 @@ function AttendancePanel({
   };
   href: string;
 }) {
+  const pct = Math.min(100, Math.max(0, summary.percentage ?? 0));
+
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm min-w-0">
-      <div className="flex items-start sm:items-center justify-between gap-2 mb-4">
-        <h3 className="font-semibold text-slate-900 text-sm sm:text-base leading-snug min-w-0">
-          {title}
-        </h3>
-        <Link
-          href={href}
-          className="text-sm text-emerald-700 font-medium hover:underline shrink-0"
-        >
-          View
-        </Link>
+    <div className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
+      <div>
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="min-w-0 truncate text-sm font-semibold text-slate-900 sm:text-base">
+            {title}
+          </h3>
+          <Link
+            href={href}
+            className="shrink-0 text-xs font-medium text-sky-600 hover:text-sky-700 hover:underline"
+          >
+            View
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 text-sm">
+          <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="text-xs font-medium text-slate-500">Present</span>
+            </div>
+            <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              {summary.present}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <span className="text-xs font-medium text-slate-500">Leave</span>
+            </div>
+            <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              {summary.leave}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              <span className="text-xs font-medium text-slate-500">Absent</span>
+            </div>
+            <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              {summary.absent}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-slate-400" />
+              <span className="text-xs font-medium text-slate-500">Marked</span>
+            </div>
+            <p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">
+              {summary.marked}/{summary.total}
+            </p>
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 text-sm mb-4">
-        <div className="rounded-xl bg-emerald-50 px-2.5 sm:px-3 py-2">
-          <p className="text-emerald-700 text-xs">Present</p>
-          <p className="font-bold text-base sm:text-lg">{summary.present}</p>
-        </div>
-        <div className="rounded-xl bg-amber-50 px-2.5 sm:px-3 py-2">
-          <p className="text-amber-700 text-xs">Leave</p>
-          <p className="font-bold text-base sm:text-lg">{summary.leave}</p>
-        </div>
-        <div className="rounded-xl bg-rose-50 px-2.5 sm:px-3 py-2">
-          <p className="text-rose-700 text-xs">Absent</p>
-          <p className="font-bold text-base sm:text-lg">{summary.absent}</p>
-        </div>
-        <div className="rounded-xl bg-slate-50 px-2.5 sm:px-3 py-2">
-          <p className="text-slate-500 text-xs">Marked</p>
-          <p className="font-bold text-base sm:text-lg">
-            {summary.marked}/{summary.total}
-          </p>
+
+      <div className="mt-4 pt-3 border-t border-slate-100">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-sky-600 transition-all duration-300"
+            style={{ width: `${pct}%` }}
+          />
         </div>
       </div>
-      <p className="text-sm text-slate-500">
-        Attendance rate:{" "}
-        <span className="font-semibold text-slate-800">
-          {summary.percentage}%
-        </span>
-      </p>
     </div>
   );
 }
@@ -147,7 +166,7 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
+      <div className="flex min-h-[40vh] items-center justify-center">
         <PageLoader compact label="Loading dashboard" />
       </div>
     );
@@ -155,12 +174,14 @@ export default function DashboardPage() {
 
   if (isError || !data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3 px-4">
-        <p className="text-rose-500 text-center">Failed to load dashboard.</p>
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 px-4">
+        <p className="text-center text-sm text-rose-600">
+          Failed to load dashboard.
+        </p>
         <button
           type="button"
           onClick={() => refetch()}
-          className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium"
+          className="cursor-pointer rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
         >
           Retry
         </button>
@@ -169,105 +190,65 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="w-full min-w-0">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900">
+    <div className="w-full min-w-0 space-y-5">
+      {/* Header Row */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Dashboard
           </h1>
-          <p className="text-slate-500 mt-1 text-sm sm:text-base break-words">
-            {data.school.name} · Live overview of students, staff, fees, and
-            attendance
-          </p>
+          {isFetching ? (
+            <span className="text-xs text-slate-400">Refreshing…</span>
+          ) : null}
         </div>
-        <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:w-auto sm:flex-row">
+
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center">
           <Link
             href="/dashboard/students/Add-students"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
           >
-            <FaPlus size={12} /> Add Student
+            <FaPlus size={11} className="text-slate-500" /> Add Student
           </Link>
           <Link
             href="/dashboard/fees/collect"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold"
+            className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-medium text-white transition-colors hover:bg-sky-700"
           >
             <FaHandHoldingUsd size={14} /> Collect Fees
           </Link>
-          {isFetching ? (
-            <span className="text-xs text-slate-400 self-center text-center sm:text-left">
-              Refreshing…
-            </span>
-          ) : null}
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:mb-6 sm:gap-4 md:gap-6 xl:grid-cols-4">
-        <StatCard
+      {/* 4-Card KPI Row */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
           label="Active Students"
           value={data.counts.activeStudents.toLocaleString()}
-          icon={<FaUserGraduate className="text-lg sm:text-xl md:text-2xl" />}
-          tone="blue"
+          icon={<FaUserGraduate size={16} />}
           href="/dashboard/students"
         />
-        <StatCard
-          label="Teachers"
-          value={data.counts.teachers.toLocaleString()}
-          icon={
-            <FaChalkboardTeacher className="text-lg sm:text-xl md:text-2xl" />
-          }
-          tone="green"
-          href="/dashboard/teachers/All-Teachers"
-        />
-        <StatCard
-          label="Total Staff"
+        <KpiCard
+          label="Staff & Teachers"
           value={data.counts.staff.toLocaleString()}
-          icon={<FaUsers className="text-lg sm:text-xl md:text-2xl" />}
-          tone="purple"
+          icon={<FaUsers size={16} />}
           href="/dashboard/employees/all"
         />
-        <StatCard
-          label="Classes"
-          value={data.counts.classes.toLocaleString()}
-          icon={<FaSchool className="text-lg sm:text-xl md:text-2xl" />}
-          tone="slate"
-          href="/dashboard/classes/all-classes"
-        />
-        <StatCard
+        <KpiCard
           label="Fees Collected"
           value={money(data.fees.totalCollected)}
-          icon={<FaMoneyBillWave className="text-lg sm:text-xl md:text-2xl" />}
-          tone="yellow"
+          icon={<FaMoneyBillWave size={16} />}
           href="/dashboard/fees"
         />
-        <StatCard
+        <KpiCard
           label="Outstanding Fees"
           value={money(data.fees.totalOutstanding)}
-          icon={
-            <FaExclamationTriangle className="text-lg sm:text-xl md:text-2xl" />
-          }
-          tone="rose"
+          icon={<FaExclamationCircle size={16} />}
           href="/dashboard/fees/dues"
-        />
-        <StatCard
-          label="This Month Collected"
-          value={money(data.fees.thisMonth.collected)}
-          icon={<FaChartLine className="text-lg sm:text-xl md:text-2xl" />}
-          tone="emerald"
-          href="/dashboard/reports/fee-collection"
-        />
-        <StatCard
-          label="Fee Defaulters"
-          value={data.fees.defaulterCount.toLocaleString()}
-          icon={
-            <FaExclamationTriangle className="text-lg sm:text-xl md:text-2xl" />
-          }
-          tone="rose"
-          href="/dashboard/fees/defaulters"
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6 mb-4 sm:mb-6">
-        <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6 min-w-0">
+      {/* Attendance & Quick Actions */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-2">
           <AttendancePanel
             title={`Student Attendance · ${formatDate(data.attendance.date)}`}
             summary={data.attendance.students}
@@ -280,83 +261,98 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm min-w-0">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-slate-900">Quick Actions</h3>
-            <FaClipboardCheck className="text-slate-400" />
+        <div className="flex h-full min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5">
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-slate-900 sm:text-base">
+              Quick Actions
+            </h3>
+            <div className="space-y-1.5 text-sm">
+              <QuickLink
+                href="/dashboard/attendance/students/mark"
+                icon={<FaClipboardCheck size={13} />}
+                label="Mark student attendance"
+              />
+              <QuickLink
+                href="/dashboard/fees/generate"
+                icon={<FaFileInvoiceDollar size={13} />}
+                label="Generate monthly fees"
+              />
+              <QuickLink
+                href="/dashboard/reports"
+                icon={<FaChartBar size={13} />}
+                label="Open reports"
+              />
+              <QuickLink
+                href="/dashboard/exams"
+                icon={<FaGraduationCap size={13} />}
+                label="Manage exams"
+              />
+              <QuickLink
+                href="/dashboard/students/promote"
+                icon={<FaArrowUp size={13} />}
+                label="Promote students"
+              />
+            </div>
           </div>
-          <div className="space-y-2 text-sm">
-            <QuickLink
-              href="/dashboard/attendance/students/mark"
-              label="Mark student attendance"
-            />
-            <QuickLink
-              href="/dashboard/fees/generate"
-              label="Generate monthly fees"
-            />
-            <QuickLink href="/dashboard/reports" label="Open reports" />
-            <QuickLink href="/dashboard/exams" label="Manage exams" />
-            <QuickLink
-              href="/dashboard/students/promote"
-              label="Promote students"
-            />
-          </div>
-          <div className="mt-5 pt-4 border-t border-slate-100 text-sm">
-            <p className="text-slate-500">Today&apos;s collections</p>
-            <p className="text-lg sm:text-xl font-bold text-slate-900 mt-1 break-words">
+          <div className="mt-4 flex items-baseline justify-between border-t border-slate-100 pt-3">
+            <span className="text-xs font-medium text-slate-500">
+              Today&apos;s collections
+            </span>
+            <span className="text-sm font-bold text-slate-900 tabular-nums">
               {money(data.fees.today.collected)}
-            </p>
-            <p className="text-xs text-slate-400 mt-1">
-              {data.fees.today.paymentCount} payment(s)
-            </p>
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm min-w-0">
-          <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-slate-900 text-sm sm:text-base">
+      {/* Recent Payments & Upcoming Exams */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+            <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
               Recent Fee Payments
             </h3>
             <Link
               href="/dashboard/reports/fee-collection"
-              className="text-sm text-emerald-700 font-medium hover:underline shrink-0"
+              className="shrink-0 text-xs font-medium text-sky-600 hover:text-sky-700 hover:underline"
             >
               View all
             </Link>
           </div>
           {data.recentPayments.length === 0 ? (
-            <p className="px-5 py-10 text-center text-slate-400 text-sm">
-              No payments recorded yet.
-            </p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-10 text-center">
+              <FaReceipt size={20} className="text-slate-300" />
+              <p className="text-sm text-slate-400">No payments recorded yet.</p>
+            </div>
           ) : (
-            <div className="overflow-x-auto -mx-0">
-              <table className="w-full text-sm min-w-[480px]">
-                <thead className="bg-slate-50 text-slate-500 text-left">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] text-sm">
+                <thead className="bg-slate-50 text-left text-xs font-medium text-slate-500">
                   <tr>
-                    <th className="px-3 sm:px-4 py-2">Student</th>
-                    <th className="px-3 sm:px-4 py-2">Receipt</th>
-                    <th className="px-3 sm:px-4 py-2">Method</th>
-                    <th className="px-3 sm:px-4 py-2 text-right">Amount</th>
+                    <th className="px-4 py-2.5">Student</th>
+                    <th className="px-4 py-2.5">Receipt</th>
+                    <th className="px-4 py-2.5">Method</th>
+                    <th className="px-4 py-2.5 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {data.recentPayments.map((payment) => (
-                    <tr key={payment.id} className="border-t border-slate-100">
-                      <td className="px-3 sm:px-4 py-2.5">
-                        <p className="font-medium">{payment.student.name}</p>
+                    <tr key={payment.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5">
+                        <p className="font-medium text-slate-800">
+                          {payment.student.name}
+                        </p>
                         <p className="text-xs text-slate-400">
                           {formatDateTime(payment.paidAt)}
                         </p>
                       </td>
-                      <td className="px-3 sm:px-4 py-2.5 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-slate-600 tabular-nums">
                         {payment.receiptNo}
                       </td>
-                      <td className="px-3 sm:px-4 py-2.5 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">
                         {payment.method.replaceAll("_", " ")}
                       </td>
-                      <td className="px-3 sm:px-4 py-2.5 text-right font-semibold whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-slate-900 tabular-nums">
                         {money(payment.amount)}
                       </td>
                     </tr>
@@ -367,63 +363,77 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm min-w-0">
-          <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-slate-900 text-sm sm:text-base">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
+            <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
               Upcoming Exams
             </h3>
             <Link
               href="/dashboard/exams"
-              className="text-sm text-emerald-700 font-medium hover:underline shrink-0"
+              className="shrink-0 text-xs font-medium text-sky-600 hover:text-sky-700 hover:underline"
             >
               View all
             </Link>
           </div>
           {data.exams.upcoming.length === 0 ? (
-            <p className="px-5 py-10 text-center text-slate-400 text-sm">
-              No upcoming exams scheduled.
-            </p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-10 text-center">
+              <FaCalendarAlt size={20} className="text-slate-300" />
+              <p className="text-sm text-slate-400">
+                No upcoming exams scheduled.
+              </p>
+            </div>
           ) : (
             <div className="divide-y divide-slate-100">
               {data.exams.upcoming.map((exam) => (
                 <div
                   key={exam.id}
-                  className="px-4 sm:px-5 py-3 sm:py-4 flex items-start gap-3"
+                  className="flex items-start gap-3 px-5 py-3.5"
                 >
-                  <div className="mt-0.5 text-emerald-600 shrink-0">
-                    <FaCalendarAlt />
-                  </div>
+                  <FaCalendarAlt className="mt-1 shrink-0 text-slate-400" />
                   <div className="min-w-0">
-                    <p className="font-medium text-slate-900 break-words">
+                    <p className="break-words font-medium text-slate-800">
                       {exam.name}
                     </p>
-                    <p className="text-sm text-slate-500 mt-0.5">
+                    <p className="mt-0.5 text-xs text-slate-500">
                       {formatDate(exam.startDate)}
-                      {exam.endDate ? ` – ${formatDate(exam.endDate)}` : ""}
+                      {exam.endDate ? ` – ${formatDate(exam.endDate)}` : ""} ·{" "}
+                      {exam.status}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">{exam.status}</p>
                   </div>
                 </div>
               ))}
             </div>
           )}
-          <div className="px-4 sm:px-5 py-3 border-t border-slate-100 text-xs sm:text-sm text-slate-500 break-words">
-            {data.exams.active} active exam(s) · {data.counts.sections}{" "}
-            section(s) · {data.counts.parents} parent(s)
-          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function QuickLink({ href, label }: { href: string; label: string }) {
+function QuickLink({
+  href,
+  icon,
+  label,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+}) {
   return (
     <Link
       href={href}
-      className="block rounded-xl border border-slate-200 px-3 py-2.5 hover:bg-slate-50 hover:border-slate-300 transition-colors"
+      className="group flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
     >
-      {label}
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span className="shrink-0 text-slate-400 transition-colors group-hover:text-sky-600">
+          {icon}
+        </span>
+        <span className="truncate">{label}</span>
+      </span>
+      <FaChevronRight
+        size={10}
+        className="shrink-0 text-slate-300 transition-colors group-hover:text-slate-500"
+      />
     </Link>
   );
 }

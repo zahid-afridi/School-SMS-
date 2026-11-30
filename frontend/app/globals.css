@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f9f9fb;
-  --foreground: #1a1c1d;
+  --background: #f5f7fb;
+  --foreground: #1e293b;
 }
 
 html,
@@ -24,8 +24,8 @@ svg {
 }
 
 body {
-  background: #f9f9fb;
-  color: #1a1c1d;
+  background: #f5f7fb;
+  color: #1e293b;
   font-family: var(--font-geist-sans);
 }
 
@@ -175,7 +175,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #0284c7;
   outline-offset: 2px;
 }
 

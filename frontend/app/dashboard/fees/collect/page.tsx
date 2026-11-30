@@ -869,17 +869,17 @@ function CollectFeesInner() {
                                   receiptNo: lastReceipt.receiptNo,
                                   remainingBalance: preview?.outstandingBalance ?? 0,
                                 }).unwrap();
-                                toast.success("WhatsApp receipt sent!");
+                                toast.success("SMS receipt sent!");
                               } catch {
-                                toast.error("Failed to send WhatsApp receipt.");
+                                toast.error("Failed to send SMS receipt.");
                               }
                             }}
                             disabled={sendingReceiptWhatsApp}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium text-[11px] hover:bg-emerald-100 transition cursor-pointer disabled:opacity-50"
-                            title="Resend WhatsApp receipt"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-[11px] hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
+                            title="Resend SMS receipt"
                           >
-                            <IoLogoWhatsapp size={12} className="text-emerald-600" />
-                            <span>{sendingReceiptWhatsApp ? "Sending…" : "WhatsApp"}</span>
+                            <FaSms size={12} className="text-slate-500" />
+                            <span>{sendingReceiptWhatsApp ? "Sending…" : "SMS"}</span>
                           </button>
 
                           <button
