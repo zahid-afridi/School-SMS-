@@ -23,11 +23,32 @@ import {
 } from "react-icons/fa";
 
 function errMessage(err: unknown, fallback: string) {
-  return (
-    (err as { data?: { message?: string } })?.data?.message ??
-    (err as Error)?.message ??
-    fallback
-  );
+  const e = err as {
+    data?: { message?: string; errors?: string[] };
+    error?: string;
+    status?: number | string;
+    message?: string;
+  } | null;
+  const fromApi = e?.data?.message?.trim();
+  if (fromApi) return fromApi;
+  const fromErrors = e?.data?.errors?.filter(Boolean).join("; ");
+  if (fromErrors) return fromErrors;
+  if (e?.status === "FETCH_ERROR" || e?.status === "TIMEOUT_ERROR") {
+    return (
+      "Cannot reach the SchoolSMS backend (port 5000). " +
+      "Make sure the backend is running, then try again. " +
+      `(${e?.error || "network error"})`
+    );
+  }
+  if (e?.status === 403) {
+    return "Only an ADMIN account can save SMSGate settings.";
+  }
+  if (e?.status === 401) {
+    return "Your session expired. Log in again, then save SMSGate settings.";
+  }
+  if (typeof e?.message === "string" && e.message.trim()) return e.message.trim();
+  if (typeof e?.error === "string" && e.error.trim()) return e.error.trim();
+  return fallback;
 }
 
 const LOCAL_PRESET = "http://192.168.1.50:8080";
