@@ -93,7 +93,7 @@ export default function MessagesOverviewPage() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-sky-700 mb-2">
-              WhatsApp Messaging
+              SMS Messaging
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
               Messages Overview
@@ -124,7 +124,7 @@ export default function MessagesOverviewPage() {
               <FaWifi className="text-slate-500" size={16} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-800">WhatsApp Connection</p>
+              <p className="text-sm font-semibold text-slate-800">SMSGate Connection</p>
               <div className="flex items-center gap-2 mt-0.5">
                 <ConnectionBadge status={sessionInfo?.status ?? data.connectionStatus ?? undefined} />
                 {(sessionInfo?.phone || data.connectionPhone) && (
@@ -139,7 +139,7 @@ export default function MessagesOverviewPage() {
             href="/dashboard/messages/connection"
             className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition-colors shrink-0"
           >
-            <FaPlug size={12} /> Connect WhatsApp
+            <FaPlug size={12} /> SMSGate Setup
           </Link>
         </div>
 
@@ -147,14 +147,14 @@ export default function MessagesOverviewPage() {
           <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3 items-start">
             <FaExclamationTriangle className="mt-0.5 shrink-0" />
             <div>
-              WhatsApp is not connected yet.{" "}
+              SMSGate is not connected yet.{" "}
               <Link
                 href="/dashboard/messages/connection"
                 className="font-semibold underline underline-offset-2"
               >
-                Connect WhatsApp
+                Connect SMSGate
               </Link>{" "}
-              (scan QR once for this school).
+              (enter URL & credentials from your phone).
             </div>
           </div>
         )}
@@ -164,12 +164,12 @@ export default function MessagesOverviewPage() {
             <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex gap-3 items-start">
               <FaExclamationTriangle className="mt-0.5 shrink-0" />
               <div>
-                WhatsApp phone is not linked yet.{" "}
+                SMSGate is not reachable yet.{" "}
                 <Link
                   href="/dashboard/messages/connection"
                   className="font-semibold underline underline-offset-2"
                 >
-                  Connect now
+                  Check connection
                 </Link>
               </div>
             </div>
@@ -198,8 +198,8 @@ export default function MessagesOverviewPage() {
           />
           <NavTile
             href="/dashboard/messages/connection"
-            title="Connect WhatsApp"
-            desc="Scan QR to link this school’s number"
+            title="SMSGate Setup"
+            desc="Connect your Android phone for SMS"
             icon={<FaPlug className="text-teal-600" />}
           />
           <NavTile

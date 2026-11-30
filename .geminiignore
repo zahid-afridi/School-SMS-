@@ -18,13 +18,6 @@ desktop/release/
 desktop/.bundle-stage/
 desktop/resources/**/*.zip
 desktop/resources/**/*.exe
-OpenWA/dist/
-OpenWA/dashboard/dist/
-OpenWA/data/
-OpenWA/logs/
-OpenWA/node_modules/
-OpenWA/charts/
-OpenWA/docs/
 backend/data/
 desktop-data/
 **/uploads/

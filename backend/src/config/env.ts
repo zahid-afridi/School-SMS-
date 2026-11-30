@@ -1,4 +1,3 @@
-import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
 
 export type AppMode = "online" | "offline";
@@ -50,55 +49,6 @@ function offlinePublicUploadBaseUrl(): string {
   return "http://localhost:5000/uploads";
 }
 
-// Absolute path to OpenWA's api-key file — resolved once at module load.
-// Packaged desktop layout uses app/openwa/; dev repo uses OpenWA/.
-const OPENWA_KEY_FILE_PATH = ((): string => {
-  const cwd = process.cwd(); // = backend/
-  const candidates = [
-    resolve(cwd, "../openwa/data/.api-key"),
-    resolve(cwd, "../OpenWA/data/.api-key"),
-    resolve(cwd, "../Whatsapp/OpenWA/data/.api-key"),
-    resolve(cwd, "../../OpenWA/data/.api-key"),
-    resolve(cwd, "../../Whatsapp/OpenWA/data/.api-key"),
-  ];
-  return candidates.find((p) => existsSync(p)) ?? candidates[0];
-})();
-
-/**
- * Read the OpenWA API key fresh on every call.
- *
- * Priority:
- *   1. OPENWA_API_KEY in env  (desktop launcher may inject)
- *   2. The live key file under openwa/OpenWA data/.api-key
- */
-export function getOpenWaApiKey(): string {
-  // Env var always wins when set
-  const envKey = process.env.OPENWA_API_KEY?.trim();
-  if (envKey) return envKey;
-
-  // Live file read — try known paths each time (key may appear after OpenWA boots)
-  const dataDir = process.env.SCHOOL_SMS_DATA_DIR?.trim();
-  const paths = [
-    dataDir ? resolve(dataDir, ".openwa-api-key") : "",
-    OPENWA_KEY_FILE_PATH,
-    resolve(process.cwd(), "../openwa/data/.api-key"),
-    resolve(process.cwd(), "../OpenWA/data/.api-key"),
-  ].filter(Boolean);
-
-  for (const p of paths) {
-    if (p && existsSync(p)) {
-      try {
-        const key = readFileSync(p, "utf8").trim();
-        if (key) return key;
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-
-  return "";
-}
-
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV ?? "development",
@@ -120,10 +70,10 @@ export const env = {
   awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID ?? "",
   awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? "",
 
-  // OpenWA WhatsApp — URL only (key is read live via getOpenWaApiKey())
-  openwaUrl: process.env.OPENWA_URL ?? "",
-  // Legacy single-session fallback (used when schoolId is unavailable)
-  openwaSessionId: process.env.OPENWA_SESSION_ID ?? "",
+  // SMSGate (Android SMS Gateway) optional env defaults
+  smsgateUrl: process.env.SMSGATE_URL ?? "",
+  smsgateUsername: process.env.SMSGATE_USERNAME ?? "",
+  smsgatePassword: process.env.SMSGATE_PASSWORD ?? "",
 } as const;
 
 export function validateEnv(): void {

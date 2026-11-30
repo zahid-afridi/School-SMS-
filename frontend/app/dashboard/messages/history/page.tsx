@@ -72,7 +72,7 @@ export default function MessageHistoryPage() {
               Message History
             </h1>
             <p className="text-slate-500 mt-1 text-sm">
-              Search, filter, and review delivery status of WhatsApp messages
+              Search, filter, and review delivery status of SMS messages
             </p>
           </div>
           <Link

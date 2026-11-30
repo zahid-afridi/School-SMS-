@@ -9,9 +9,6 @@
   CreateDirectory "$INSTDIR\data\logs"
   CreateDirectory "$INSTDIR\runtime"
   CreateDirectory "$INSTDIR\app"
-  CreateDirectory "$INSTDIR\app\openwa"
-  CreateDirectory "$INSTDIR\app\openwa\data"
-  CreateDirectory "$INSTDIR\app\openwa\data\sessions"
 
   ; Check if Visual C++ 2015-2022 x64 runtime is already present
   IfFileExists "$WINDIR\System32\vcruntime140.dll" 0 check_vcredist_needed

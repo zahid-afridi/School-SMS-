@@ -20,8 +20,6 @@ backend/dist/
 desktop/dist/
 desktop/release/
 desktop/.bundle-stage/
-OpenWA/dist/
-OpenWA/dashboard/dist/
 
 # ── Desktop packaging binaries / zips ────────────────────────
 desktop/resources/app-payload.zip
@@ -34,8 +32,6 @@ desktop/resources/**/*.exe
 # ── Local runtime data / DBs / uploads (not source) ──────────
 backend/data/
 desktop-data/
-OpenWA/data/
-OpenWA/logs/
 **/uploads/
 **/*.db
 **/*.db-journal
@@ -47,7 +43,6 @@ OpenWA/logs/
 **/.env.*
 !**/.env.example
 !**/.env*.example
-OpenWA/.env
 backend/.env
 frontend/.env
 
@@ -77,18 +72,6 @@ Thumbs.db
 # ── Prisma generated clients (regenerated; prefer schema) ────
 backend/src/generated/
 backend/generated/
-
-# ── Docs / vendor noise inside OpenWA (optional skip) ────────
-OpenWA/node_modules/
-OpenWA/charts/
-OpenWA/docs/
-# Keep OpenWA/src if you edit WhatsApp gateway; skip bulky markdown
-OpenWA/CHANGELOG.md
-OpenWA/CODE_OF_CONDUCT.md
-OpenWA/CONTRIBUTING.md
-OpenWA/LICENSE
-OpenWA/SECURITY.md
-OpenWA/openapi.json
 
 # ── Misc large / irrelevant ──────────────────────────────────
 **/*.map

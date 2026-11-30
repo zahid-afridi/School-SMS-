@@ -200,13 +200,12 @@ function requireBuiltArtifacts() {
   const checks = [
     join(REPO_ROOT, "backend", "dist", "index.js"),
     join(REPO_ROOT, "frontend", ".next", "standalone"),
-    join(REPO_ROOT, "OpenWA", "dist", "main.js"),
   ];
   for (const p of checks) {
     if (!existsSync(p)) {
       throw new Error(
         `Missing production build: ${p}\n` +
-          `Run build.bat (backend build + frontend standalone + OpenWA build) first.`
+          `Run build.bat (backend build + frontend standalone) first.`
       );
     }
   }
@@ -429,59 +428,6 @@ function stageFrontend(appStage) {
   }
 }
 
-function stageOpenWa(appStage) {
-  const dest = join(appStage, "openwa");
-  ensureEmptyDir(dest);
-  const src = join(REPO_ROOT, "OpenWA");
-
-  if (!existsSync(join(src, "dist", "main.js"))) {
-    throw new Error("OpenWA dist/main.js missing — run OpenWA build first");
-  }
-  if (!existsSync(join(src, "node_modules"))) {
-    throw new Error(
-      "OpenWA node_modules missing — run npm ci in OpenWA first (CI installs it before prepare:bundle)"
-    );
-  }
-
-  log("Staging OpenWA production build (dist + already-installed node_modules)...");
-  log("Skipping npm ci/postinstall here — that script fails in the slim stage and is already done.");
-
-  cpSync(join(src, "dist"), join(dest, "dist"), { recursive: true });
-
-  // Strip lifecycle hooks so nothing re-runs postinstall on school PCs
-  const pkg = JSON.parse(readFileSync(join(src, "package.json"), "utf8"));
-  if (pkg.scripts && typeof pkg.scripts === "object") {
-    delete pkg.scripts.postinstall;
-    delete pkg.scripts.prepare;
-    delete pkg.scripts.prepublishOnly;
-  }
-  writeFileSync(join(dest, "package.json"), JSON.stringify(pkg, null, 2));
-
-  if (existsSync(join(src, "package-lock.json"))) {
-    cpSync(join(src, "package-lock.json"), join(dest, "package-lock.json"));
-  }
-
-  log("Copying OpenWA/node_modules (includes postinstall patches from earlier CI step)...");
-  cpSync(join(src, "node_modules"), join(dest, "node_modules"), { recursive: true });
-
-  mkdirSync(join(dest, "data", "sessions"), { recursive: true });
-  writeFileSync(join(dest, "data", "sessions", ".gitkeep"), "");
-
-  // Never ship source / dashboard / patch scripts / symlink .bin
-  for (const junk of ["src", "dashboard", "test", "docs", ".git", "scripts", join("node_modules", ".bin")]) {
-    const p = join(dest, junk);
-    if (existsSync(p)) rmSync(p, { recursive: true, force: true });
-  }
-
-  if (!existsSync(join(dest, "dist", "main.js"))) {
-    throw new Error("OpenWA stage missing dist/main.js");
-  }
-  if (!existsSync(join(dest, "node_modules"))) {
-    throw new Error("OpenWA stage missing node_modules");
-  }
-  assertNativeBinding(dest, "better-sqlite3");
-}
-
 function stageLauncherScripts(appStage) {
   for (const name of ["launch-services.mjs", "stop-services.mjs"]) {
     cpSync(join(DESKTOP_DIR, "scripts", name), join(appStage, name));
@@ -496,7 +442,6 @@ function prepareAppPayload() {
 
   stageBackend(appDir);
   stageFrontend(appDir);
-  stageOpenWa(appDir);
   stageLauncherScripts(appDir);
   materializeSymlinks(appStage);
 
@@ -509,7 +454,7 @@ function prepareAppPayload() {
         bundledAt: new Date().toISOString(),
         nodeVersion: NODE_VERSION,
         layout: {
-          app: "app/ (backend dist, frontend standalone, openwa dist)",
+          app: "app/ (backend dist, frontend standalone)",
           data: "data/",
           runtime: "runtime/",
         },
@@ -581,7 +526,7 @@ async function main() {
     createdAt: new Date().toISOString(),
     installLayout: {
       exe: "SchoolSMS.exe",
-      app: "app/backend, app/frontend, app/openwa (builds only — no source)",
+      app: "app/backend, app/frontend (builds only — no source)",
       data: "data/ (school.db, uploads, logs)",
       runtime: "runtime/node.exe",
       shell: "Electron",

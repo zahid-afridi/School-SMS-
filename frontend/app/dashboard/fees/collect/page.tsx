@@ -44,7 +44,7 @@ import FeeReceiptModal from "../components/FeeReceiptModal";
 import InvoiceChallanModal from "../components/InvoiceChallanModal";
 import StudentFeePicker from "../components/StudentFeePicker";
 import FeeNavHeader from "../components/FeeNavHeader";
-import { IoLogoWhatsapp } from "react-icons/io";
+import { FaSms } from "react-icons/fa";
 
 const METHODS = [
   { value: "CASH", label: "Cash" },
@@ -455,10 +455,10 @@ function CollectFeesInner() {
             receiptNo: payment.receiptNo,
             remainingBalance: refreshed.outstandingBalance,
           }).unwrap();
-          toast.success("WhatsApp receipt message sent to parent!");
+          toast.success("SMS receipt message sent to parent!");
         } catch {
-          // Non-blocking toast if WhatsApp delivery fails
-          toast.error("Payment saved, but WhatsApp notice could not be delivered.");
+          // Non-blocking toast if SMS delivery fails
+          toast.error("Payment saved, but SMS notice could not be delivered.");
         }
       }
 
@@ -813,8 +813,8 @@ function CollectFeesInner() {
                         onChange={(e) => setSendWhatsAppOnCollect(e.target.checked)}
                         className="rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500"
                       />
-                      <IoLogoWhatsapp className="text-emerald-600 text-sm" />
-                      <span>Send WhatsApp receipt & balance to parent</span>
+                      <FaSms className="text-emerald-600 text-sm" />
+                      <span>Send SMS receipt & balance to parent</span>
                     </label>
                     <p className="mt-0.5 text-[10px] text-emerald-700 pl-6">
                       Sends confirmation text with paid amount, receipt #, and remaining balance.

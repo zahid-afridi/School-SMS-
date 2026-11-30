@@ -128,7 +128,7 @@ export default function MessageTemplatesPage() {
               Message Templates
             </h1>
             <p className="text-slate-500 mt-1 text-sm">
-              Edit attendance, fees, results, and custom WhatsApp texts for your school.
+              Edit attendance, fees, results, and custom SMS texts for your school.
             </p>
           </div>
           <button

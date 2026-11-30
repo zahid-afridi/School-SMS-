@@ -213,7 +213,7 @@ export default function Sidebar({ onNavigate }: SidebarProps) {
       name: "Messages",
       icon: <FaComments size={18} />,
       children: [
-        { name: "Connect WhatsApp", href: "/dashboard/messages/connection" },
+        { name: "SMS Connection", href: "/dashboard/messages/connection" },
         { name: "Overview", href: "/dashboard/messages" },
         { name: "Compose", href: "/dashboard/messages/compose" },
         { name: "Message History", href: "/dashboard/messages/history" },

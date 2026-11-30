@@ -1,57 +1,17 @@
-# WhatsApp (OpenWA) — School (SmS)
+# Messaging (SMSGate) — School (SmS)
 
-OpenWA lives **inside this project**:
+School-SMS sends all automated and manual messages (Compose, Attendance, Fee Reminders, Fee Receipts, Exam Results, Announcements) through **SMSGate** (`sms-gate.app`) running on an Android phone.
 
-```
-School (SmS)\
-  backend\
-  frontend\
-  OpenWA\          ← WhatsApp gateway
-  docs\WHATSAPP.md
-```
+## Setup
 
-## New school — how they connect
+1. Install **SMSGate** on your Android phone.
+2. Open the app, go to **Home**, turn on **Local Server**, and tap **Start Service** (or enable **Cloud Server**).
+3. In School-SMS, open **Messages → Connection** (`/dashboard/messages/connection`).
+4. Enter the **Server URL** (e.g. `http://192.168.1.50:8080` or `https://api.sms-gate.app/3rdparty/v1`), **Username**, and **Password** shown in the app, then click **Save & Test Connection**.
 
-1. Admin starts OpenWA + School backend (installer can do this for Electron).
-2. School opens **Messages → Connect WhatsApp**
-3. Clicks **Connect** → scans QR on their phone
-4. Done — each school gets its own session automatically
-
-Gateway defaults come from `backend/.env` (`OPENWA_URL`, `OPENWA_API_KEY`).
-
-## Run locally
-
-**Terminal 1 — OpenWA**
-```powershell
-cd "E:\MY CODE\School (SmS)\OpenWA"
-npm run start:dev
-```
-API: http://localhost:2785
-
-**Terminal 2 — School backend**
-```powershell
-cd "E:\MY CODE\School (SmS)\backend"
-npm run dev
-```
-
-**Terminal 3 — School frontend**
-```powershell
-cd "E:\MY CODE\School (SmS)\frontend"
-npm run dev
-```
-
-Then: **Messages → Connect WhatsApp** → Connect → scan QR.
-
-### API key
-After first OpenWA start, copy the key from the terminal banner or `OpenWA/data/.api-key` into:
-
+Optional fallback in `backend/.env`:
 ```env
-OPENWA_URL=http://localhost:2785
-OPENWA_API_KEY=owa_k1_...
+SMSGATE_URL=http://192.168.1.50:8080
+SMSGATE_USERNAME=your_username
+SMSGATE_PASSWORD=your_password
 ```
-
-### Windows note
-`OpenWA/.env` uses `DATABASE_SYNCHRONIZE=true` so SQLite tables create correctly (TypeORM migration globs break on Windows).
-
-## Desktop shell
-Prefer the Electron desktop shell in [`docs/DESKTOP.md`](DESKTOP.md). OpenWA runs as a local sidecar after the school UI is ready.

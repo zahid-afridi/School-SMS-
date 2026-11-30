@@ -1,18 +1,16 @@
 /**
- * Normalize Pakistani (and common international) phone numbers to OpenWA chat IDs.
- * Example: 03335789091 → 923335789091@c.us
+ * Normalize Pakistani (and common international) phone numbers.
+ * Example: 03335789091 → +923335789091 (E.164 for SMSGate)
  */
-export function toWhatsAppChatId(rawPhone: string): string {
+export function normalizePhoneDigits(rawPhone: string): string {
   const trimmed = String(rawPhone ?? "").trim();
   if (!trimmed) {
     throw new Error("Phone number is required");
   }
 
-  if (trimmed.includes("@")) {
-    return trimmed;
-  }
-
-  let digits = trimmed.replace(/\D/g, "");
+  // Strip any legacy @c.us / @g.us suffix if present
+  const cleaned = trimmed.replace(/@c\.us$/i, "").replace(/@g\.us$/i, "");
+  let digits = cleaned.replace(/\D/g, "");
 
   if (digits.startsWith("00")) {
     digits = digits.slice(2);
@@ -32,11 +30,15 @@ export function toWhatsAppChatId(rawPhone: string): string {
     throw new Error(`Invalid phone number: ${rawPhone}`);
   }
 
-  return `${digits}@c.us`;
+  return digits;
 }
 
-/** Display-friendly E.164-ish digits without @c.us suffix. */
-export function normalizePhoneDigits(rawPhone: string): string {
-  const chatId = toWhatsAppChatId(rawPhone);
-  return chatId.replace(/@c\.us$/i, "").replace(/@g\.us$/i, "");
+/** E.164 format with leading '+' for SMSGate (e.g. +923335789091). */
+export function toE164Phone(rawPhone: string): string {
+  return `+${normalizePhoneDigits(rawPhone)}`;
+}
+
+/** Legacy alias kept for controller compatibility; returns E.164 phone number. */
+export function toWhatsAppChatId(rawPhone: string): string {
+  return toE164Phone(rawPhone);
 }

@@ -3,14 +3,13 @@
  * Starts local SchoolSMS services for the desktop shell.
  *
  * Supports two layouts:
- *   1) Production install: <install>/app/{backend,frontend,openwa}/  (builds only)
- *   2) Dev repo:           <repo>/{backend,frontend,OpenWA}/
+ *   1) Production install: <install>/app/{backend,frontend}/  (builds only)
+ *   2) Dev repo:           <repo>/{backend,frontend}/
  *
- * Start order (local desktop app — UI must open even without WhatsApp):
+ * Start order:
  *   1. SQLite schema
  *   2. Backend (port 5000)
  *   3. Frontend (port 3000)  ← shell navigates here
- *   4. OpenWA (port 2785)    ← best-effort; never blocks the school app
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -43,7 +42,6 @@ function resolveLayout() {
       installRoot,
       backendDir: join(__dirname, "backend"),
       frontendDir: join(__dirname, "frontend"),
-      openwaDir: join(__dirname, "openwa"),
     };
   }
 
@@ -54,12 +52,11 @@ function resolveLayout() {
     installRoot: repoRoot,
     backendDir: join(repoRoot, "backend"),
     frontendDir: join(repoRoot, "frontend"),
-    openwaDir: join(repoRoot, "OpenWA"),
   };
 }
 
 const LAYOUT = resolveLayout();
-const { packaged, installRoot, backendDir: BACKEND_DIR, frontendDir: FRONTEND_DIR, openwaDir: OPENWA_DIR } =
+const { packaged, installRoot, backendDir: BACKEND_DIR, frontendDir: FRONTEND_DIR } =
   LAYOUT;
 
 // Packaged installs always run production builds.
@@ -81,10 +78,8 @@ const UPLOAD_DIR = join(DATA_DIR, "uploads");
 
 const BACKEND_PORT = process.env.SCHOOL_SMS_BACKEND_PORT || "5000";
 const FRONTEND_PORT = process.env.SCHOOL_SMS_FRONTEND_PORT || "3000";
-const OPENWA_PORT = process.env.SCHOOL_SMS_OPENWA_PORT || "2785";
 const BACKEND_URL = "http://127.0.0.1:" + BACKEND_PORT;
 const FRONTEND_URL = "http://127.0.0.1:" + FRONTEND_PORT;
-const OPENWA_URL = "http://127.0.0.1:" + OPENWA_PORT;
 
 function npmCmd() {
   return process.platform === "win32" ? "npm.cmd" : "npm";
@@ -233,41 +228,6 @@ function findChromiumPath() {
   return "";
 }
 
-function readOrGenerateOpenWaKey() {
-  if (process.env.OPENWA_API_KEY?.trim()) return process.env.OPENWA_API_KEY.trim();
-
-  const secretFile = join(DATA_DIR, ".openwa-api-key");
-  if (existsSync(secretFile)) {
-    const fromFile = readFileSync(secretFile, "utf8").trim();
-    if (fromFile) return fromFile;
-  }
-
-  const keyFile = join(OPENWA_DIR, "data", ".api-key");
-  if (existsSync(keyFile)) {
-    const fromOpenWa = readFileSync(keyFile, "utf8").trim();
-    if (fromOpenWa) {
-      try {
-        writeFileSync(secretFile, fromOpenWa, "utf8");
-      } catch {
-        /* ignore */
-      }
-      return fromOpenWa;
-    }
-  }
-
-  const generated = "owa_k1_" + randomBytes(32).toString("hex");
-  try {
-    writeFileSync(secretFile, generated, "utf8");
-  } catch {
-    /* ignore */
-  }
-  return generated;
-}
-
-function readOpenWaApiKey() {
-  return readOrGenerateOpenWaKey();
-}
-
 function spawnLogged(name, command, args, cwd, env, opts) {
   const useShell =
     opts && opts.shell !== undefined ? opts.shell : process.platform === "win32";
@@ -411,7 +371,7 @@ async function ensurePortFree(port, maxAttempts = 15) {
 }
 
 async function stopAllPorts() {
-  const ports = [BACKEND_PORT, FRONTEND_PORT, OPENWA_PORT];
+  const ports = [BACKEND_PORT, FRONTEND_PORT];
   for (const port of ports) {
     await ensurePortFree(port);
   }
@@ -653,111 +613,6 @@ function startFrontend(commonEnv, children, pids) {
   return frontendChild;
 }
 
-/**
- * WhatsApp bridge — optional. School UI must work without Chrome/Edge.
- * Spawns in the background; never blocks opening the local app.
- */
-function startOpenWaBackground(children, pids, commonEnv) {
-  const openWaDist = join(OPENWA_DIR, "dist", "main.js");
-  const hasBuild = existsSync(openWaDist);
-  const chromium = findChromiumPath();
-
-  if (!hasBuild && packaged) {
-    writeStatus("openwa", "WhatsApp bridge not bundled — skipping", {
-      openwa: "missing",
-      coreReady: true,
-    });
-    return;
-  }
-
-  if (!chromium && packaged) {
-    console.warn(
-      "[desktop] Chrome/Edge not found — WhatsApp may fail; school app still works"
-    );
-  }
-
-  const openwaEnv = {
-    ...process.env,
-    PATH: commonEnv.PATH,
-    NODE_ENV: MODE === "prod" ? "production" : "development",
-    PORT: OPENWA_PORT,
-    SESSION_DATA_PATH: join(DATA_DIR, "sessions"),
-    DATABASE_TYPE: "sqlite",
-    SERVE_DASHBOARD: "false",
-    AUTO_START_SESSIONS: "false",
-    PUPPETEER_HEADLESS: "true",
-    PUPPETEER_ARGS:
-      "--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu",
-    API_MASTER_KEY: commonEnv.OPENWA_API_KEY,
-    BOOTSTRAP_KEY_FILE: join(DATA_DIR, ".openwa-api-key"),
-  };
-  if (chromium) {
-    openwaEnv.PUPPETEER_EXECUTABLE_PATH = chromium;
-  }
-
-  console.log("[desktop] Starting WhatsApp bridge in background (optional)…");
-
-  try {
-    let child;
-    if (hasBuild) {
-      child = spawnLogged(
-        "openwa",
-        process.execPath,
-        [openWaDist],
-        OPENWA_DIR,
-        openwaEnv,
-        { shell: false }
-      );
-    } else {
-      child = spawnLogged(
-        "openwa",
-        npmCmd(),
-        ["run", "start:dev"],
-        OPENWA_DIR,
-        openwaEnv,
-        { shell: true }
-      );
-    }
-    children.push(child);
-    if (child.pid) pids.pids.push({ name: "openwa", pid: child.pid });
-
-    // Non-blocking readiness probe — updates status / API key when available.
-    void (async () => {
-      try {
-        await waitForUrl(OPENWA_URL + "/api/health", "OpenWA", 90, 1000).catch(() =>
-          waitForUrl(OPENWA_URL, "OpenWA", 30, 1000)
-        );
-        const apiKey = readOpenWaApiKey();
-        if (apiKey) {
-          commonEnv.OPENWA_API_KEY = apiKey;
-          console.log(
-            "[desktop] OpenWA API key ready (" + apiKey.slice(0, 12) + "...)"
-          );
-        }
-        writeStatus("ready", "Local app ready (WhatsApp online)", {
-          openwa: "ready",
-          coreReady: true,
-        });
-      } catch (err) {
-        console.warn(
-          "[desktop] OpenWA not ready — WhatsApp features offline:",
-          err?.message || err
-        );
-        writeStatus("ready", "Local app ready (WhatsApp offline)", {
-          openwa: "failed",
-          coreReady: true,
-        });
-      }
-    })();
-  } catch (err) {
-    console.warn("[desktop] Could not spawn OpenWA:", err?.message || err);
-    writeStatus("ready", "Local app ready (WhatsApp unavailable)", {
-      openwa: "error",
-      coreReady: true,
-    });
-  }
-}
-
 async function main() {
   ensureDirs();
   writeStatus("init", "Preparing SchoolSMS…");
@@ -798,11 +653,7 @@ async function main() {
     NEXT_PUBLIC_API_URL: BACKEND_URL + "/api",
     NEXT_PUBLIC_UPLOAD_BASE_URL: BACKEND_URL,
     NEXT_PUBLIC_BACKEND_PORT: BACKEND_PORT,
-    OPENWA_URL,
   };
-
-  const openwaApiKey = readOrGenerateOpenWaKey();
-  commonEnv.OPENWA_API_KEY = openwaApiKey;
 
   // Fail fast with a clear message if native DB/auth modules cannot load.
   // "Cannot find module" means the installer unpack stopped before node_modules.
@@ -867,7 +718,6 @@ async function main() {
         uploadDir: UPLOAD_DIR,
         backendUrl: BACKEND_URL,
         frontendUrl: FRONTEND_URL,
-        openwaUrl: OPENWA_URL,
         mode: MODE,
         packaged,
       },
@@ -922,8 +772,6 @@ async function main() {
   console.log("[desktop] ============================================");
   console.log("");
 
-  // ── 4. OpenWA (optional background — never blocks UI) ──────────────────────
-  startOpenWaBackground(children, pids, commonEnv);
   writeFileSync(PID_FILE, JSON.stringify(pids, null, 2));
 
   if (process.env.SCHOOL_SMS_KEEP_ALIVE === "1") {
@@ -945,7 +793,6 @@ async function main() {
       }
       killPort(BACKEND_PORT);
       killPort(FRONTEND_PORT);
-      killPort(OPENWA_PORT);
       try {
         if (existsSync(PID_FILE)) writeFileSync(PID_FILE, "{}");
       } catch {

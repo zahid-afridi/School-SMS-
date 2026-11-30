@@ -12,8 +12,8 @@ import {
   FaSync,
   FaUser,
   FaPaperPlane,
+  FaSms,
 } from "react-icons/fa";
-import { IoLogoWhatsapp } from "react-icons/io";
 import toast from "react-hot-toast";
 import {
   useGetStudentAttendanceSheetQuery,
@@ -164,10 +164,10 @@ export default function MarkStudentAttendancePage() {
     }
 
     if (successCount > 0) {
-      toast.success(`WhatsApp absence notice sent to ${successCount} parent(s)`);
+      toast.success(`SMS absence notice sent to ${successCount} parent(s)`);
     }
     if (failCount > 0) {
-      toast.error(`Failed to send to ${failCount} parent(s). Check WhatsApp connection & mobile numbers.`);
+      toast.error(`Failed to send to ${failCount} parent(s). Check SMSGate connection & mobile numbers.`);
     }
   };
 
@@ -291,12 +291,12 @@ export default function MarkStudentAttendancePage() {
                 type="button"
                 onClick={() => void handleSendAllAbsentNotices()}
                 disabled={isSendingWhatsApp}
-                title="Send attendance message template to all marked absent students' parents via WhatsApp"
+                title="Send attendance SMS to all marked absent students' parents"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
               >
-                <IoLogoWhatsapp size={14} />
+                <FaSms size={14} />
                 {isSendingWhatsApp
-                  ? "Sending WhatsApp..."
+                  ? "Sending SMS..."
                   : `Notify ${absentStudents.length} Absent Parents`}
               </button>
             )}
@@ -362,10 +362,10 @@ export default function MarkStudentAttendancePage() {
                           type="button"
                           onClick={() => void handleSendSingleAbsentNotice(student.studentId, student.name)}
                           disabled={isSingleSending}
-                          title="Send absent WhatsApp notification to parent"
+                          title="Send absent SMS notification to parent"
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-60"
                         >
-                          <IoLogoWhatsapp size={13} className="text-emerald-600" />
+                          <FaSms size={13} className="text-emerald-600" />
                           <span>{isSingleSending ? "Sending…" : "Notify Parent"}</span>
                         </button>
                       )}
@@ -423,9 +423,9 @@ export default function MarkStudentAttendancePage() {
                 disabled={isSendingWhatsApp}
                 className="inline-flex h-12 w-full max-w-sm cursor-pointer items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-6 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <IoLogoWhatsapp size={16} className="text-emerald-600" />
+                <FaSms size={16} className="text-emerald-600" />
                 {isSendingWhatsApp
-                  ? "Dispatching WhatsApp..."
+                  ? "Sending SMS..."
                   : `Notify ${absentStudents.length} Absent Parents`}
               </button>
             )}

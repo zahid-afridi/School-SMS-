@@ -22,7 +22,7 @@
     "prepare:frontend": "node ./scripts/build-frontend.mjs",
     "prepare:bundle": "node ./scripts/prepare-bundle.mjs",
     "prepare:all": "npm run prepare:backend && npm run prepare:frontend && npm run prepare:splash",
-    "build:all": "npm run prepare:all && npm --prefix ../OpenWA run build && npm run prepare:bundle && npm run build"
+    "build:all": "npm run prepare:all && npm run prepare:bundle && npm run build"
   },
   "dependencies": {
     "adm-zip": "^0.5.16"

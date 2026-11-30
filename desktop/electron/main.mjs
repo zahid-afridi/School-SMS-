@@ -212,18 +212,6 @@ function shouldSkipZipEntry(relStr) {
   );
 }
 
-function shouldPreserveOpenWaSession(relStr, dest) {
-  const n = relStr.replace(/\\/g, "/");
-  if (
-    (n.startsWith("OpenWA/data/") && n !== "OpenWA/data/sessions/.gitkeep") ||
-    (n.startsWith("app/openwa/data/") &&
-      n !== "app/openwa/data/sessions/.gitkeep")
-  ) {
-    return existsSync(join(dest, n));
-  }
-  return false;
-}
-
 function appPayloadComplete(dir) {
   const modules = join(dir, "app", "backend", "node_modules");
   return (
@@ -278,7 +266,7 @@ async function extractZipEntriesAsync(zipPath, dest) {
   for (const entry of entries) {
     const rel = entry.entryName.replace(/\\/g, "/");
     if (!rel || rel.includes("..")) continue;
-    if (shouldSkipZipEntry(rel) || shouldPreserveOpenWaSession(rel, dest)) {
+    if (shouldSkipZipEntry(rel)) {
       continue;
     }
     const outPath = join(dest, ...rel.split("/").filter(Boolean));
@@ -344,18 +332,11 @@ async function extractZipAsync(zipPath, dest) {
 
 async function extractAppPayloadAsync(zipPath, dest) {
   mkdirSync(dest, { recursive: true });
-  const sessions = join(dest, "app", "openwa", "data", "sessions");
-  const sessionBackup = join(dest, "data", ".session-backup");
-  if (existsSync(sessions)) {
-    rmSync(sessionBackup, { recursive: true, force: true });
-    cpSync(sessions, sessionBackup, { recursive: true });
-  }
 
   if (process.platform === "win32") {
     // 1. Try tar
     const tar = await runProcessAsync("tar", ["-xf", zipPath, "-C", dest]);
     if (appPayloadComplete(dest)) {
-      rmSync(sessionBackup, { recursive: true, force: true });
       return;
     }
     noteUnpack(
@@ -375,7 +356,6 @@ async function extractAppPayloadAsync(zipPath, dest) {
       psCmd,
     ]);
     if (appPayloadComplete(dest)) {
-      rmSync(sessionBackup, { recursive: true, force: true });
       return;
     }
     noteUnpack(
@@ -393,7 +373,6 @@ async function extractAppPayloadAsync(zipPath, dest) {
       eaCmd,
     ]);
     if (appPayloadComplete(dest)) {
-      rmSync(sessionBackup, { recursive: true, force: true });
       return;
     }
     noteUnpack(
@@ -402,18 +381,12 @@ async function extractAppPayloadAsync(zipPath, dest) {
   }
 
   if (appPayloadComplete(dest)) {
-    rmSync(sessionBackup, { recursive: true, force: true });
     return;
   }
 
   // A partial extract leaves launch-services.mjs without node_modules.
   rmSync(join(dest, "app"), { recursive: true, force: true });
   await extractZipEntriesAsync(zipPath, dest);
-  if (existsSync(sessionBackup)) {
-    mkdirSync(dirname(sessions), { recursive: true });
-    cpSync(sessionBackup, sessions, { recursive: true });
-    rmSync(sessionBackup, { recursive: true, force: true });
-  }
 }
 
 function writeBackupGuide(dir) {
@@ -445,9 +418,6 @@ Uninstall keeps the data\\ folder so records are not deleted.
 function ensureInstallFolders(dir) {
   mkdirSync(join(dir, "data", "uploads"), { recursive: true });
   mkdirSync(join(dir, "data", "logs"), { recursive: true });
-  mkdirSync(join(dir, "app", "openwa", "data", "sessions"), {
-    recursive: true,
-  });
   writeBackupGuide(dir);
 }
 

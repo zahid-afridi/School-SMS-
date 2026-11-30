@@ -406,7 +406,7 @@ export default function ComposeMessagePage() {
                   "Sending…"
                 ) : (
                   <>
-                    <FaPaperPlane size={12} /> Send WhatsApp
+                    <FaPaperPlane size={12} /> Send SMS
                   </>
                 )}
               </button>

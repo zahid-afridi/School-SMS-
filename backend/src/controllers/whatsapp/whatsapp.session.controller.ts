@@ -20,7 +20,7 @@ async function assertConfigured(schoolId: string): Promise<void> {
       ApiMessages.WHATSAPP_NOT_CONFIGURED,
       HttpStatus.SERVICE_UNAVAILABLE,
       [
-        "Set OpenWA URL and API key in Messages → WhatsApp Setup, or in the backend .env",
+        "Configure the messaging gateway in Messages → Setup before connecting.",
       ]
     );
   }
@@ -40,13 +40,20 @@ export async function getWhatsAppConfig(req: Request, res: Response) {
 export async function saveWhatsAppConfig(req: Request, res: Response) {
   const schoolId = requireSchoolId(req);
   const clearSchoolGateway = Boolean(req.body?.clearSchoolGateway);
+  const username = String(req.body?.username ?? "").trim();
+  const password = String(req.body?.password ?? "");
+  const combinedKey =
+    username && password
+      ? `${username}:${password}`
+      : req.body?.gatewayApiKey;
+
   const data = await WhatsAppService.saveGatewayConfig(schoolId, {
     gatewayUrl: req.body?.gatewayUrl,
-    gatewayApiKey: req.body?.gatewayApiKey,
+    gatewayApiKey: combinedKey,
     clearSchoolGateway,
   });
   return ApiResponse.success(res, {
-    message: "WhatsApp gateway settings saved",
+    message: "SMSGate settings saved",
     data,
   });
 }
