@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { useLoginMutation } from "@/redux/features/auth/authApi";
 import type { LoginRequest } from "@/redux/features/auth/authTypes";
 
@@ -13,8 +14,7 @@ type RememberedCredentials = {
   email: string;
   password: string;
 };
-// heelo channges cekingggggg
-// hello just for pusehing the code this is nothing
+
 function loadRemembered(): RememberedCredentials | null {
   if (typeof window === "undefined") return null;
   try {
@@ -54,7 +54,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      await login(user).unwrap();
+      await login({ ...user, email: user.email.trim() }).unwrap();
 
       if (rememberMe) {
         localStorage.setItem(
@@ -68,170 +68,124 @@ export default function LoginPage() {
         localStorage.removeItem(REMEMBER_KEY);
       }
 
-      toast.success("Logged in successfully!");
+      toast.success("Signed in");
       router.push("/dashboard");
     } catch (err: unknown) {
       const message =
-        (err as { data?: { message?: string } })?.data?.message ?? "Login failed";
+        (err as { data?: { message?: string } })?.data?.message ??
+        "Sign in failed";
       toast.error(message);
     }
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 md:p-6 bg-[#f9f9fb]">
-      <main
-        className="
-          w-full
-          max-w-[1000px]
-          min-h-[min(100dvh-2rem,640px)]
-          md:h-[min(90dvh,720px)]
-          bg-white
-          rounded-xl
-          shadow-[0_40px_100px_-20px_rgba(0,0,0,0.06)]
-          overflow-hidden
-          flex
-          flex-col
-          md:flex-row
-        "
-      >
-        {/* LEFT: LOGIN FORM */}
-        <section className="w-full md:w-[45%] p-6 sm:p-8 md:p-10 flex flex-col justify-center bg-white overflow-y-auto">
-          <header className="mb-8 md:mb-10">
-            <div className="flex items-center gap-2 mb-6">
-              <span
-                className="material-symbols-outlined text-primary text-[40px]"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-              >
-                school
-              </span>
+    <div className="flex min-h-dvh w-full items-center justify-center bg-[#f5f7fb] px-4 py-8">
+      <main className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs sm:p-8">
+        <div className="mb-6 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-xs font-bold tracking-tight text-white">
+            SMS
+          </span>
+          <span className="text-base font-semibold tracking-tight text-slate-900">
+            School SMS
+          </span>
+        </div>
 
-              <h1 className="font-display bold text-headline-lg text-primary">
-                WolfExa Edu
-              </h1>
-            </div>
+        <h1 className="mb-6 text-2xl font-semibold tracking-tight text-slate-900">
+          Sign in
+        </h1>
 
-            <p className="text-secondary text-sm mb-2">
-              Please enter your credentials to access your dashboard.
-            </p>
-
-            <h2 className="text-xl font-semibold text-primary">Welcome Back</h2>
-          </header>
-
-          {/* method="post" keeps credentials out of the URL if JS hasn't loaded */}
-          <form method="post" onSubmit={handleSubmit} className="space-y-6">
-            <div className="border-b border-outline-variant py-4 flex items-center gap-3">
-              <span className="material-symbols-outlined text-secondary">
-                mail
-              </span>
-
+        {/* method="post" keeps credentials out of the URL if JS hasn't loaded */}
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-email"
+              className="block text-xs font-medium text-slate-600"
+            >
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                id="login-email"
                 type="email"
                 name="email"
                 value={user.email}
                 onChange={handleChange}
-                placeholder="Email Address"
-                className="w-full outline-none bg-transparent text-primary"
+                placeholder="admin@school.edu"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15"
                 required
                 autoComplete="email"
               />
             </div>
+          </div>
 
-            <div className="border-b border-outline-variant py-4 flex items-center gap-3">
-              <span className="material-symbols-outlined text-secondary">
-                lock
-              </span>
-
+          <div className="space-y-1.5">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium text-slate-600"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                id="login-password"
                 type={showPassword ? "text" : "password"}
                 name="password"
                 value={user.password}
                 onChange={handleChange}
-                placeholder="Password"
-                className="w-full outline-none bg-transparent text-primary"
+                placeholder="Enter password"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15"
                 required
                 autoComplete="current-password"
               />
-
               <button
                 type="button"
-                className="text-secondary hover:text-primary transition"
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 title={showPassword ? "Hide password" : "Show password"}
               >
-                <span className="material-symbols-outlined">
-                  {showPassword ? "visibility_off" : "visibility"}
-                </span>
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
               </button>
             </div>
-
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-secondary cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 accent-black"
-                />
-                Remember Me
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-14 bg-black text-white rounded-lg font-semibold flex items-center justify-center gap-2 hover:bg-neutral-800 transition disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined">login</span>
-              {isLoading ? "Logging in..." : "Login"}
-            </button>
-
-            <div className="text-center">
-              <a href="#" className="text-sm text-secondary hover:text-primary">
-                Forgot your{" "}
-                <span className="font-semibold text-primary">password?</span>
-              </a>
-            </div>
-
-            <div className="text-center md:hidden pt-2">
-              <Link href="/register" className="text-sm text-secondary">
-                Don&apos;t have an account?{" "}
-                <span className="font-semibold text-black">Sign Up</span>
-              </Link>
-            </div>
-          </form>
-        </section>
-
-        {/* RIGHT SIDE */}
-        <section className="hidden md:flex w-[55%] luxury-gradient relative flex-col justify-between p-10 text-white overflow-hidden">
-          <div className="max-w-lg mt-10">
-            <h2 className="text-5xl font-bold mb-4">Continue Managing!</h2>
-
-            <p className="text-white/70 text-lg">
-              Pick up right where you left off. Sign in to the world&apos;s
-              favorite fast, easy school management platform.
-            </p>
           </div>
 
-          <div className="flex items-end justify-center flex-grow">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEzApgN-Pav-fzyniVGpPcpA_x-6m1ejor9WeexCyhQQBaDTU1apFTD0IX-YJQU7KwKmB59ukZvHMIC67lwtwbnR-7NkpMjumQs4p-uem7yM7LnSIYBH6o3gcDkw-nRmoYViOsOyNt_44ln0v5-05EiWNdTU7s9HfLwFZoNiaaenwsjo-wP1yCZvYta-fRaUXzHaQqhZG-L8hbdAPH_L05QpsqrEK-fJpCC-ecNvekdIBJCMtuciDM6IXY6tBHvlb9t5UYf2-JjA"
-              alt="login"
-              className="w-[70%] grayscale contrast-125"
-            />
+          <div className="flex items-center justify-between pt-1">
+            <label className="flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-600">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 cursor-pointer rounded border-slate-300 accent-sky-600"
+              />
+              Remember me
+            </label>
           </div>
 
-          <div className="absolute top-6 right-6 flex items-center gap-4 bg-white/5 backdrop-blur-md rounded-full px-6 py-2 border border-white/10">
-            <p>Don&apos;t have an account?</p>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span>{isLoading ? "Signing in…" : "Sign in"}</span>
+            {!isLoading && <ArrowRight className="h-4 w-4" />}
+          </button>
+        </form>
 
-            <Link href="/register">
-              <span className="inline-block bg-white/10 border border-white/20 px-6 py-2 rounded-full text-sm hover:bg-white/20 transition">
-                Sign Up
-              </span>
-            </Link>
-          </div>
-        </section>
+        <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            className="font-medium text-sky-600 hover:text-sky-700 hover:underline"
+          >
+            Create account
+          </Link>
+        </div>
       </main>
     </div>
   );

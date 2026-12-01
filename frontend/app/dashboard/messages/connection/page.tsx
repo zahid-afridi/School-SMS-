@@ -95,13 +95,18 @@ export default function SmsGateConnectionPage() {
     e.preventDefault();
     setError(null);
 
-    const cleanUrl = gatewayUrl.trim().replace(/\/+$/, "");
+    let cleanUrl = gatewayUrl.trim().replace(/\/+$/, "");
     const cleanUser = username.trim();
     const cleanPass = password;
 
     if (!cleanUrl) {
       setError("SMSGate Server URL is required.");
       return;
+    }
+
+    if (!/^https?:\/\//i.test(cleanUrl)) {
+      cleanUrl = `http://${cleanUrl}`;
+      setGatewayUrl(cleanUrl);
     }
 
     if ((cleanUser && !cleanPass) || (!cleanUser && cleanPass)) {

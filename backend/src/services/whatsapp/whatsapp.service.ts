@@ -81,8 +81,14 @@ function maskUsername(username: string): string {
   return `${trimmed} (Basic Auth)`;
 }
 
-function normalizeSmsGateUrls(rawUrl: string): { v1Base: string; rootOrigin: string } {
+function normalizeBaseUrl(rawUrl: string): string {
   const clean = rawUrl.trim().replace(/\/+$/, "");
+  if (!clean) return "";
+  return /^https?:\/\//i.test(clean) ? clean : `http://${clean}`;
+}
+
+function normalizeSmsGateUrls(rawUrl: string): { v1Base: string; rootOrigin: string } {
+  const clean = normalizeBaseUrl(rawUrl);
   if (clean.endsWith("/3rdparty/v1")) {
     return {
       v1Base: clean,
@@ -253,7 +259,7 @@ export class WhatsAppService {
     const nextUrl =
       input.gatewayUrl === undefined
         ? school.whatsappGatewayUrl
-        : String(input.gatewayUrl ?? "").trim().replace(/\/+$/, "") || null;
+        : normalizeBaseUrl(String(input.gatewayUrl ?? "")) || null;
 
     let nextKey = school.whatsappGatewayApiKey;
     if (input.gatewayApiKey !== undefined) {

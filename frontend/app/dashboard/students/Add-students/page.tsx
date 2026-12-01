@@ -14,7 +14,6 @@ import {
   FaPhone,
   FaPlus,
 } from "react-icons/fa";
-import { IoLogoWhatsapp } from "react-icons/io";
 import {
   useAddStudentMutation,
   useUpdateStudentMutation,
@@ -414,26 +413,43 @@ function StudentFormInner() {
   return (
     <div className="w-full min-w-0 pb-16">
       <div className="mx-auto max-w-5xl space-y-5">
-        <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             {isEditMode ? "Edit student" : "Add student"}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {isEditMode
-              ? "Update student profile, assign class and section, and link parents."
-              : "Create a student profile, assign class and section, and link parents. Fields marked with * are required."}
-          </p>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={resetAll}
+              className="h-10 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              Reset
+            </button>
+            <button
+              type="submit"
+              form="student-form"
+              disabled={isLoading}
+              className="h-10 cursor-pointer rounded-xl bg-sky-600 px-5 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-50"
+            >
+              {isEditMode
+                ? isUpdating
+                  ? "Updating…"
+                  : "Update student"
+                : isLoading
+                ? "Saving…"
+                : "Save student"}
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form id="student-form" onSubmit={handleSubmit} className="space-y-4">
           <Section
             title="Student information"
-            subtitle="Identity and contact details"
-            icon={<FaUserGraduate className="text-sky-600" />}
+            icon={<FaUserGraduate size={15} />}
           >
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[140px_1fr]">
               <label className="flex cursor-pointer flex-col items-center">
-                <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+                <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-slate-50 transition-colors hover:border-sky-400 hover:bg-sky-50/30">
                   {photoPreview ? (
                     <img
                       src={photoPreview}
@@ -470,11 +486,11 @@ function StudentFormInner() {
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="block text-xs font-medium text-slate-500">
+                    <label className="block text-xs font-medium text-slate-600">
                       Registration No <span className="text-rose-500">*</span>
                     </label>
-                    <span className="inline-flex items-center rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200/60">
-                      {isEditMode ? "Assigned" : "Auto-generated"}
+                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                      {isEditMode ? "Assigned" : "Auto"}
                     </span>
                   </div>
                   <input
@@ -532,7 +548,7 @@ function StudentFormInner() {
                   ]}
                 />
                 <Field
-                  label="Contact Phone (WhatsApp)"
+                  label="Contact Phone (SMS)"
                   name="contactPhone"
                   value={form.contactPhone}
                   onChange={handleChange}
@@ -604,7 +620,7 @@ function StudentFormInner() {
                   onChange={handleChange}
                 />
                 <div className="sm:col-span-2 xl:col-span-3">
-                  <label className="mb-1.5 block text-xs font-medium text-slate-500">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-600">
                     Address
                   </label>
                   <textarea
@@ -640,8 +656,7 @@ function StudentFormInner() {
 
           <Section
             title="Enrollment"
-            subtitle="Assign class, section, and academic year"
-            icon={<FaPlus className="text-sky-600" />}
+            icon={<FaPlus size={14} />}
           >
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
               <Select
@@ -727,10 +742,9 @@ function StudentFormInner() {
 
           <Section
             title="Parent / guardian"
-            subtitle="At least one parent is required"
-            icon={<FaUsers className="text-sky-600" />}
+            icon={<FaUsers size={15} />}
           >
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
               <ModeButton
                 active={parentMode === "new"}
                 onClick={() => setParentMode("new")}
@@ -899,10 +913,10 @@ function StudentFormInner() {
                                 <button
                                   type="button"
                                   onClick={() => setPrimaryParentId(parent.id)}
-                                  className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs ${
+                                  className={`cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                                     primaryParentId === parent.id
-                                      ? "border-emerald-600 bg-emerald-600 text-white"
-                                      : "border-slate-200 text-slate-600 hover:bg-white"
+                                      ? "border-sky-600 bg-sky-600 text-white"
+                                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                                   }`}
                                 >
                                   {primaryParentId === parent.id
@@ -913,10 +927,10 @@ function StudentFormInner() {
                               <button
                                 type="button"
                                 onClick={() => toggleParent(parent)}
-                                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium ${
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                                   selected
-                                    ? "bg-sky-600 text-white"
-                                    : "bg-slate-900 text-white hover:bg-slate-800"
+                                    ? "bg-sky-600 text-white hover:bg-sky-700"
+                                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                                 }`}
                               >
                                 {selected ? (
@@ -938,7 +952,7 @@ function StudentFormInner() {
             )}
           </Section>
 
-          <Section title="Additional note" subtitle="Optional remarks">
+          <Section title="Additional note">
             <textarea
               name="additionalNote"
               rows={3}
@@ -979,29 +993,18 @@ function StudentFormInner() {
 
 function Section({
   title,
-  subtitle,
   icon,
   children,
 }: {
   title: string;
-  subtitle?: string;
   icon?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-      <div className="mb-4 flex items-start gap-3">
-        {icon && (
-          <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50">
-            {icon}
-          </div>
-        )}
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          {subtitle && (
-            <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>
-          )}
-        </div>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+        {icon && <span className="shrink-0 text-slate-500">{icon}</span>}
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
       </div>
       {children}
     </section>
@@ -1021,10 +1024,10 @@ function ModeButton({
     <button
       type="button"
       onClick={onClick}
-      className={`cursor-pointer rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+      className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
         active
-          ? "bg-sky-600 text-white shadow-sm"
-          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          ? "bg-white text-slate-900 shadow-2xs ring-1 ring-slate-200"
+          : "text-slate-600 hover:text-slate-900"
       }`}
     >
       {label}
@@ -1055,7 +1058,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-slate-500">
+      <label className="mb-1.5 block text-xs font-medium text-slate-600">
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
@@ -1094,7 +1097,7 @@ function Select({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-slate-500">
+      <label className="mb-1.5 block text-xs font-medium text-slate-600">
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
