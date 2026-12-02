@@ -207,12 +207,12 @@ jobs:
           MODE: offline
         run: npm run build
 
-      - name: Build frontend (Next standalone)
+      - name: Build frontend (Vite static)
         working-directory: frontend
         env:
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:5000/api
-          NEXT_PUBLIC_UPLOAD_BASE_URL: http://127.0.0.1:5000
-          NEXT_PUBLIC_BACKEND_PORT: "5000"
+          VITE_API_URL: http://127.0.0.1:5000/api
+          VITE_UPLOAD_BASE_URL: http://127.0.0.1:5000
+          VITE_BACKEND_PORT: "5000"
         run: npm run build
 
       - name: Copy Electron splash assets

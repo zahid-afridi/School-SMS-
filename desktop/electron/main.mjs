@@ -27,7 +27,8 @@ const AdmZip = require("adm-zip");
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DESKTOP_DIR = resolve(__dirname, "..");
 
-const FRONTEND_URL = "http://127.0.0.1:3000";
+const FRONTEND_URL =
+  process.env.SCHOOL_SMS_FRONTEND_URL || "http://127.0.0.1:5000";
 const BACKEND_HEALTH = "http://127.0.0.1:5000/health";
 
 /** @type {import('node:child_process').ChildProcess | null} */
@@ -853,7 +854,9 @@ async function startServicesInner() {
 
     // Up to 180s (360 * 500ms) for low-spec dual-core school PCs running initial SQLite schema push
     await waitHttpOk(BACKEND_HEALTH, 360, logPath);
-    await waitHttpOk(FRONTEND_URL, 360, logPath);
+    if (FRONTEND_URL !== "http://127.0.0.1:5000") {
+      await waitHttpOk(FRONTEND_URL, 360, logPath);
+    }
 
     writeStartupStatus("ready", "Opening SchoolSMS…");
   } finally {

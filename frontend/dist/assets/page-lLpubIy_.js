@@ -1,0 +1,1 @@
+import{Yt as e,dn as t,ln as n,qt as r}from"./index-BadtyfdR.js";var i=t(n());function a(){let t=r(),n=e(),a=t.studentId;return(0,i.useEffect)(()=>{a&&n.replace(`/dashboard/fees/ledger?studentId=${a}`)},[n,a]),null}export{a as default};

@@ -260,32 +260,29 @@ function sha256File(path) {
 function requireBuiltArtifacts() {
   const checks = [
     join(REPO_ROOT, "backend", "dist", "index.js"),
-    join(REPO_ROOT, "frontend", ".next", "standalone"),
+    join(REPO_ROOT, "frontend", "dist", "index.html"),
   ];
   for (const p of checks) {
     if (!existsSync(p)) {
       throw new Error(
         `Missing production build: ${p}\n` +
-          `Run build.bat (backend build + frontend standalone) first.`
+          `Run build.bat (backend build + frontend Vite build) first.`
       );
     }
   }
 }
 
-function findStandaloneRoot() {
-  const base = join(REPO_ROOT, "frontend", ".next", "standalone");
-  if (existsSync(join(base, "server.js"))) return base;
-  // Monorepo-style nest: standalone/frontend/server.js
-  const nested = join(base, "frontend");
-  if (existsSync(join(nested, "server.js"))) return nested;
-  // Walk one level for server.js
-  for (const name of readdirSync(base)) {
-    const cand = join(base, name);
-    if (existsSync(join(cand, "server.js"))) return cand;
+function stageFrontend(appStage) {
+  const dest = join(appStage, "frontend");
+  ensureEmptyDir(dest);
+  const distDir = join(REPO_ROOT, "frontend", "dist");
+
+  if (!existsSync(join(distDir, "index.html"))) {
+    throw new Error(`Frontend Vite build missing index.html under ${distDir}`);
   }
-  throw new Error(
-    `Next standalone server.js not found under ${base}. Ensure next.config has output: "standalone".`
-  );
+
+  log(`Staging frontend Vite static build from ${distDir}...`);
+  cpSync(distDir, dest, { recursive: true });
 }
 
 async function prepareNodeRuntime() {
@@ -451,36 +448,6 @@ function stageBackend(appStage) {
   }
 }
 
-function stageFrontend(appStage) {
-  const dest = join(appStage, "frontend");
-  ensureEmptyDir(dest);
-  const standalone = findStandaloneRoot();
-  const frontendRoot = join(REPO_ROOT, "frontend");
-
-  log(`Staging frontend standalone from ${standalone}...`);
-  cpSync(standalone, dest, { recursive: true });
-
-  // static assets required by Next standalone
-  const staticSrc = join(frontendRoot, ".next", "static");
-  const staticDest = join(dest, ".next", "static");
-  if (existsSync(staticSrc)) {
-    mkdirSync(join(dest, ".next"), { recursive: true });
-    cpSync(staticSrc, staticDest, { recursive: true });
-  }
-
-  const publicSrc = join(frontendRoot, "public");
-  if (existsSync(publicSrc)) {
-    cpSync(publicSrc, join(dest, "public"), { recursive: true });
-  }
-
-  const frontendBin = join(dest, "node_modules", ".bin");
-  if (existsSync(frontendBin)) rmSync(frontendBin, { recursive: true, force: true });
-
-  if (!existsSync(join(dest, "server.js"))) {
-    throw new Error("Frontend stage missing server.js after standalone copy");
-  }
-}
-
 function stageLauncherScripts(appStage) {
   for (const name of ["launch-services.mjs", "stop-services.mjs"]) {
     cpSync(join(DESKTOP_DIR, "scripts", name), join(appStage, name));
@@ -507,7 +474,7 @@ function prepareAppPayload() {
         bundledAt: new Date().toISOString(),
         nodeVersion: NODE_VERSION,
         layout: {
-          app: "app/ (backend dist, frontend standalone)",
+          app: "app/ (backend dist, frontend Vite dist)",
           data: "data/",
           runtime: "runtime/",
         },

@@ -79,7 +79,10 @@ const UPLOAD_DIR = join(DATA_DIR, "uploads");
 const BACKEND_PORT = process.env.SCHOOL_SMS_BACKEND_PORT || "5000";
 const FRONTEND_PORT = process.env.SCHOOL_SMS_FRONTEND_PORT || "3000";
 const BACKEND_URL = "http://127.0.0.1:" + BACKEND_PORT;
-const FRONTEND_URL = "http://127.0.0.1:" + FRONTEND_PORT;
+const SERVE_STATIC_FROM_BACKEND = packaged || MODE === "prod";
+const FRONTEND_URL = SERVE_STATIC_FROM_BACKEND
+  ? BACKEND_URL
+  : "http://127.0.0.1:" + FRONTEND_PORT;
 
 function npmCmd() {
   return process.platform === "win32" ? "npm.cmd" : "npm";
@@ -371,7 +374,9 @@ async function ensurePortFree(port, maxAttempts = 15) {
 }
 
 async function stopAllPorts() {
-  const ports = [BACKEND_PORT, FRONTEND_PORT];
+  const ports = SERVE_STATIC_FROM_BACKEND
+    ? [BACKEND_PORT]
+    : [BACKEND_PORT, FRONTEND_PORT];
   for (const port of ports) {
     await ensurePortFree(port);
   }
@@ -627,45 +632,15 @@ function startBackend(commonEnv, children, pids) {
 }
 
 function startFrontend(commonEnv, children, pids) {
-  writeStatus("frontend", "Starting local frontend…");
-  const standaloneServer = join(FRONTEND_DIR, "server.js");
-  const hasNextBuild = existsSync(join(FRONTEND_DIR, ".next"));
-
-  const frontendEnv = {
-    ...commonEnv,
-    PORT: FRONTEND_PORT,
-    HOSTNAME: "127.0.0.1",
-  };
-
-  let frontendChild;
-  if (existsSync(standaloneServer) && (packaged || MODE === "prod")) {
-    frontendChild = spawnLogged(
-      "frontend",
-      process.execPath,
-      [standaloneServer],
-      FRONTEND_DIR,
-      frontendEnv,
-      { shell: false }
-    );
-  } else if (MODE === "prod" && hasNextBuild) {
-    frontendChild = spawnLogged(
-      "frontend",
-      npmCmd(),
-      ["run", "start", "--", "-p", FRONTEND_PORT, "-H", "127.0.0.1"],
-      FRONTEND_DIR,
-      frontendEnv,
-      { shell: true }
-    );
-  } else {
-    frontendChild = spawnLogged(
-      "frontend",
-      npmCmd(),
-      ["run", "dev", "--", "-p", FRONTEND_PORT, "-H", "127.0.0.1"],
-      FRONTEND_DIR,
-      frontendEnv,
-      { shell: true }
-    );
-  }
+  writeStatus("frontend", "Starting local Vite dev server…");
+  const frontendChild = spawnLogged(
+    "frontend",
+    npmCmd(),
+    ["run", "dev", "--", "--port", FRONTEND_PORT, "--host", "127.0.0.1"],
+    FRONTEND_DIR,
+    commonEnv,
+    { shell: true }
+  );
   children.push(frontendChild);
   if (frontendChild.pid) pids.pids.push({ name: "frontend", pid: frontendChild.pid });
   return frontendChild;
@@ -818,14 +793,26 @@ async function main() {
     // ── 1. Database ────────────────────────────────────────────────────────────
     await ensureSqliteSchema(commonEnv);
 
-    // ── 2. Backend & Frontend in parallel (cuts boot time in half) ───────────
-    const backendChild = startBackend(commonEnv, children, pids);
-    const frontendChild = startFrontend(commonEnv, children, pids);
+    // ── 2. Backend (serves static Vite dist/ in prod/packaged mode) ──────────
+    const backendEnv = SERVE_STATIC_FROM_BACKEND
+      ? {
+          ...commonEnv,
+          SCHOOL_SMS_FRONTEND_DIR: packaged
+            ? FRONTEND_DIR
+            : join(FRONTEND_DIR, "dist"),
+        }
+      : commonEnv;
 
-    await Promise.all([
-      waitForUrl(BACKEND_URL + "/health", "backend", 240, 500, backendChild),
-      waitForUrl(FRONTEND_URL, "frontend", 240, 500, frontendChild),
-    ]);
+    const backendChild = startBackend(backendEnv, children, pids);
+    if (SERVE_STATIC_FROM_BACKEND) {
+      await waitForUrl(BACKEND_URL + "/health", "backend", 240, 500, backendChild);
+    } else {
+      const frontendChild = startFrontend(commonEnv, children, pids);
+      await Promise.all([
+        waitForUrl(BACKEND_URL + "/health", "backend", 240, 500, backendChild),
+        waitForUrl(FRONTEND_URL, "frontend", 240, 500, frontendChild),
+      ]);
+    }
 
     const dbOk = await backendMatchesDataDir();
     if (!dbOk) {

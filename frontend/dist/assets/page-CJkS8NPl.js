@@ -1,0 +1,1 @@
+import{t as e}from"./EmployeesList-BfI4jirO.js";import{$t as t}from"./index-BadtyfdR.js";var n=t();function r(){return(0,n.jsx)(e,{title:`All Employees`,subtitle:`Teachers, accountants, and other staff — school principal is managed at signup`,showDesignationFilter:!0,hidePrincipal:!0})}export{r as default};

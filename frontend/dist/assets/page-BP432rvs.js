@@ -1,0 +1,1 @@
+import{t as e}from"./EmployeeForm-CNat58h2.js";import{$t as t}from"./index-BadtyfdR.js";var n=t();function r(){return(0,n.jsx)(e,{})}export{r as default};

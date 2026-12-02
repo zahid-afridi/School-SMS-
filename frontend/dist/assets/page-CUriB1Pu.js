@@ -1,0 +1,1 @@
+import{t as e}from"./EmployeesList-BfI4jirO.js";import{$t as t}from"./index-BadtyfdR.js";var n=t();function r(){return(0,n.jsx)(e,{title:`All Teachers`,subtitle:`Classroom teachers assigned to classes and sections`,lockedDesignation:`TEACHER`,showDesignationFilter:!1,hidePrincipal:!1})}export{r as default};

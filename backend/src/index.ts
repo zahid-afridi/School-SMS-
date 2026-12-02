@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import express, { Request, Response, Application } from "express";
 import cors from "cors";
@@ -47,6 +48,19 @@ app.get(
 );
 
 app.use("/api", router);
+
+const frontendDir = [
+  process.env.SCHOOL_SMS_FRONTEND_DIR?.trim(),
+  path.resolve(process.cwd(), "../frontend/dist"),
+  path.resolve(process.cwd(), "../frontend"),
+].find((dir) => Boolean(dir && existsSync(path.join(dir, "index.html"))));
+
+if (frontendDir) {
+  app.use(express.static(frontendDir, { index: false }));
+  app.get(/^(?!\/(?:api|uploads|health)(?:\/|$)).*/, (_req: Request, res: Response) => {
+    res.sendFile(path.join(frontendDir, "index.html"));
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);

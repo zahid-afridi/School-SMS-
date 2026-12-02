@@ -7,9 +7,9 @@ const frontendDir = join(dirname(fileURLToPath(import.meta.url)), "../../fronten
 
 const env = {
   ...process.env,
-  NEXT_PUBLIC_API_URL: "http://127.0.0.1:5000/api",
-  NEXT_PUBLIC_UPLOAD_BASE_URL: "http://127.0.0.1:5000",
-  NEXT_PUBLIC_BACKEND_PORT: "5000",
+  VITE_API_URL: "http://127.0.0.1:5000/api",
+  VITE_UPLOAD_BASE_URL: "http://127.0.0.1:5000",
+  VITE_BACKEND_PORT: "5000",
 };
 
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";

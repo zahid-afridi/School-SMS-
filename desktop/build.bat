@@ -30,10 +30,10 @@ echo [3/7] backend production build ^(tsc -^> dist/^)...
 call npm --prefix ..\backend run build
 if errorlevel 1 exit /b 1
 
-echo [4/7] frontend production build ^(Next standalone^)...
-set NEXT_PUBLIC_API_URL=http://127.0.0.1:5000/api
-set NEXT_PUBLIC_UPLOAD_BASE_URL=http://127.0.0.1:5000
-set NEXT_PUBLIC_BACKEND_PORT=5000
+echo [4/7] frontend production build ^(Vite static dist^)...
+set VITE_API_URL=http://127.0.0.1:5000/api
+set VITE_UPLOAD_BASE_URL=http://127.0.0.1:5000
+set VITE_BACKEND_PORT=5000
 call npm --prefix ..\frontend run build
 if errorlevel 1 exit /b 1
 
@@ -61,7 +61,7 @@ echo    release\
 echo.
 echo  After install, school PC gets:
 echo    app\backend   ^(compiled JS^)
-echo    app\frontend  ^(Next standalone^)
+echo    app\frontend  ^(Vite static^)
 echo    data\         ^(school.db — backup this^)
 echo    runtime\      ^(portable Node^)
 echo  No Git source tree is shipped.

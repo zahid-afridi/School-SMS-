@@ -6,7 +6,8 @@
  * being viewed from and only swap the port.
  */
 
-const BACKEND_PORT = process.env.NEXT_PUBLIC_BACKEND_PORT ?? "5000";
+const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
+const BACKEND_PORT = viteEnv.VITE_BACKEND_PORT ?? "5000";
 
 function trimSlash(value: string) {
   return value.replace(/\/+$/, "");
@@ -14,12 +15,15 @@ function trimSlash(value: string) {
 
 /** Origin serving uploads, e.g. http://10.210.61.30:5000 */
 export function getUploadBaseUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_UPLOAD_BASE_URL?.trim();
+  const explicit = viteEnv.VITE_UPLOAD_BASE_URL?.trim();
   if (explicit) return trimSlash(explicit);
 
   if (typeof window !== "undefined") {
-    const { protocol, hostname } = window.location;
-    // Desktop / local shells should always hit the local API, never a custom scheme host.
+    const { protocol, hostname, port } = window.location;
+    // When served directly by Express on BACKEND_PORT, use same origin
+    if (port === BACKEND_PORT) {
+      return `${protocol}//${hostname}:${BACKEND_PORT}`;
+    }
     const localHost =
       !hostname ||
       hostname === "localhost" ||
@@ -38,7 +42,7 @@ export function getUploadBaseUrl(): string {
 
 /** REST API root, e.g. http://10.210.61.30:5000/api */
 export function getApiBaseUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_API_URL?.trim();
+  const explicit = viteEnv.VITE_API_URL?.trim();
   if (explicit) return trimSlash(explicit);
   return `${getUploadBaseUrl()}/api`;
 }
