@@ -58,6 +58,7 @@ const frontendDir = [
 if (frontendDir) {
   app.use(express.static(frontendDir, { index: false }));
   app.get(/^(?!\/(?:api|uploads|health)(?:\/|$)).*/, (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
     res.sendFile(path.join(frontendDir, "index.html"));
   });
 }
