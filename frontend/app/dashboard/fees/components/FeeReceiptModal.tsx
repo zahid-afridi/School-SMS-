@@ -53,8 +53,8 @@ function SchoolHeader({
       </h1>
       {(schoolAddress || schoolPhone) && (
         <p
-          className={`mx-auto mt-1 max-w-[95%] leading-snug text-black/70 ${
-            compact ? "text-[8.5px]" : "text-[10px]"
+          className={`mx-auto mt-1 max-w-[95%] font-medium leading-snug text-black ${
+            compact ? "text-[8.5px]" : "text-[10.5px]"
           }`}
         >
           {[schoolAddress, schoolPhone ? `Tel: ${schoolPhone}` : null]
@@ -150,7 +150,7 @@ function CopyReceipt({
                 >
                   <td className="px-1.5 py-1.5 align-top">
                     <span className="font-semibold">{row.monthLabel}</span>
-                    <span className="mt-0.5 block text-[8px] text-black/55">
+                    <span className="mt-0.5 block text-[8px] font-medium text-black">
                       {row.invoiceNo}
                     </span>
                   </td>
@@ -210,7 +210,7 @@ function Info({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-[8px] uppercase tracking-wide text-black/55">{label}</p>
+      <p className="text-[8px] font-semibold uppercase tracking-wide text-black">{label}</p>
       <p className={`truncate ${strong ? "font-bold" : "font-medium"}`}>{value}</p>
     </div>
   );
@@ -244,7 +244,7 @@ function ThermalReceipt({
         <p className="text-[12px] font-bold tracking-[0.2em]">FEE RECEIPT</p>
       </div>
 
-      <div className="space-y-1 border-b border-dashed border-black pb-2 text-[10px]">
+      <div className="space-y-1 border-b border-dashed border-black pb-2 text-[11px] leading-snug">
         <Line label="Receipt" value={receipt.receiptNo} strong />
         <Line
           label="Date"
@@ -262,7 +262,7 @@ function ThermalReceipt({
         <Line label="Paid by" value={receipt.method.replaceAll("_", " ")} />
       </div>
 
-      <div className="border-b border-dashed border-black py-2 text-[10px]">
+      <div className="border-b border-dashed border-black py-2 text-[11px] leading-snug">
         <div className="mb-1 flex justify-between font-bold">
           <span>Month</span>
           <span>Amount</span>
@@ -284,7 +284,7 @@ function ThermalReceipt({
         )}
       </div>
 
-      <div className="space-y-1 border-b border-dashed border-black py-2 text-[10px]">
+      <div className="space-y-1 border-b border-dashed border-black py-2 text-[11px] leading-snug">
         <div className="flex justify-between text-[13px] font-bold">
           <span>TOTAL PAID</span>
           <span>{money(receipt.amount)}</span>
@@ -298,9 +298,9 @@ function ThermalReceipt({
         )}
       </div>
 
-      <div className="pt-4 text-center text-[9px]">
+      <div className="pt-4 text-center text-[10px] font-medium text-black">
         <p>Thank you.</p>
-        <div className="mx-auto mt-5 w-28 border-t border-black pt-1">
+        <div className="mx-auto mt-5 w-28 border-t border-black pt-1 font-semibold">
           Authorized
         </div>
       </div>
@@ -319,8 +319,8 @@ function Line({
 }) {
   return (
     <div className="flex justify-between gap-3">
-      <span className="shrink-0 text-black/60">{label}</span>
-      <span className={`text-right ${strong ? "font-bold" : "font-medium"}`}>
+      <span className="shrink-0 font-semibold text-black">{label}</span>
+      <span className={`text-right text-black ${strong ? "font-bold" : "font-semibold"}`}>
         {value}
       </span>
     </div>
@@ -349,14 +349,18 @@ export default function FeeReceiptModal({
     <div className="fee-receipt-print-root fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4">
       <style>{`
         @media print {
+          @page { margin: 6mm; }
           body * { visibility: hidden !important; }
           .fee-receipt-print-root,
           .fee-receipt-print-root * { visibility: visible !important; }
           .fee-receipt-print-root {
-            position: static !important;
-            inset: auto !important;
+            position: fixed !important;
+            inset: 0 !important;
+            display: block !important;
             background: white !important;
             padding: 0 !important;
+            margin: 0 !important;
+            overflow: visible !important;
             backdrop-filter: none !important;
           }
           .fee-receipt-print-sheet {
@@ -373,6 +377,10 @@ export default function FeeReceiptModal({
             background: white !important;
             padding: 0 !important;
             overflow: visible !important;
+          }
+          .fee-receipt-print-body article {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
         }
       `}</style>
