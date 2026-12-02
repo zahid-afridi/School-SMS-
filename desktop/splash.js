@@ -40,7 +40,7 @@ async function boot(retryAttempt = 0) {
   try {
     try {
       const dataDir = await invoke("get_data_dir");
-      if (dataDir) setStatus("Data folder ready");
+      if (dataDir) setStatus("Workspace ready");
     } catch {
       // optional
     }
@@ -54,10 +54,10 @@ async function boot(retryAttempt = 0) {
       }
     }, 350);
 
-    setStatus("Starting local services…");
+    setStatus("Loading School SMS…");
     await invoke("start_services");
     if (statusTimer) clearInterval(statusTimer);
-    setStatus("Opening SchoolSMS…");
+    setStatus("Ready");
     await invoke("open_app");
   } catch (err) {
     if (statusTimer) clearInterval(statusTimer);

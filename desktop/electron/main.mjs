@@ -794,7 +794,7 @@ function cleanup() {
 }
 
 async function startServicesInner() {
-  writeStartupStatus("prepare", "Preparing local data…");
+  writeStartupStatus("prepare", "Preparing workspace…");
   // ensureDataLayout already calls ensureBundledRuntime once.
   const data = await ensureDataLayout();
 
@@ -830,7 +830,7 @@ async function startServicesInner() {
   const logFd = openSync(logPath, "a");
 
   const mode = isPackaged() ? "prod" : "dev";
-  writeStartupStatus("launch", "Starting local backend & frontend…");
+  writeStartupStatus("launch", "Starting School SMS…");
 
   const env = {
     ...process.env,
@@ -858,7 +858,7 @@ async function startServicesInner() {
       await waitHttpOk(FRONTEND_URL, 360, logPath);
     }
 
-    writeStartupStatus("ready", "Opening SchoolSMS…");
+    writeStartupStatus("ready", "Opening workspace…");
   } finally {
     try {
       closeSync(logFd);

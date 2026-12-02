@@ -434,7 +434,7 @@ async function ensureSqliteSchema(env) {
     }
   }
 
-  writeStatus("schema", "Preparing local database…");
+  writeStatus("schema", "Preparing school records…");
 
   function runPushOnce() {
     const PRISMA_TIMEOUT_MS = 120_000;
@@ -593,7 +593,7 @@ async function ensureSqliteSchema(env) {
 }
 
 function startBackend(commonEnv, children, pids) {
-  writeStatus("backend", "Starting local backend…");
+  writeStatus("backend", "Loading workspace…");
   const backendDist = join(BACKEND_DIR, "dist", "index.js");
   const tsxCli = join(BACKEND_DIR, "node_modules", "tsx", "dist", "cli.mjs");
 
@@ -671,7 +671,7 @@ function killSpawnedChildren(children) {
 
 async function main() {
   ensureDirs();
-  writeStatus("init", "Preparing SchoolSMS…");
+  writeStatus("init", "Starting School SMS…");
 
   console.log(
     "[desktop] Layout: " +
@@ -719,7 +719,7 @@ async function main() {
     // "Cannot find module" means the installer unpack stopped before node_modules.
     // A missing DLL inside an existing .node file is the Visual C++ runtime.
     if (packaged || MODE === "prod") {
-      writeStatus("preflight", "Checking local database engine…");
+      writeStatus("preflight", "Verifying school records…");
       const sqlitePkg = join(BACKEND_DIR, "node_modules", "better-sqlite3", "package.json");
       const bcryptPkg = join(BACKEND_DIR, "node_modules", "bcrypt", "package.json");
       if (!existsSync(sqlitePkg) || !existsSync(bcryptPkg)) {
@@ -826,7 +826,7 @@ async function main() {
     console.log("[desktop] DB      -> " + DB_FILE);
     console.log("[desktop] Uploads -> " + UPLOAD_DIR);
 
-    writeStatus("ready", "Local app ready", {
+    writeStatus("ready", "Ready", {
       backendUrl: BACKEND_URL,
       frontendUrl: FRONTEND_URL,
       coreReady: true,
