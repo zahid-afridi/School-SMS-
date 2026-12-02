@@ -67,13 +67,16 @@ export default function CreateExamPage() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-6xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-5">
         <ExamBreadcrumb current="Create New Exam" />
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          Create Exam
+        </h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <form
             onSubmit={handleSave}
-            className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"
+            className="rounded-2xl border border-slate-200 bg-white p-6"
           >
             <ExamStepTitle step={1} title="Add New Exam" />
             <div className="space-y-4">
@@ -113,15 +116,15 @@ export default function CreateExamPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full h-12 rounded-xl bg-black text-white font-semibold hover:bg-slate-800 disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
               >
-                <FaSave />
+                <FaSave size={14} />
                 {saving ? "Saving..." : "Save Exam"}
               </button>
             </div>
           </form>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
             <ExamStepTitle step={2} title="Existing Exams" />
             {isLoading ? (
               <PageLoader compact label="Loading" />
@@ -146,7 +149,7 @@ export default function CreateExamPage() {
                           ? ` → ${formatExamDate(exam.endDate)}`
                           : ""}
                       </p>
-                      <p className="text-xs text-violet-700 mt-1 font-medium">
+                      <p className="mt-1 text-xs font-medium text-sky-700">
                         {exam.status} · {exam._count?.subjects ?? 0} subjects
                       </p>
                     </div>

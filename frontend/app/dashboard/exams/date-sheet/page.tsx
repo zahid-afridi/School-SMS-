@@ -103,16 +103,13 @@ export default function DateSheetPage() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-6xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-5">
         <ExamBreadcrumb current="Date Sheet" />
-        <div className="mb-6 print:hidden">
-          <h1 className="text-3xl font-bold text-slate-900">Date Sheet</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Create a professional examination schedule and choose your design
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 print:hidden">
+          Date Sheet
+        </h1>
 
-        <div className="mb-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:hidden">
+        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 print:hidden">
           <ExamTemplatePicker
             value={template}
             onChange={setTemplate}
@@ -168,7 +165,7 @@ export default function DateSheetPage() {
                 type="button"
                 onClick={handleLoad}
                 disabled={isFetching}
-                className="h-11 w-full rounded-xl bg-black px-5 font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                className="h-11 w-full cursor-pointer rounded-xl bg-sky-600 px-5 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
               >
                 {isFetching ? (
                   <ButtonLoader label="Loading date sheet" />

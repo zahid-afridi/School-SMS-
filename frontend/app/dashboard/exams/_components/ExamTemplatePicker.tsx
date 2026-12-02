@@ -89,15 +89,11 @@ export default function ExamTemplatePicker({
                 <span
                   className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                     selected
-                      ? "border-black bg-black text-white"
+                      ? "border-sky-600 bg-sky-600 text-white"
                       : "border-slate-300"
                   }`}
                 >
-                  {selected ? (
-                    <span className="material-symbols-outlined text-[11px]">
-                      check
-                    </span>
-                  ) : null}
+                  {selected ? "✓" : null}
                 </span>
               </span>
               <span className="mt-0.5 block text-[11px] text-slate-500">

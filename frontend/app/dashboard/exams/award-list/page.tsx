@@ -88,16 +88,13 @@ export default function AwardListPage() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-5xl mx-auto">
+      <div className="mx-auto max-w-5xl space-y-5">
         <ExamBreadcrumb current="Blank Award List" />
-        <h1 className="mb-2 break-words text-xl font-bold text-slate-900 sm:text-2xl md:text-3xl print:hidden">
-          Blank Award List
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 print:hidden">
+          Award List
         </h1>
-        <p className="mb-6 text-slate-500 print:hidden">
-          Print a blank (or filled) mark list for teachers to record awards.
-        </p>
 
-        <div className="mb-6 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 md:grid-cols-2 print:hidden">
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-2 print:hidden">
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1">
               EXAM
@@ -186,7 +183,7 @@ export default function AwardListPage() {
               type="button"
               onClick={handleLoad}
               disabled={isFetching}
-              className="h-11 w-full rounded-xl bg-black px-5 font-semibold text-white sm:w-auto"
+              className="h-11 w-full cursor-pointer rounded-xl bg-sky-600 px-5 text-sm font-medium text-white transition-colors hover:bg-sky-700 sm:w-auto"
             >
               {isFetching ? (
                 <ButtonLoader label="Generating" />
@@ -198,7 +195,7 @@ export default function AwardListPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="h-11 w-full rounded-xl border px-4 print:hidden sm:w-auto"
+                className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 print:hidden sm:w-auto"
               >
                 Print
               </button>

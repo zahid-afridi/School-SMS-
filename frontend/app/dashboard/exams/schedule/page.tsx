@@ -123,18 +123,16 @@ function ScheduleInner() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-6xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-5">
         <ExamBreadcrumb current="Exam Schedule" />
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">Exam Schedule</h1>
-        <p className="text-slate-500 mb-6">
-          Attach subjects to an exam with date, time, and max marks. Required
-          before entering marks.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          Exam Schedule
+        </h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
           <form
             onSubmit={handleAdd}
-            className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4"
+            className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2"
           >
             <ExamStepTitle step={1} title="Add Paper" />
             <div>
@@ -298,13 +296,13 @@ function ScheduleInner() {
             <button
               type="submit"
               disabled={adding}
-              className="w-full h-11 rounded-xl bg-black text-white font-semibold hover:bg-slate-800 disabled:opacity-60"
+              className="h-11 w-full cursor-pointer rounded-xl bg-sky-600 font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
             >
               {adding ? "Adding..." : "Add to Schedule"}
             </button>
           </form>
 
-          <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-3">
             <ExamStepTitle step={2} title="Scheduled Papers" />
             {!examId ? (
               <p className="text-slate-400 text-sm">Select an exam to view schedule.</p>

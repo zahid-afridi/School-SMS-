@@ -1,23 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { FaFileAlt } from "react-icons/fa";
-
-export function ExamBreadcrumb({ current }: { current: string }) {
-  return (
-    <div className="mb-4 flex min-w-0 items-start gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 shadow-sm sm:mb-6 sm:items-center sm:px-4 print:hidden">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-        <FaFileAlt />
-      </span>
-      <p className="min-w-0 break-words text-sm">
-        <Link href="/dashboard/exams" className="font-semibold text-violet-700">
-          Exams
-        </Link>
-        <span className="mx-1.5 text-slate-400 sm:mx-2">&gt;</span>
-        <span className="text-slate-600">{current}</span>
-      </p>
-    </div>
-  );
+export function ExamBreadcrumb({ current: _current }: { current: string }) {
+  // Top header already renders route breadcrumbs; keep export as a no-op to avoid duplicate bars.
+  return null;
 }
 
 export function ExamStepTitle({
@@ -28,11 +13,11 @@ export function ExamStepTitle({
   title: string;
 }) {
   return (
-    <div className="mb-4 flex min-w-0 items-center gap-2.5 sm:mb-5 sm:gap-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black text-sm font-bold text-white">
+    <div className="mb-4 flex min-w-0 items-center gap-2.5 sm:gap-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-semibold text-white tabular-nums">
         {step}
       </span>
-      <h2 className="min-w-0 text-base font-semibold text-slate-900 sm:text-lg">
+      <h2 className="min-w-0 text-base font-semibold text-slate-900">
         {title}
       </h2>
     </div>
@@ -40,7 +25,7 @@ export function ExamStepTitle({
 }
 
 export const examInputClass =
-  "w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500";
+  "w-full h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/15 focus:border-sky-500";
 
 export function formatExamDate(value?: string | null) {
   if (!value) return "—";

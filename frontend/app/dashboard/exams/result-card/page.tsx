@@ -187,10 +187,13 @@ export default function ResultCardPage() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-5xl mx-auto">
+      <div className="mx-auto max-w-5xl space-y-5">
         <ExamBreadcrumb current="Result Card" />
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 print:hidden">
+          Result Card
+        </h1>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print:hidden mb-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 print:hidden">
           <div className="mb-7">
             <ResultCardFormatPicker
               value={layout}
@@ -218,7 +221,7 @@ export default function ResultCardPage() {
             </div>
           )}
 
-          <div className="flex gap-2 mb-6">
+          <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
             <button
               type="button"
               onClick={() => {
@@ -226,13 +229,13 @@ export default function ResultCardPage() {
                 setSheet(null);
                 setClassCards([]);
               }}
-              className={`flex-1 flex items-center justify-center gap-2 h-12 rounded-xl border font-medium ${
+              className={`flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors ${
                 mode === "student"
-                  ? "border-slate-900 bg-white text-slate-900"
-                  : "border-slate-200 text-slate-500"
+                  ? "bg-white text-slate-900 shadow-2xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <FaUser /> Student Wise
+              <FaUser size={12} /> Student Wise
             </button>
             <button
               type="button"
@@ -240,13 +243,13 @@ export default function ResultCardPage() {
                 setMode("class");
                 setCard(null);
               }}
-              className={`flex-1 flex items-center justify-center gap-2 h-12 rounded-xl border font-medium ${
+              className={`flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors ${
                 mode === "class"
-                  ? "border-slate-900 bg-white text-slate-900"
-                  : "border-slate-200 text-slate-500"
+                  ? "bg-white text-slate-900 shadow-2xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <FaUsers /> Class Wise
+              <FaUsers size={13} /> Class Wise
             </button>
           </div>
 
@@ -345,7 +348,7 @@ export default function ResultCardPage() {
             type="button"
             onClick={handleGenerate}
             disabled={busy}
-            className="w-full h-12 rounded-xl bg-black text-white font-semibold hover:bg-slate-800 disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-600 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
           >
             <FaFileAlt />
             {busy ? "Generating..." : "Generate Result Card"}

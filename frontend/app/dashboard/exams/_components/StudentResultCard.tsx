@@ -174,7 +174,7 @@ export default function StudentResultCard({
           <button
             type="button"
             onClick={onPrint ?? (() => window.print())}
-            className="px-4 h-10 rounded-lg bg-black text-white text-sm font-semibold hover:bg-slate-800"
+            className="h-10 cursor-pointer rounded-xl bg-sky-600 px-4 text-sm font-medium text-white transition-colors hover:bg-sky-700"
           >
             Print Result Card
           </button>

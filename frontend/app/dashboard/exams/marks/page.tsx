@@ -135,13 +135,13 @@ function MarksInner() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-6xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-5">
         <ExamBreadcrumb current="Add / Update Marks" />
-        <h1 className="text-3xl font-bold text-slate-900 mb-6">
-          Add / Update Marks
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          Enter Marks
         </h1>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1">
@@ -222,7 +222,7 @@ function MarksInner() {
           <button
             type="button"
             onClick={handleLoad}
-            className="mt-4 px-5 h-11 rounded-xl bg-black text-white font-semibold hover:bg-slate-800"
+            className="mt-4 h-10 cursor-pointer rounded-xl bg-sky-600 px-5 text-sm font-medium text-white transition-colors hover:bg-sky-700"
           >
             Load Students
           </button>
@@ -231,7 +231,7 @@ function MarksInner() {
         {isFetching ? (
           <PageLoader compact label="Loading sheet" />
         ) : sheet ? (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <p className="font-semibold text-slate-900">
@@ -247,9 +247,9 @@ function MarksInner() {
                 type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-4 h-11 rounded-xl bg-black text-white font-semibold hover:bg-slate-800 disabled:opacity-60"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-sky-600 px-4 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
               >
-                <FaSave />
+                <FaSave size={13} />
                 {saving ? "Saving..." : "Save Marks"}
               </button>
             </div>

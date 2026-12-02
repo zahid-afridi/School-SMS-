@@ -73,13 +73,13 @@ export default function ResultSheetPage() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-7xl mx-auto">
+      <div className="mx-auto max-w-7xl space-y-5">
         <ExamBreadcrumb current="Result Sheet" />
-        <h1 className="mb-6 break-words text-xl font-bold text-slate-900 sm:text-2xl md:text-3xl print:hidden">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 print:hidden">
           Result Sheet
         </h1>
 
-        <div className="mb-6 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 md:grid-cols-4 print:hidden">
+        <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-5 md:grid-cols-4 print:hidden">
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1">
               EXAM
@@ -139,7 +139,7 @@ export default function ResultSheetPage() {
               type="button"
               onClick={handleLoad}
               disabled={isFetching}
-              className="h-11 w-full px-5 rounded-xl bg-black text-white font-semibold hover:bg-slate-800"
+              className="h-11 w-full cursor-pointer rounded-xl bg-sky-600 px-5 text-sm font-medium text-white transition-colors hover:bg-sky-700"
             >
               {isFetching ? <ButtonLoader label="Loading sheet" /> : "Load Sheet"}
             </button>
