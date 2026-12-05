@@ -173,10 +173,10 @@ export default function DefaultersPage() {
                 type="button"
                 onClick={() => void handleSendAllWhatsApp()}
                 disabled={bulkSending || defaulters.length === 0}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                 title="Send SMS fee reminder to all listed overdue students"
               >
-                <FaSms size={13} />
+                <FaSms size={13} className="text-slate-500" />
                 <span>{bulkSending ? "Sending Reminders…" : `Remind All (${defaulters.length})`}</span>
               </button>
 
@@ -283,10 +283,10 @@ export default function DefaultersPage() {
                           )
                         }
                         disabled={sendingSingleId === d.student.id || bulkSending}
-                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer transition"
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition"
                         title="Send SMS reminder"
                       >
-                        <FaSms size={13} className="text-emerald-600" />
+                        <FaSms size={13} className="text-slate-500" />
                         <span>{sendingSingleId === d.student.id ? "Sending…" : "Remind"}</span>
                       </button>
 
@@ -308,7 +308,7 @@ export default function DefaultersPage() {
 
                       <Link
                         href={`/dashboard/fees/collect?studentId=${d.student.id}`}
-                        className="inline-flex items-center h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center h-8 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium cursor-pointer"
                       >
                         Collect
                       </Link>

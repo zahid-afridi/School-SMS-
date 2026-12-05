@@ -806,22 +806,6 @@ export const generateFeeInvoices = async (req: Request, res: Response) => {
         : new Date(billingYear, billingMonth - 1, 10);
 
     for (const s of students) {
-      // Respect student admission date: do not bill periods before the student joined the school
-      if (s.admissionDate) {
-        const adm = new Date(s.admissionDate);
-        if (!Number.isNaN(adm.getTime())) {
-          const admYear = adm.getFullYear();
-          const admMonth = adm.getMonth() + 1;
-          if (
-            billingYear < admYear ||
-            (billingYear === admYear && billingMonth < admMonth)
-          ) {
-            skippedExisting += 1;
-            continue;
-          }
-        }
-      }
-
       const existing = await getPrisma().feeInvoice.findFirst({
         where: {
           schoolId,

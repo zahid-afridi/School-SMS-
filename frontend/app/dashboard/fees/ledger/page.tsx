@@ -497,24 +497,6 @@ function MiniStat({
   tone?: "sky" | "emerald" | "rose" | "amber" | "peach" | "slate";
   icon?: React.ReactNode;
 }) {
-  const toneStyles = {
-    sky: "bg-sky-50 border-sky-100 text-slate-900 icon-bg:bg-sky-100 icon-text:text-sky-600",
-    emerald: "bg-emerald-50 border-emerald-100 text-slate-900 icon-bg:bg-emerald-100 icon-text:text-emerald-600",
-    rose: "bg-rose-50 border-rose-100 text-rose-950 icon-bg:bg-rose-100 icon-text:text-rose-600",
-    amber: "bg-amber-50 border-amber-100 text-slate-900 icon-bg:bg-amber-100 icon-text:text-amber-600",
-    peach: "bg-orange-50 border-orange-100 text-slate-900 icon-bg:bg-orange-100 icon-text:text-orange-500",
-    slate: "bg-slate-50 border-slate-200/80 text-slate-900 icon-bg:bg-slate-100 icon-text:text-slate-500",
-  }[tone];
-
-  const iconClasses = {
-    sky: "bg-sky-100 text-sky-600",
-    emerald: "bg-emerald-100 text-emerald-600",
-    rose: "bg-rose-100 text-rose-600",
-    amber: "bg-amber-100 text-amber-600",
-    peach: "bg-orange-100 text-orange-500",
-    slate: "bg-slate-100 text-slate-500",
-  }[tone];
-
   const valClasses = {
     sky: "text-slate-900",
     emerald: "text-emerald-700",
@@ -525,20 +507,20 @@ function MiniStat({
   }[tone];
 
   return (
-    <div className={`p-3.5 rounded-xl border flex items-center gap-3 transition ${toneStyles}`}>
-      {icon && (
-        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconClasses}`}>
-          {icon}
-        </div>
-      )}
+    <div className="p-4 rounded-2xl border border-slate-200 bg-white flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <span className="block text-[10.5px] font-medium text-slate-500 uppercase tracking-wider truncate">
+        <span className="block text-xs font-medium text-slate-500 truncate">
           {label}
         </span>
-        <span className={`text-sm sm:text-base font-bold mt-0.5 block truncate ${valClasses}`}>
+        <span className={`mt-1 block text-lg font-bold tabular-nums ${valClasses}`}>
           {value}
         </span>
       </div>
+      {icon && (
+        <div className="w-9 h-9 rounded-xl border border-slate-100 bg-slate-50 text-slate-500 flex items-center justify-center shrink-0">
+          {icon}
+        </div>
+      )}
     </div>
   );
 }

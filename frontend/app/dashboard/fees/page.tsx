@@ -12,7 +12,7 @@ import FeeReceiptModal from "./components/FeeReceiptModal";
 import FeeNavHeader from "./components/FeeNavHeader";
 
 function money(n?: number) {
-  return `Rs ${(n ?? 0).toLocaleString()}`;
+  return `PKR ${(n ?? 0).toLocaleString()}`;
 }
 
 export default function FeesOverviewPage() {
@@ -89,10 +89,7 @@ export default function FeesOverviewPage() {
   return (
     <div className="w-full min-w-0 pb-10">
       <div className="mx-auto max-w-5xl space-y-6">
-        <FeeNavHeader
-          title="Fees"
-          subtitle="Money received, and what is due through this month. Later months stay on the bills but are not counted as overdue."
-        />
+        <FeeNavHeader title="Fees" />
 
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map((stat) => (
@@ -100,11 +97,11 @@ export default function FeesOverviewPage() {
               key={stat.label}
               className="rounded-2xl border border-slate-200 bg-white px-4 py-4"
             >
-              <p className="text-sm text-slate-500">{stat.label}</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+              <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+              <p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
                 {stat.value}
               </p>
-              <p className="mt-1 text-xs text-slate-400">{stat.hint}</p>
+              <p className="mt-1 text-xs text-slate-400 tabular-nums">{stat.hint}</p>
             </div>
           ))}
         </section>
@@ -112,40 +109,40 @@ export default function FeesOverviewPage() {
         <section className="rounded-2xl border border-slate-200 bg-white px-5 py-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
             <div>
-              <p className="text-sm text-slate-500">{data.thisMonth.label}</p>
-              <p className="text-lg font-semibold text-slate-900">
+              <p className="text-xs font-medium text-slate-500">{data.thisMonth.label}</p>
+              <p className="text-lg font-semibold text-slate-900 tabular-nums">
                 {recoveryRate}% of this month&apos;s fees collected
               </p>
             </div>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm font-medium text-slate-600 tabular-nums">
               {money(collectedThisMonth)} of {money(billedThisMonth)}
             </p>
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-slate-800"
+              className="h-full rounded-full bg-sky-600"
               style={{ width: `${Math.max(recoveryRate > 0 ? 2 : 0, recoveryRate)}%` }}
             />
           </div>
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-slate-500 tabular-nums">
             Still to collect this month: {money(data.thisMonth.outstanding)}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href="/dashboard/fees/collect"
-              className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white hover:bg-slate-800"
+              className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-sky-600 px-4 text-sm font-medium text-white transition-colors hover:bg-sky-700"
             >
               Collect a fee
             </Link>
             <Link
               href="/dashboard/fees/dues"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               See unpaid bills
             </Link>
             <Link
               href="/dashboard/fees/defaulters"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
             >
               See overdue students
             </Link>
@@ -154,41 +151,38 @@ export default function FeesOverviewPage() {
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
-                Recent payments
-              </h2>
-              <p className="text-sm text-slate-500">Latest receipts issued.</p>
-            </div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Recent payments
+            </h2>
             <input
               type="search"
               placeholder="Search name or receipt"
               value={paymentSearch}
               onChange={(e) => setPaymentSearch(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-400 sm:w-56"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 sm:w-60"
             />
           </div>
 
           {filteredPayments.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-slate-400">
-                    <th className="px-5 py-2.5 font-medium">Student</th>
-                    <th className="px-3 py-2.5 font-medium">Class</th>
-                    <th className="px-3 py-2.5 font-medium">Amount</th>
-                    <th className="px-3 py-2.5 font-medium">Date</th>
-                    <th className="px-5 py-2.5 text-right font-medium">Receipt</th>
+                <thead className="bg-slate-50 text-xs font-medium text-slate-500">
+                  <tr>
+                    <th className="px-5 py-2.5">Student</th>
+                    <th className="px-3 py-2.5">Class</th>
+                    <th className="px-3 py-2.5 text-right">Amount</th>
+                    <th className="px-3 py-2.5">Date</th>
+                    <th className="px-5 py-2.5 text-right">Receipt</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {filteredPayments.map((p) => (
-                    <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                    <tr key={p.id} className="hover:bg-slate-50">
                       <td className="px-5 py-3">
                         {p.studentId ? (
                           <Link
                             href={`/dashboard/fees/ledger/${p.studentId}`}
-                            className="font-medium text-slate-900 hover:underline"
+                            className="font-medium text-slate-900 hover:text-sky-600 hover:underline"
                           >
                             {p.studentName || "Student"}
                           </Link>
@@ -197,16 +191,16 @@ export default function FeesOverviewPage() {
                             {p.studentName || "Student"}
                           </span>
                         )}
-                        <span className="mt-0.5 block text-xs text-slate-400">
+                        <span className="mt-0.5 block text-xs text-slate-400 tabular-nums">
                           #{p.receiptNo}
                           {p.registrationNo ? ` · ${p.registrationNo}` : ""}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-slate-600">{p.className || "—"}</td>
-                      <td className="px-3 py-3 font-medium text-slate-900">
+                      <td className="px-3 py-3 text-right font-semibold text-slate-900 tabular-nums">
                         {money(p.amount)}
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-slate-500">
+                      <td className="px-3 py-3 whitespace-nowrap text-slate-500 tabular-nums">
                         {new Date(p.paidAt).toLocaleDateString()}
                       </td>
                       <td className="px-5 py-3 text-right">
@@ -221,7 +215,7 @@ export default function FeesOverviewPage() {
                             }
                           }}
                           disabled={loadingReceipt}
-                          className="text-sm text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline disabled:opacity-50"
+                          className="cursor-pointer text-xs font-medium text-sky-600 hover:text-sky-700 hover:underline disabled:opacity-50"
                         >
                           Print
                         </button>

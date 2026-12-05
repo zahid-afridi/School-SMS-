@@ -477,8 +477,7 @@ function CollectFeesInner() {
       <div className="max-w-5xl mx-auto space-y-5">
         {/* Header */}
         <FeeNavHeader
-          title="Collect fee"
-          subtitle="Find a student, review unpaid dues, and record payment."
+          title="Collect Fees"
           actions={
             <div className="flex items-center gap-2">
               <button
@@ -520,7 +519,7 @@ function CollectFeesInner() {
               <button
                 type="submit"
                 disabled={searchingInvoices || !invoiceSearchQuery.trim()}
-                className="h-10 px-4 rounded-xl bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50 transition shrink-0 cursor-pointer"
+                className="h-10 px-4 rounded-xl bg-sky-600 text-white text-xs font-medium hover:bg-sky-700 disabled:opacity-50 transition shrink-0 cursor-pointer"
               >
                 {searchingInvoices ? "Searching..." : "Lookup"}
               </button>
@@ -804,21 +803,17 @@ function CollectFeesInner() {
                     )}
                   </div>
 
-                  {/* WhatsApp Receipt Delivery Toggle */}
-                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-2.5">
-                    <label className="flex items-center gap-2 text-xs font-semibold text-emerald-900 cursor-pointer">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                    <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={sendWhatsAppOnCollect}
                         onChange={(e) => setSendWhatsAppOnCollect(e.target.checked)}
-                        className="rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500"
+                        className="rounded border-slate-300 accent-sky-600"
                       />
-                      <FaSms className="text-emerald-600 text-sm" />
-                      <span>Send SMS receipt & balance to parent</span>
+                      <FaSms className="text-slate-500 text-sm" />
+                      <span>Send SMS receipt &amp; balance to parent</span>
                     </label>
-                    <p className="mt-0.5 text-[10px] text-emerald-700 pl-6">
-                      Sends confirmation text with paid amount, receipt #, and remaining balance.
-                    </p>
                   </div>
 
                   {/* Submit Action Button */}
@@ -830,7 +825,7 @@ function CollectFeesInner() {
                       (Number(amount) <= 0 &&
                         (advanceCredit <= 0 || selectedInvoices.length === 0))
                     }
-                    className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs tracking-wide transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-full h-12 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs tracking-wide transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {collecting ? (
                       <span>Recording payment...</span>
@@ -978,7 +973,7 @@ function CollectFeesInner() {
                           type="button"
                           onClick={handleGenerateCurrentMonth}
                           disabled={generatingInvoice}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs transition cursor-pointer"
                         >
                           <FaPlusCircle size={10} />
                           <span>{generatingInvoice ? "Generating..." : `Generate ${currentMonthName} bill`}</span>
@@ -999,7 +994,7 @@ function CollectFeesInner() {
                             onClick={() => toggleInvoice(inv.id)}
                             className={`flex items-center justify-between p-3.5 rounded-xl border transition cursor-pointer ${
                               isSelected
-                                ? "border-slate-900 bg-slate-50/70"
+                                ? "border-sky-500 bg-sky-50/40"
                                 : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/40"
                             }`}
                           >
@@ -1007,7 +1002,7 @@ function CollectFeesInner() {
                               <div
                                 className={`h-4.5 w-4.5 rounded-md border flex items-center justify-center transition shrink-0 ${
                                   isSelected
-                                    ? "bg-slate-900 border-slate-900 text-white"
+                                    ? "bg-sky-600 border-sky-600 text-white"
                                     : "border-slate-300 bg-white"
                                 }`}
                               >
@@ -1152,7 +1147,7 @@ function CollectFeesInner() {
                 <button
                   type="submit"
                   disabled={loadingReceipt || !reprintReceiptQuery.trim()}
-                  className="px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
                 >
                   {loadingReceipt ? "Finding..." : "Find & Print"}
                 </button>
@@ -1312,7 +1307,7 @@ function AdjustParticularsModal({
             <button
               type="submit"
               disabled={isSaving || isLoading}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
             >
               <FaSave size={12} />
               {isSaving ? "Saving..." : "Save Changes"}

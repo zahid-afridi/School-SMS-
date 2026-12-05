@@ -204,33 +204,27 @@ export default function FeeReportsPage() {
           <>
             {/* Top Stat Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-emerald-600 text-white rounded-2xl p-5 shadow-xs">
-                <p className="text-xs uppercase font-semibold opacity-85">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                <p className="text-xs font-medium text-slate-500">
                   Total Collected
                 </p>
-                <p className="text-2xl font-extrabold mt-1">
+                <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
                   {money(data.totalCollected)}
                 </p>
-                <p className="text-xs opacity-75 mt-1">
-                  In selected date range
-                </p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-                <p className="text-xs uppercase font-semibold text-slate-500">
-                  Total Payment Transactions
+              <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                <p className="text-xs font-medium text-slate-500">
+                  Transactions
                 </p>
-                <p className="text-2xl font-extrabold text-slate-900 mt-1">
+                <p className="text-2xl font-bold text-slate-900 mt-1.5 tabular-nums">
                   {data.paymentCount}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Official receipts issued
-                </p>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-                <p className="text-xs uppercase font-semibold text-slate-500 mb-2">
-                  Collection By Method
+              <div className="bg-white border border-slate-200 rounded-2xl p-5">
+                <p className="text-xs font-medium text-slate-500 mb-2">
+                  By Payment Method
                 </p>
                 <div className="space-y-1.5 text-xs">
                   {Object.keys(data.byMethod).length === 0 ? (
@@ -241,7 +235,7 @@ export default function FeeReportsPage() {
                         <span className="text-slate-600 font-medium">
                           {method.replace("_", " ")}
                         </span>
-                        <span className="font-bold text-slate-900">
+                        <span className="font-bold text-slate-900 tabular-nums">
                           {money(amt)}
                         </span>
                       </div>

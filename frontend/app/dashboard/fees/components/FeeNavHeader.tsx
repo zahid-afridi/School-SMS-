@@ -78,36 +78,21 @@ export default function FeeNavHeader({
   };
 
   return (
-    <div className="mb-6 space-y-4">
-      {/* Title & Actions Row (Clean, uncluttered, no unnecessary badges) */}
+    <div className="mb-5 space-y-3.5">
       {(title || actions) && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            {badge && (
-              <span className="inline-block text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md mb-1.5">
-                {badge}
-              </span>
-            )}
-            {title && (
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                {title}
-              </h1>
-            )}
-            {subtitle && (
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                {subtitle}
-              </p>
-            )}
-          </div>
-
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {title && (
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              {title}
+            </h1>
+          )}
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       )}
 
-      {/* Clean, Understated Tab Bar */}
       <nav
         aria-label="Fee tabs"
-        className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-slate-200/70 -mx-1 px-1 scrollbar-none"
+        className="-mx-1 flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 px-1 pb-2 scrollbar-none"
       >
         {NAV_ITEMS.map((item) => {
           const active = isItemActive(item.href, item.exact);
@@ -116,15 +101,15 @@ export default function FeeNavHeader({
             <Link
               key={item.href}
               href={item.href}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition cursor-pointer ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                 active
-                  ? "bg-slate-900 text-white font-medium shadow-2xs"
-                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-normal"
+                  ? "bg-sky-600 text-white"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
               <Icon
                 size={11}
-                className={active ? "text-slate-200" : "text-slate-400"}
+                className={active ? "text-white" : "text-slate-400"}
               />
               <span>{item.name}</span>
             </Link>

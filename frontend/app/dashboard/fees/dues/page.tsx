@@ -430,9 +430,9 @@ export default function MonthlyDuesPage() {
               key={value}
               type="button"
               onClick={() => setStatus(value)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                 status === value
-                  ? "bg-slate-900 text-white border-slate-900"
+                  ? "bg-sky-600 text-white border-sky-600"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -531,7 +531,7 @@ export default function MonthlyDuesPage() {
                         </button>
                         <Link
                           href={`/dashboard/fees/collect?studentId=${inv.student.id}`}
-                          className="text-xs font-medium px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white transition inline-block"
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition inline-block"
                         >
                           Collect
                         </Link>

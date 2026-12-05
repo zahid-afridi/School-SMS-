@@ -330,9 +330,9 @@ export default function GenerateFeesPage() {
             <button
               type="submit"
               disabled={isLoading || removing}
-              className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full h-11 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
             >
-              <FaFileInvoiceDollar size={13} className="text-slate-400" />
+              <FaFileInvoiceDollar size={13} />
               <span>{isLoading ? "Generating invoices..." : "Generate invoices"}</span>
             </button>
             <button
@@ -446,7 +446,7 @@ export default function GenerateFeesPage() {
 
               <Link
                 href="/dashboard/fees/collect"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition cursor-pointer"
               >
                 <span>Collect fee</span>
                 <FaArrowRight size={9} className="text-white/70" />

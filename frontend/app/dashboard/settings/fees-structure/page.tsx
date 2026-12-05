@@ -248,10 +248,7 @@ export default function FeesStructureSettingsPage() {
     <div className="w-full min-w-0 pb-16">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Navigation Bar */}
-        <FeeNavHeader
-          title="Fee rates"
-          subtitle="Set admission, exam, transport, and other fee amounts for the school, a class, or one student."
-        />
+        <FeeNavHeader title="Fee Structure" />
 
         {/* Tab Switcher */}
         <div className="flex gap-1.5 p-1 rounded-xl bg-slate-100 w-fit">
@@ -300,9 +297,9 @@ export default function FeesStructureSettingsPage() {
                       key={val}
                       type="button"
                       onClick={() => handleScopeChange(val as FeeScope)}
-                      className={`h-9 px-3.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                      className={`h-9 px-3.5 rounded-xl border text-xs font-medium transition cursor-pointer ${
                         scope === val
-                          ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                          ? "bg-sky-600 text-white border-sky-600"
                           : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                       }`}
                     >
@@ -595,7 +592,7 @@ export default function FeesStructureSettingsPage() {
                       type="button"
                       onClick={handleSave}
                       disabled={!queryArgs || isSaving || !data}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                      className="inline-flex h-10 items-center gap-1.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
                     >
                       <FaCheck size={10} />
                       <span>{isSaving ? "Saving..." : "Save changes"}</span>
@@ -611,14 +608,9 @@ export default function FeesStructureSettingsPage() {
         {activeTab === "heads" && (
           <section className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Fee heads catalog
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Configure billing categories (Tuition, Admission, Exam, Transport, etc.).
-                </p>
-              </div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Fee heads
+              </h2>
 
               <button
                 type="button"
@@ -629,7 +621,7 @@ export default function FeesStructureSettingsPage() {
                   setFormCycle("MONTHLY");
                   setShowAddModal(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition cursor-pointer self-start sm:self-auto"
+                className="inline-flex h-9 items-center gap-1.5 px-3.5 rounded-xl bg-sky-600 text-white text-xs font-medium hover:bg-sky-700 transition cursor-pointer self-start sm:self-auto"
               >
                 <FaPlus size={9} />
                 <span>Add fee head</span>
@@ -845,7 +837,7 @@ export default function FeesStructureSettingsPage() {
                   <button
                     type="submit"
                     disabled={isCreating}
-                    className="px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl cursor-pointer"
                   >
                     {isCreating ? "Creating..." : "Save fee head"}
                   </button>
@@ -929,7 +921,7 @@ export default function FeesStructureSettingsPage() {
                   <button
                     type="submit"
                     disabled={isUpdating}
-                    className="px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-lg cursor-pointer"
+                    className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl cursor-pointer"
                   >
                     {isUpdating ? "Saving..." : "Save changes"}
                   </button>
