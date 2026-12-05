@@ -119,7 +119,7 @@ export default function FeeReportsPage() {
 
   return (
     <div className="w-full min-w-0 pb-16">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full min-w-0 space-y-6">
         {/* Header */}
         <FeeNavHeader
           title="Fee reports"

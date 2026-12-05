@@ -388,7 +388,7 @@ export default function FeeReceiptModal({
       <div className="fee-receipt-print-sheet relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div className="fee-receipt-print-toolbar flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#EEF2FF] text-[#4F46E5]">
               <FaReceipt size={16} />
             </div>
             <div>
@@ -429,7 +429,7 @@ export default function FeeReceiptModal({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] bg-[#4F46E5] px-4 py-2 text-sm font-medium text-white hover:bg-[#4338CA]"
             >
               <FaPrint size={13} />
               Print

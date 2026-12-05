@@ -246,7 +246,7 @@ export default function FeesStructureSettingsPage() {
 
   return (
     <div className="w-full min-w-0 pb-16">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full min-w-0 space-y-6">
         {/* Navigation Bar */}
         <FeeNavHeader title="Fee Structure" />
 

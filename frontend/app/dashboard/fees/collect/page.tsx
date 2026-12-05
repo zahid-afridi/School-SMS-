@@ -474,7 +474,7 @@ function CollectFeesInner() {
 
   return (
     <div className="w-full min-w-0 pb-16">
-      <div className="max-w-5xl mx-auto space-y-5">
+      <div className="w-full min-w-0 space-y-6">
         {/* Header */}
         <FeeNavHeader
           title="Collect Fees"
@@ -519,7 +519,7 @@ function CollectFeesInner() {
               <button
                 type="submit"
                 disabled={searchingInvoices || !invoiceSearchQuery.trim()}
-                className="h-10 px-4 rounded-xl bg-sky-600 text-white text-xs font-medium hover:bg-sky-700 disabled:opacity-50 transition shrink-0 cursor-pointer"
+                className="h-10 px-4 rounded-[10px] bg-[#4F46E5] text-white text-xs font-medium hover:bg-[#4338CA] disabled:opacity-50 transition shrink-0 cursor-pointer"
               >
                 {searchingInvoices ? "Searching..." : "Lookup"}
               </button>
@@ -825,7 +825,7 @@ function CollectFeesInner() {
                       (Number(amount) <= 0 &&
                         (advanceCredit <= 0 || selectedInvoices.length === 0))
                     }
-                    className="w-full h-12 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs tracking-wide transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="w-full h-12 rounded-[10px] bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs tracking-wide transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {collecting ? (
                       <span>Recording payment...</span>
@@ -973,7 +973,7 @@ function CollectFeesInner() {
                           type="button"
                           onClick={handleGenerateCurrentMonth}
                           disabled={generatingInvoice}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-xs transition cursor-pointer"
                         >
                           <FaPlusCircle size={10} />
                           <span>{generatingInvoice ? "Generating..." : `Generate ${currentMonthName} bill`}</span>
@@ -994,7 +994,7 @@ function CollectFeesInner() {
                             onClick={() => toggleInvoice(inv.id)}
                             className={`flex items-center justify-between p-3.5 rounded-xl border transition cursor-pointer ${
                               isSelected
-                                ? "border-sky-500 bg-sky-50/40"
+                                ? "border-[#4F46E5] bg-[#EEF2FF]/45"
                                 : "border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/40"
                             }`}
                           >
@@ -1002,7 +1002,7 @@ function CollectFeesInner() {
                               <div
                                 className={`h-4.5 w-4.5 rounded-md border flex items-center justify-center transition shrink-0 ${
                                   isSelected
-                                    ? "bg-sky-600 border-sky-600 text-white"
+                                    ? "bg-[#4F46E5] border-[#4F46E5] text-white"
                                     : "border-slate-300 bg-white"
                                 }`}
                               >
@@ -1147,7 +1147,7 @@ function CollectFeesInner() {
                 <button
                   type="submit"
                   disabled={loadingReceipt || !reprintReceiptQuery.trim()}
-                  className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-white bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-50 rounded-[10px] transition flex items-center gap-1.5 cursor-pointer"
                 >
                   {loadingReceipt ? "Finding..." : "Find & Print"}
                 </button>
@@ -1307,7 +1307,7 @@ function AdjustParticularsModal({
             <button
               type="submit"
               disabled={isSaving || isLoading}
-              className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-white bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-50 rounded-[10px] transition flex items-center gap-1.5 cursor-pointer"
             >
               <FaSave size={12} />
               {isSaving ? "Saving..." : "Save Changes"}

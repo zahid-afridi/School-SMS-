@@ -146,7 +146,7 @@ export default function DefaultersPage() {
 
   return (
     <div className="w-full min-w-0 pb-16">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="w-full min-w-0 space-y-6">
         <FeeNavHeader
           title="Overdue students"
           subtitle="Students who still owe a bill for this month or earlier. Later months are not listed here."
@@ -308,7 +308,7 @@ export default function DefaultersPage() {
 
                       <Link
                         href={`/dashboard/fees/collect?studentId=${d.student.id}`}
-                        className="inline-flex items-center h-8 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center h-8 px-3 rounded-[8px] bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium cursor-pointer"
                       >
                         Collect
                       </Link>

@@ -60,48 +60,51 @@ export default function DashboardShell({
   const toggleSidebar = () => setSidebarVisible((v) => !v);
 
   return (
-    <div className="flex h-dvh min-h-dvh flex-col overflow-hidden bg-[#f5f7fb] text-slate-800 print:h-auto print:overflow-visible print:bg-white">
-      <div className="print:hidden shrink-0">
-        <Header
-          sidebarVisible={sidebarVisible}
-          onToggleSidebar={toggleSidebar}
+    <div className="relative flex h-dvh min-h-dvh overflow-hidden bg-[#FAFAFA] text-[#27272A] print:h-auto print:overflow-visible print:bg-white">
+      {sidebarVisible ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 z-40 bg-black/40 print:hidden lg:hidden"
+          onClick={() => setSidebarVisible(false)}
         />
-      </div>
+      ) : null}
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {sidebarVisible ? (
-          <button
-            type="button"
-            aria-label="Close menu"
-            className="fixed inset-0 z-40 bg-black/40 print:hidden lg:hidden"
-            onClick={() => setSidebarVisible(false)}
-          />
-        ) : null}
-
-        <div
-          className={`
-            print:hidden z-50 h-full
-            fixed inset-y-0 left-0 transform transition-all duration-300 ease-out
-            lg:static lg:shrink-0
-            ${
-              sidebarVisible
-                ? "translate-x-0 opacity-100"
-                : "-translate-x-full opacity-0 pointer-events-none lg:w-0 lg:overflow-hidden lg:opacity-0 lg:pointer-events-none"
-            }
-          `}
-          style={{
-            paddingTop: "env(safe-area-inset-top)",
-          }}
-        >
-          <Sidebar onNavigate={() => {
+      <div
+        className={`
+          print:hidden z-50 h-full
+          fixed inset-y-0 left-0 transform transition-all duration-300 ease-out
+          lg:static lg:shrink-0
+          ${
+            sidebarVisible
+              ? "translate-x-0 opacity-100"
+              : "-translate-x-full opacity-0 pointer-events-none lg:w-0 lg:overflow-hidden lg:opacity-0 lg:pointer-events-none"
+          }
+        `}
+        style={{
+          paddingTop: "env(safe-area-inset-top)",
+        }}
+      >
+        <Sidebar
+          onCollapse={() => setSidebarVisible(false)}
+          onNavigate={() => {
             if (typeof window !== "undefined" && window.innerWidth < 1024) {
               setSidebarVisible(false);
             }
-          }} />
+          }}
+        />
+      </div>
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="print:hidden shrink-0">
+          <Header
+            sidebarVisible={sidebarVisible}
+            onToggleSidebar={toggleSidebar}
+          />
         </div>
 
         <main
-          className="dashboard-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#f5f7fb] px-3 py-4 print:overflow-visible print:bg-white print:p-0 sm:p-5 md:p-6"
+          className="dashboard-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#FAFAFA] px-3 py-4 print:overflow-visible print:bg-white print:p-0 sm:p-6"
           style={{
             paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
           }}

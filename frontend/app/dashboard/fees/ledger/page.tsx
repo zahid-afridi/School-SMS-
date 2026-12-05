@@ -140,7 +140,7 @@ function StudentFeeHistoryInner() {
 
   return (
     <div className="w-full min-w-0">
-      <div className="max-w-5xl mx-auto space-y-5">
+      <div className="w-full min-w-0 space-y-6">
         {/* Header (Hidden on Print) */}
         <div className="print:hidden">
           <FeeNavHeader
@@ -159,7 +159,7 @@ function StudentFeeHistoryInner() {
                   </button>
                   <Link
                     href={`/dashboard/fees/collect?studentId=${studentId}`}
-                    className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-[8px] bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium transition cursor-pointer"
                   >
                     <span>Collect fee</span>
                   </Link>
@@ -387,7 +387,7 @@ function StudentFeeHistoryInner() {
                               type="button"
                               onClick={() => handlePrintChallan(m.id)}
                               disabled={loadingChallan}
-                              className="cursor-pointer text-xs font-medium text-sky-700 hover:text-sky-900"
+                              className="cursor-pointer text-xs font-medium text-[#4F46E5] hover:text-[#4338CA]"
                             >
                               Challan
                             </button>
@@ -446,7 +446,7 @@ function StudentFeeHistoryInner() {
                                 type="button"
                                 onClick={() => handlePrintReceipt(p.id)}
                                 disabled={loadingReceipt}
-                                className="cursor-pointer text-xs font-medium text-sky-700 hover:text-sky-900"
+                                className="cursor-pointer text-xs font-medium text-[#4F46E5] hover:text-[#4338CA]"
                               >
                                 Print
                               </button>

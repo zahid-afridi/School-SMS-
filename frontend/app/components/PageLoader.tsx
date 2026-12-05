@@ -1,5 +1,7 @@
 "use client";
 
+import { GraduationCap } from "lucide-react";
+
 type PageLoaderProps = {
   label?: string;
   compact?: boolean;
@@ -7,42 +9,48 @@ type PageLoaderProps = {
 };
 
 export default function PageLoader({
-  label = "Preparing your workspace",
+  label = "Loading...",
   compact = false,
   className = "",
 }: PageLoaderProps) {
+  if (compact) {
+    return (
+      <div
+        className={`flex w-full items-center justify-center py-8 ${className}`}
+        role="status"
+        aria-live="polite"
+        aria-label={label}
+      >
+        <div className="flex flex-col items-center gap-2.5">
+          <span
+            className="h-6 w-6 animate-spin rounded-full border-2 border-[#E4E4E7] border-t-[#4F46E5]"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium text-[#71717A]">{label}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`flex w-full items-center justify-center ${
-        compact ? "min-h-32 py-8" : "min-h-[55vh] py-12"
-      } ${className}`}
+      className={`flex min-h-[55vh] w-full items-center justify-center py-12 ${className}`}
       role="status"
       aria-live="polite"
       aria-label={label}
     >
-      <div className="relative flex flex-col items-center">
-        <div className="relative h-20 w-20">
-          <span className="loader-orbit loader-orbit-one" />
-          <span className="loader-orbit loader-orbit-two" />
-          <span className="absolute inset-[15px] flex items-center justify-center rounded-2xl bg-black text-white shadow-xl shadow-black/15">
-            <span
-              className="material-symbols-outlined text-[28px]"
-              style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
-            >
-              school
-            </span>
+      <div className="flex flex-col items-center gap-3.5">
+        <div className="relative flex h-12 w-12 items-center justify-center">
+          <span
+            className="absolute inset-0 animate-spin rounded-full border-2 border-[#E4E4E7] border-t-[#4F46E5]"
+            aria-hidden="true"
+          />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF2FF] text-[#4F46E5]">
+            <GraduationCap className="h-4 w-4" strokeWidth={1.75} />
           </span>
         </div>
 
-        <p className="mt-5 text-sm font-semibold tracking-wide text-slate-800">
-          {label}
-        </p>
-
-        <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
-          <span className="loader-dot" />
-          <span className="loader-dot loader-dot-delay-one" />
-          <span className="loader-dot loader-dot-delay-two" />
-        </div>
+        <p className="text-[13px] font-medium text-[#71717A]">{label}</p>
       </div>
     </div>
   );

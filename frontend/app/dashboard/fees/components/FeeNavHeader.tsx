@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  FaChartPie,
-  FaHandHoldingUsd,
-  FaFileInvoiceDollar,
-  FaExclamationCircle,
-  FaUsers,
-  FaHistory,
-  FaChartLine,
-  FaSlidersH,
-} from "react-icons/fa";
+  LayoutGrid,
+  Banknote,
+  FilePlus2,
+  Clock,
+  AlertCircle,
+  History,
+  BarChart3,
+  SlidersHorizontal,
+} from "lucide-react";
 
 interface FeeNavHeaderProps {
   title?: string;
@@ -24,50 +24,48 @@ const NAV_ITEMS = [
   {
     name: "Overview",
     href: "/dashboard/fees",
-    icon: FaChartPie,
+    icon: LayoutGrid,
     exact: true,
   },
   {
     name: "Collect Fees",
     href: "/dashboard/fees/collect",
-    icon: FaHandHoldingUsd,
+    icon: Banknote,
   },
   {
     name: "Generate Invoices",
     href: "/dashboard/fees/generate",
-    icon: FaFileInvoiceDollar,
+    icon: FilePlus2,
   },
   {
     name: "Monthly Dues",
     href: "/dashboard/fees/dues",
-    icon: FaExclamationCircle,
+    icon: Clock,
   },
   {
     name: "Overdue Students",
     href: "/dashboard/fees/defaulters",
-    icon: FaUsers,
+    icon: AlertCircle,
   },
   {
     name: "Student Ledger",
     href: "/dashboard/fees/ledger",
-    icon: FaHistory,
+    icon: History,
   },
   {
     name: "Reports",
     href: "/dashboard/fees/reports",
-    icon: FaChartLine,
+    icon: BarChart3,
   },
   {
     name: "Fee Structure",
     href: "/dashboard/settings/fees-structure",
-    icon: FaSlidersH,
+    icon: SlidersHorizontal,
   },
 ];
 
 export default function FeeNavHeader({
   title,
-  subtitle,
-  badge,
   actions,
 }: FeeNavHeaderProps) {
   const pathname = usePathname();
@@ -78,21 +76,21 @@ export default function FeeNavHeader({
   };
 
   return (
-    <div className="mb-5 space-y-3.5">
+    <div className="space-y-4">
       {(title || actions) && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {title && (
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#18181B]">
               {title}
             </h1>
           )}
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
         </div>
       )}
 
       <nav
         aria-label="Fee tabs"
-        className="-mx-1 flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 px-1 pb-2 scrollbar-none"
+        className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-[#E4E4E7] px-1 pb-2.5 scrollbar-none"
       >
         {NAV_ITEMS.map((item) => {
           const active = isItemActive(item.href, item.exact);
@@ -101,15 +99,17 @@ export default function FeeNavHeader({
             <Link
               key={item.href}
               href={item.href}
-              className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2.5 text-xs font-medium transition-colors ${
                 active
-                  ? "bg-sky-600 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-[#EEF2FF] text-[#4F46E5]"
+                  : "text-[#71717A] hover:bg-[#F4F4F5] hover:text-[#18181B]"
               }`}
             >
               <Icon
-                size={11}
-                className={active ? "text-white" : "text-slate-400"}
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  active ? "text-[#4F46E5]" : "text-[#71717A]"
+                }`}
+                strokeWidth={1.5}
               />
               <span>{item.name}</span>
             </Link>

@@ -308,7 +308,7 @@ export default function MonthlyDuesPage() {
 
   return (
     <div className="w-full min-w-0 pb-16">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full min-w-0 space-y-6">
         <FeeNavHeader
           title="Unpaid bills"
           subtitle="Every open bill, including later months. Defaulters only lists this month and earlier."
@@ -432,7 +432,7 @@ export default function MonthlyDuesPage() {
               onClick={() => setStatus(value)}
               className={`cursor-pointer px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                 status === value
-                  ? "bg-sky-600 text-white border-sky-600"
+                  ? "bg-[#4F46E5] text-white border-[#4F46E5]"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -531,7 +531,7 @@ export default function MonthlyDuesPage() {
                         </button>
                         <Link
                           href={`/dashboard/fees/collect?studentId=${inv.student.id}`}
-                          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition inline-block"
+                          className="text-xs font-medium px-2.5 py-1 rounded-[8px] bg-[#4F46E5] hover:bg-[#4338CA] text-white transition inline-block"
                         >
                           Collect
                         </Link>

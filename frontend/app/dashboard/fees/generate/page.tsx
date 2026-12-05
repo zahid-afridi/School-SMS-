@@ -129,7 +129,7 @@ export default function GenerateFeesPage() {
 
   return (
     <div className="w-full min-w-0 pb-16">
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="w-full min-w-0 space-y-6">
         {/* Navigation Bar */}
         <FeeNavHeader
           title="Make monthly bills"
@@ -330,7 +330,7 @@ export default function GenerateFeesPage() {
             <button
               type="submit"
               disabled={isLoading || removing}
-              className="w-full h-11 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full h-11 rounded-[10px] bg-[#4F46E5] hover:bg-[#4338CA] text-white font-medium text-xs transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
             >
               <FaFileInvoiceDollar size={13} />
               <span>{isLoading ? "Generating invoices..." : "Generate invoices"}</span>
@@ -446,7 +446,7 @@ export default function GenerateFeesPage() {
 
               <Link
                 href="/dashboard/fees/collect"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium transition cursor-pointer"
               >
                 <span>Collect fee</span>
                 <FaArrowRight size={9} className="text-white/70" />
